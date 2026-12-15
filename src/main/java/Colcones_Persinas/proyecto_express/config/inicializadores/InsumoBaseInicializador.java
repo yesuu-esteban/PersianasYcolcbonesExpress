@@ -20,8 +20,7 @@ public class InsumoBaseInicializador implements CommandLineRunner {
     // NOTA: los insumos propios del blackout (Perfil Plano y Tapa Perfil por color,
     // Cadenilla de Enrollable Blanca/Negra, Terminal R16, Mecanismo R8 A) los
     // crea / renombra InsumoControlesInicializador. Aquí ya NO se crean "Pesa",
-    // "Terminal", "Tapa Perfil", "Control R8 A", "Tapa Cabezal" ni "Tornillo
-    // Perforante", para que no vuelvan a aparecer repetidos después de cambiarles
+    // "Terminal", "Tapa Perfil" ni "Control R8 A", para que no vuelvan a aparecer repetidos después de cambiarles
     // el nombre o de borrarlos.
 
     @Override
@@ -35,7 +34,10 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         crearSiNoExiste("Acople",                false, "Acople: 2 por pedido SOLO cuando el tubo es R24 y el control va suelto (Control R16 o R8 B). El Paquete de Control R24 ya los trae. Se maneja por unidad.");
         crearSiNoExiste("Control R8 B",          false, "Control para pedidos con ancho <= 1.50 m. Se maneja por unidad.");
         crearSiNoExiste("Soporte",               false, "Soporte de instalación. Se usan 2 en todo pedido de fabricación que NO use Control R24 (ese ya trae sus propios soportes, más grandes, dentro del Paquete).");
-        crearSiNoExiste("Tornillo",              false, "Tornillo normal: 2 por persiana blackout (soportes).");
+        crearSiNoExiste("Tornillo",              false, "Tornillo normal: 2 por persiana; con cabezal 12 (ya no se usa Tornillo Perforante).");
+        crearSiNoExiste("Cabezal",               true,  "Cabezal de la persiana. Por medida: el ancho menos 0.5 cm. Solo en pedidos CON cabezal.");
+        crearSiNoExiste("Tapa Cabezal",          false, "Tapa de cabezal. Se usan 2 únicamente en pedidos CON cabezal.");
+        crearSiNoExiste("Conector",              false, "Conector de la cadenilla: 1 por persiana; 2 si el control es R16 o R24 (sin tope).");
 
         // ── Riel de Onda Serena ──────────────────────────────────────────
         crearSiNoExiste("Polea",                 false, "Polea del riel de onda serena. Obligatoria (2 por pedido) cuando el riel lleva polea.");

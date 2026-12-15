@@ -208,14 +208,25 @@ public class Pedido {
         return getCorteTelaAncho();
     }
 
+    /**
+     * Cadenilla: lleva 1 "Conector" + 1 "Tope de Cadenilla".
+     * Con Control R16 o Control R24 (paquete) no lleva tope: lleva 2 conectores.
+     */
     @Transient
     public int getCantidadConectores() {
-        return esControlR16() ? 2 : 1;
+        return usaDosConectoresCadenilla() ? 2 : 1;
     }
 
     @Transient
     public int getCantidadTopes() {
-        return esControlR16() ? 0 : 1;
+        return usaDosConectoresCadenilla() ? 0 : 1;
+    }
+
+    /** Control R16 o Control R24 (paquete): la cadenilla va con 2 conectores y sin tope. */
+    @Transient
+    public boolean usaDosConectoresCadenilla() {
+        String c = this.tipoControl != null ? this.tipoControl.trim() : "";
+        return c.toLowerCase().startsWith("control r16") || isUsaPaqueteControlR24();
     }
 
     /**
@@ -266,12 +277,16 @@ public class Pedido {
         return 2;
     }
 
+    /**
+     * Tornillos normales: 2 (soportes). Con cabezal, 12: los 8 de siempre más los 4
+     * que antes eran "Tornillo Perforante" (ahora se usan tornillos normales).
+     */
     @Transient
     public int getCantidadTornillos() {
-        return 2;
+        return Boolean.TRUE.equals(usaCabezal) ? 12 : 2;
     }
 
-    /** Ya no se usan (eran del cabezal). Se deja en 0 por los pedidos viejos. */
+    /** Ya no se usan: ahora son tornillos normales. Se deja en 0 por los pedidos viejos. */
     @Transient
     public int getCantidadTornillosPerforantes() {
         return 0;
@@ -307,10 +322,6 @@ public class Pedido {
     public String getTextoCadenilla() {
         String c = getColorCadenillaElegido();
         return c != null ? "Cadenilla " + c : "Cadenilla (color automático)";
-    }
-
-    private boolean esControlR16() {
-        return this.tipoControl != null && this.tipoControl.trim().startsWith("Control R16");
     }
 
     /**

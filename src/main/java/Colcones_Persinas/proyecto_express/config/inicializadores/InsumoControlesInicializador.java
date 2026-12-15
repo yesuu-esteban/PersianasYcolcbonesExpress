@@ -17,6 +17,7 @@ import java.util.Optional;
  *  - "Terminal"        → "Terminal R16"
  *  - "Pesa"            → "Perfil Plano Blanco"
  *  - "Tapa Perfil"     → "Tapa Perfil Blanco"
+ *  - "Tope Control"    → "Tope de Cadenilla"
  *
  * Se crean con stock 0 si no existen:
  *  - "Mecanismo R8 A" (por unidad; trae control R8 A y su terminal)
@@ -48,6 +49,8 @@ public class InsumoControlesInicializador implements CommandLineRunner {
                 "Perfil plano blanco (antes 'Pesa'). Por medida: el largo de la tubería.");
         renombrarOCrear("Tapa Perfil", "Tapa Perfil Blanco", false,
                 "Tapa del perfil plano blanco: 2 por persiana.");
+        renombrarOCrear("Tope Control", "Tope de Cadenilla", false,
+                "Tope de la cadenilla: 1 por persiana. Con Control R16 o R24 no se usa (van 2 conectores).");
 
         renombrarOCrear(null, "Mecanismo R8 A", false,
                 "Mecanismo R8 A: trae el control R8 A y su terminal. Solo con tubo R8.");

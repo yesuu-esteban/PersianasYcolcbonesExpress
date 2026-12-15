@@ -317,9 +317,15 @@
             </div>
 
             <p style="margin-top:5px;"><strong>Tapa Perfil:</strong> 2 und. <small>(del mismo color del perfil)</small></p>
+            <p><strong>Conector:</strong> <span th:text="${pedido.cantidadConectores} + ' und.'">1 und.</span></p>
+            <p th:if="${pedido.cantidadTopes > 0}"><strong>Tope de cadenilla:</strong> <span th:text="${pedido.cantidadTopes} + ' und.'">1 und.</span></p>
             <p th:unless="${pedido.isUsaPaqueteControlR24()}"><strong>Soportes:</strong> 2 und.</p>
 
-            <p style="margin-top:5px;"><strong>Tornillos:</strong> 2 und.</p>
+            <div class="fila-cabezal" th:if="${pedido.usaCabezal}">
+                <strong>Tapa Cabezal:</strong> 2 und.
+            </div>
+
+            <p style="margin-top:5px;"><strong>Tornillos:</strong> <span th:text="${pedido.cantidadTornillos} + ' und.'">2 und.</span></p>
         </div>
 
         <!-- 4: Cliente (etiqueta para despacho) -->

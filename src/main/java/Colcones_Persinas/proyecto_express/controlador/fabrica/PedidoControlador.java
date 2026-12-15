@@ -1428,6 +1428,8 @@ public class PedidoControlador {
         m.put("ACOPLE", "Acople · incluido en Mecanismo");
         m.put("CONECTOR", "Conector · incluido en Mecanismo");
         m.put("TOPE_CONTROL", "Tope Control · incluido en Mecanismo");
+        m.put("TOPE_DE_CADENILLA", "Tope de Cadenilla · incluido en Mecanismo");
+        m.put("CABEZAL", "Cabezal");
         m.put("PITILLO", "Pitillo");
         m.put("SOPORTE", "Soporte · accesorio de instalación");
         m.put("TAPA_CABEZAL", "Tapa Cabezal");

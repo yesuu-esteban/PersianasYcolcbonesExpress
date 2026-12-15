@@ -998,9 +998,12 @@ public class InventarioServicio {
      *                   o el "Paquete de Control R24" completo.
      *  - Cadenilla de enrollable Blanca o Negra (3 m o 4 m según el alto).
      *  - Perfil plano (Blanco, Ivory o Gris) del largo de la tubería + 2 Tapa Perfil del MISMO color.
+     *  - Con la cadenilla: 1 "Conector" + 1 "Tope de Cadenilla"; con Control R16 o
+     *    Control R24 no lleva tope sino 2 "Conector".
+     *  - Con cabezal: la pieza de "Cabezal" (por medida) + 2 "Tapa Cabezal".
      *  - Pitillo (si el pedido lo lleva).
-     *  - 2 Soportes (no con el Paquete R24, que ya los trae) y 2 Tornillos.
-     * Ya NO descuenta: cabezal, tapa cabezal, tornillo perforante, conector ni tope control.
+     *  - 2 Soportes (no con el Paquete R24, que ya los trae).
+     *  - Tornillos: 2; con cabezal 12 (ya no se usa "Tornillo Perforante").
      */
     private void planificarFabricacion(Pedido p, SeleccionManual sel, Simulador sim, PlanPedido plan, boolean estricto) {
         intentarPaso(plan, estricto, () -> planificarTela(p, sel, sim, plan));
@@ -1022,6 +1025,19 @@ public class InventarioServicio {
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "⛓ Cadenilla " + colorCadenilla.toLowerCase(Locale.ROOT),
                 obtenerInsumoPorNombre(nombreCadenilla(colorCadenilla)), p.getMetrosCuerda(),
                 sel != null ? sel.piezaCuerdaId : null));
+        // Conector(es) y tope de la cadenilla
+        intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔗 Conector", "Conector", p.getCantidadConectores()));
+        if (p.getCantidadTopes() > 0) {
+            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🛑 Tope de cadenilla", "Tope de Cadenilla", p.getCantidadTopes()));
+        }
+
+        // Cabezal y sus 2 tapas
+        if (Boolean.TRUE.equals(p.getUsaCabezal())) {
+            intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🪟 Cabezal",
+                    obtenerInsumoPorNombre("Cabezal"), p.getMedidaCabezal(),
+                    sel != null ? sel.piezaCabezalId : null));
+            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🧢 Tapa cabezal", "Tapa Cabezal", p.getCantidadTapas()));
+        }
 
         // Control
         if (p.isUsaPaqueteControlR24()) {
