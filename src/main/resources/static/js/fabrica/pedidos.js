@@ -1,0 +1,93 @@
+/* Pantalla: templates/fabrica/pedidos.html */
+
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-toggle-detalle');
+    if (btn) {
+        const fila = document.getElementById(btn.dataset.target);
+        if (fila) {
+            fila.classList.toggle('abierta');
+            btn.classList.toggle('abierto');
+            btn.textContent = fila.classList.contains('abierta') ? '▾' : '▸';
+        }
+        return;
+    }
+});
+
+/* El 🗑️ es un formulario normal: aunque este archivo no cargue, igual pregunta
+   con el aviso del navegador y borra. Si este archivo SÍ carga, se cambia ese
+   aviso por el cuadro con la casilla "Devolver al inventario". */
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest ? e.target.closest('.form-eliminar-pedido') : null;
+    if (!form) return;
+    if (form.dataset.confirmado === '1') return;   // ya confirmado en el cuadro
+    e.preventDefault();
+    e.stopPropagation();                           // que no salga también el aviso del navegador
+    abrirConfirmacionEliminar(form.getAttribute('action'), form.dataset.desc || '');
+}, true);
+
+/* ── Eliminar pedido ──────────────────────────────────────────────────────
+ * Cuadro de confirmación propio (no depende de Bootstrap): se pega directo
+ * al <body>, así no queda escondido detrás del fondo oscuro ni de la barra lateral.
+ */
+function abrirConfirmacionEliminar(url, desc) {
+    if (!url) { alert('No se encontró la dirección para eliminar este pedido. Recarga la página con Ctrl+F5.'); return; }
+    try {
+        cerrarConfirmacionEliminar();
+        const fondo = document.createElement('div');
+        fondo.id = 'confirmarEliminarPedido';
+        fondo.className = 'confirmar-eliminar-fondo';
+        fondo.innerHTML = `
+            <div class="confirmar-eliminar-caja" role="dialog" aria-modal="true">
+                <h5>⚠️ Confirmar eliminación</h5>
+                <p>¿Seguro que deseas eliminar el pedido de <strong class="ce-desc"></strong>?</p>
+                <p class="text-danger mb-2">Esta acción no se puede deshacer.</p>
+                <label class="ce-check">
+                    <input type="checkbox" class="ce-devolver">
+                    <span>Devolver al inventario el material que había usado
+                        <small>Márcalo solo si el pedido no se alcanzó a fabricar (por ejemplo, si se creó por error).</small>
+                    </span>
+                </label>
+                <div class="ce-botones">
+                    <button type="button" class="btn btn-secondary ce-cancelar">Cancelar</button>
+                    <button type="button" class="btn btn-danger ce-confirmar">Sí, eliminar</button>
+                </div>
+            </div>`;
+        fondo.querySelector('.ce-desc').textContent = desc;
+        fondo.addEventListener('click', ev => { if (ev.target === fondo) cerrarConfirmacionEliminar(); });
+        fondo.querySelector('.ce-cancelar').addEventListener('click', cerrarConfirmacionEliminar);
+        fondo.querySelector('.ce-confirmar').addEventListener('click', () => {
+            enviarEliminar(url, fondo.querySelector('.ce-devolver').checked);
+            const b = fondo.querySelector('.ce-confirmar');
+            b.disabled = true; b.textContent = 'Eliminando…';
+        });
+        document.body.appendChild(fondo);
+        document.addEventListener('keydown', escCerrarEliminar);
+        fondo.querySelector('.ce-cancelar').focus();
+    } catch (err) {
+        console.error('[Eliminar pedido]', err);
+        if (confirm('¿Seguro que deseas eliminar el pedido de ' + desc + '?')) enviarEliminar(url, false);
+    }
+}
+
+function escCerrarEliminar(ev) { if (ev.key === 'Escape') cerrarConfirmacionEliminar(); }
+
+function cerrarConfirmacionEliminar() {
+    const f = document.getElementById('confirmarEliminarPedido');
+    if (f) f.remove();
+    document.removeEventListener('keydown', escCerrarEliminar);
+}
+
+/** Arma un formulario POST nuevo pegado al <body> y lo envía. */
+function enviarEliminar(url, devolverMaterial) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = url;
+    form.style.display = 'none';
+    if (devolverMaterial) {
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = 'devolverMaterial'; i.value = 'true';
+        form.appendChild(i);
+    }
+    document.body.appendChild(form);
+    form.submit();
+}

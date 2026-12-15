@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=3">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=4">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -160,10 +160,13 @@
                         <a th:href="@{/taller/imprimir/{id}(id=${p.id})}" target="_blank" class="btn btn-sm btn-dark ms-1">🖨️</a>
                         <a th:href="@{/taller/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary ms-1"
                            th:unless="${p.isVentaDirecta()}">✏️</a>
-                        <button type="button" class="btn btn-sm btn-outline-danger ms-1 btn-eliminar-pedido"
-                                th:data-id="${p.id}"
-                                th:data-desc="${p.nombreClienteFinal + ' - ' + p.descripcion}"
-                                th:data-url="@{/taller/eliminar/{id}(id=${p.id})}">🗑️</button>
+                        <form th:action="@{/taller/eliminar/{id}(id=${p.id})}" method="post"
+                              class="d-inline form-eliminar-pedido"
+                              th:data-desc="${p.nombreClienteFinal + ' - ' + p.descripcion}"
+                              onsubmit="return confirm('¿Seguro que deseas eliminar este pedido? Esta acción no se puede deshacer.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger ms-1 btn-eliminar-pedido"
+                                    title="Eliminar pedido">🗑️</button>
+                        </form>
                     </td>
                 </tr>
                 <tr class="fila-detalle" th:id="'detalle-' + ${p.id}">
@@ -226,7 +229,7 @@
            th:href="@{/taller/pedidos(estado=${estadoActivo}, desde=${desde}, hasta=${hasta}, anio=${anio}, buscar=${buscar}, distribuidor=${distribuidor}, tipo=${tipoFiltro}, sistema=${sistemaFiltro}, pagina=${paginaActual + 1})}">Siguiente →</a>
     </div>
 
-    <script src="/js/fabrica/pedidos.js?v=3"></script>
+    <script src="/js/fabrica/pedidos.js?v=4"></script>
 </div>
 
 </div>
