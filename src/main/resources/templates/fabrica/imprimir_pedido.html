@@ -220,6 +220,7 @@
                       th:text="${pedido.tipoSistema}"></span>
             </p>
             <p><strong>Mando:</strong>   <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
+            <p th:if="${pedido.alContrario}"><strong>🔄 ENROLLADO AL CONTRARIO</strong></p>
             <p><strong>Cadenilla:</strong>
                 <span th:text="${materialCadenilla != null} ? (${#strings.contains(materialCadenilla.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialCadenilla.fuenteDescripcion,'(')} : ${materialCadenilla.fuenteDescripcion}) : ${pedido.textoCadenilla}"></span>
                 · <span th:text="${pedido.medidaCuerda}"></span></p>
@@ -320,6 +321,7 @@
             <p><strong>Conector:</strong> <span th:text="${pedido.cantidadConectores} + ' und.'">1 und.</span></p>
             <p th:if="${pedido.cantidadTopes > 0}"><strong>Tope de cadenilla:</strong> <span th:text="${pedido.cantidadTopes} + ' und.'">1 und.</span></p>
             <p th:unless="${pedido.isUsaPaqueteControlR24()}"><strong>Soportes:</strong> 2 und.</p>
+            <p th:if="${pedido.cantidadSoportesUnion > 0}"><strong>Soporte unión intermedio:</strong> <span th:text="${pedido.cantidadSoportesUnion} + ' und.'">1 und.</span></p>
 
             <div class="fila-cabezal" th:if="${pedido.usaCabezal}">
                 <strong>Tapa Cabezal:</strong> 2 und.
@@ -339,6 +341,7 @@
             </p>
             <p><strong>Color:</strong> <span th:text="${pedido.colorTelaDeseado}"></span></p>
             <p><strong>Mando:</strong>  <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
+            <p th:if="${pedido.alContrario}"><strong>🔄 Enrollado al contrario</strong></p>
             <p><strong>Cadenilla:</strong> <span th:text="${pedido.medidaCuerda}"></span></p>
             <p><strong>Control:</strong><span th:text="${pedido.tipoControl}"></span></p>
 

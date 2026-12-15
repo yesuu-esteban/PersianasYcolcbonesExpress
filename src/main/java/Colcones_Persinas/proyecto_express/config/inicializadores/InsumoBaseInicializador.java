@@ -29,7 +29,6 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         crearSiNoExiste("Tubo R24",              true,  "Tubo recomendado para pedidos pesados o con cabezal. Se carga por barras con medida.");
         crearSiNoExiste("Tubo R8",    true,  "Tubo pequeño. Se carga por barras con medida.");
         crearSiNoExiste("Control R16",           false, "Control para pedidos con ancho > 1.50 m. Se maneja por unidad.");
-        crearSiNoExiste("Control R24",           false, "Control especial para pedidos con corte de tela >= 2.00m ancho y >= 2.50m largo. [YA NO SE DESCUENTA DIRECTAMENTE: se dejó en catálogo por compatibilidad histórica; ahora se usa \"Paquete de Control R24\", que trae todo empacado junto].");
         crearSiNoExiste("Paquete de Control R24", false, "Combo completo para pedidos con Control R24: incluye el control, terminal, acoples y soportes (más grandes) en un solo paquete físico. Se descuenta 1 unidad por pedido, en vez de descontar cada pieza por separado.");
         crearSiNoExiste("Acople",                false, "Acople: 2 por pedido SOLO cuando el tubo es R24 y el control va suelto (Control R16 o R8 B). El Paquete de Control R24 ya los trae. Se maneja por unidad.");
         crearSiNoExiste("Control R8 B",          false, "Control para pedidos con ancho <= 1.50 m. Se maneja por unidad.");
@@ -37,12 +36,16 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         crearSiNoExiste("Tornillo",              false, "Tornillo normal: 2 por persiana; con cabezal 12 (ya no se usa Tornillo Perforante).");
         crearSiNoExiste("Cabezal",               true,  "Cabezal de la persiana. Por medida: el ancho menos 0.5 cm. Solo en pedidos CON cabezal.");
         crearSiNoExiste("Tapa Cabezal",          false, "Tapa de cabezal. Se usan 2 únicamente en pedidos CON cabezal.");
+        crearSiNoExiste("Soporte de Unión Intermedio", false, "Soporte de unión intermedio: se descuentan los que se pidan en el pedido (0 o más).");
+        crearSiNoExiste("Pitillo",               true,  "Pitillo de la pesa (perfil plano). Por medida: el ancho de corte de la tela.");
         crearSiNoExiste("Conector",              false, "Conector de la cadenilla: 1 por persiana; 2 si el control es R16 o R24 (sin tope).");
 
         // ── Riel de Onda Serena ──────────────────────────────────────────
         crearSiNoExiste("Polea",                 false, "Polea del riel de onda serena. Obligatoria (2 por pedido) cuando el riel lleva polea.");
         crearSiNoExiste("Crusador",              false, "Terminal/control de la polea del riel de onda serena (antes 'Terminal Control Polea'). Obligatorio cuando el riel lleva polea: 1 normalmente, 2 si abre \"Hacia los extremos\".");
         crearSiNoExiste("Tapa Riel",             false, "Tapa de riel de onda serena. Obligatoria (2 por pedido) cuando el riel NO lleva polea.");
+        crearSiNoExiste("Riel Onda Serena",      true,  "Riel de onda serena. Por medida: el ancho menos 7.5 cm.");
+        crearSiNoExiste("Cuerda Onda Serena",    true,  "Cuerda del riel de onda serena (con polea). Por medida: el doble del riel + 4 m.");
         crearSiNoExiste("Roachina",              true,  "Riel de pines del riel de onda serena (antes 'Riel de Pines'). Por medida, obligatoria siempre.");
         crearSiNoExiste("Riata",                 true,  "Riata del riel de onda serena. Por medida, se corta al mismo ancho que el riel. Obligatoria SIEMPRE, con o sin polea.");
 

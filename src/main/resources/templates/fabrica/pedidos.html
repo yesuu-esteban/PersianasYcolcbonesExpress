@@ -130,7 +130,8 @@
                               th:classappend="${p.isRielOndaSerena()} ? 'bg-primary' : (${p.usaCabezal} ? 'bg-success' : 'bg-dark')"
                               th:text="${p.isRielOndaSerena() ? 'RIEL ONDA SERENA' : (p.isVentaDirecta() ? 'VENTA DIRECTA' : p.tipoSistema)}"></span>
                     </td>
-                    <td><span class="badge bg-info text-dark" th:text="${p.ladoControl}"></span></td>
+                    <td><span class="badge bg-info text-dark" th:text="${p.ladoControl}"></span>
+                        <span class="badge bg-warning text-dark" th:if="${p.alContrario}" title="Enrollado al contrario">🔄 Al contrario</span></td>
                     <td><strong th:text="${p.ancho + 'm x ' + p.altura + 'm'}"></strong></td>
                     <td th:text="${p.colorTelaDeseado}"></td>
                     <td>

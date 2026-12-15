@@ -10,6 +10,7 @@ const selectTipoTubo = document.getElementById('selectTipoTubo');
 const selectTipoControl = document.getElementById('selectTipoControl');
 const selectColorPerfil = document.getElementById('selectColorPerfil');
 const selectColorCadenilla = document.getElementById('selectColorCadenilla');
+const campoSoportesUnion = document.getElementById('campoSoportesUnion');
 const caja           = document.getElementById('cajaPrevisualizacion');
 
 const selectRetazo  = document.getElementById('selectRetazo');
@@ -186,7 +187,8 @@ async function consultarPrevisualizacion() {
             tipoTuboManual,
             tipoControlManual,
             colorPerfil: selectColorPerfil ? selectColorPerfil.value : 'auto',
-            colorCadenilla: selectColorCadenilla ? selectColorCadenilla.value : 'auto'
+            colorCadenilla: selectColorCadenilla ? selectColorCadenilla.value : 'auto',
+            soportesUnion: campoSoportesUnion ? (Math.max(0, parseInt(campoSoportesUnion.value, 10) || 0)) : 0
         });
 
         const token = localStorage.getItem('authToken');
@@ -273,6 +275,7 @@ function aplicarReglaR8(selTubo, selControl) {
 selectTipoTubo.addEventListener('change', () => { aplicarReglaR8(selectTipoTubo, selectTipoControl); disparar(); });
 aplicarReglaR8(selectTipoTubo, selectTipoControl);
 if (selectTipoControl) selectTipoControl.addEventListener('change', disparar);
+if (campoSoportesUnion) campoSoportesUnion.addEventListener('input', disparar);
 [selectColorPerfil, selectColorCadenilla].forEach(s => {
     if (s) s.addEventListener('change', () => { refrescarSelectsColor(); disparar(); });
 });

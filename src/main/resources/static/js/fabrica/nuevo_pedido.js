@@ -169,6 +169,8 @@ function engancharEventosFila(fila) {
         const s = fila.querySelector(sel);
         if (s) s.addEventListener('change', () => { refrescarSelectsColor(fila); programarPrevisualizacionLote(); });
     });
+    const soportesUnion = fila.querySelector('.campo-soportes-union');
+    if (soportesUnion) soportesUnion.addEventListener('input', programarPrevisualizacionLote);
 
     fila.querySelector('.select-retazo').addEventListener('change', function() {
         if (this.value !== 'auto') fila.querySelector('.select-rollo').value = 'auto';
@@ -271,6 +273,14 @@ function htmlFila(idx) {
                     <option value="Blanca">Blanca</option>
                     <option value="Negra">Negra</option>
                 </select>
+            </label>
+            <label class="d-flex align-items-center gap-1" title="La tela baja por delante del tubo">
+                <input type="checkbox" name="enrolladoContrario[${idx}]" value="true" class="form-check-input campo-enrollado">
+                🔄 Enrollado al contrario
+            </label>
+            <label class="d-flex align-items-center gap-1" title="Cuántos soportes de unión intermedio lleva">🔗 Soporte unión intermedio
+                <input type="number" name="soportesUnion[${idx}]" value="0" min="0" max="20" step="1"
+                       class="form-control form-control-sm campo-soportes-union" style="width:70px">
             </label>
             <button type="button" class="toggle-manual" onclick="toggleManual(this)">⚙ Selección manual de material</button>
         </div>
@@ -393,6 +403,7 @@ function datosFila(fila) {
         tipoControlManual: valorManual(fila, '.select-tipo-control'),
         colorPerfil: valorManual(fila, '.campo-color-perfil'),
         colorCadenilla: valorManual(fila, '.campo-color-cadenilla'),
+        soportesUnion: Math.max(0, parseInt((fila.querySelector('.campo-soportes-union') || {}).value, 10) || 0),
         retazoManual: valorManual(fila, '.select-retazo'),
         rolloManual: valorManual(fila, '.select-rollo'),
         tuboManual: valorManual(fila, '.select-tubo'),
@@ -573,7 +584,7 @@ function prepararFormularioAntesDeEnviar(form) {
         const productos = Array.from(form.querySelectorAll('.fila-producto'));
         if (productos.length) {
             renumerarFilas(productos);
-            mandarCasillasApagadas(productos, ['.campo-cabezal', '.campo-pitillo', '.campo-conector']);
+            mandarCasillasApagadas(productos, ['.campo-cabezal', '.campo-pitillo', '.campo-conector', '.campo-enrollado']);
         }
         const rieles = Array.from(form.querySelectorAll('.fila-riel'));
         if (rieles.length) renumerarFilas(rieles);

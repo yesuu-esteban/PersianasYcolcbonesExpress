@@ -96,6 +96,14 @@ public class Pedido {
     @Column(name = "color_cadenilla")
     private String colorCadenilla;
 
+    /** Blackout enrollado al contrario (la tela baja por delante). Solo es una indicación para el taller. */
+    @Column(name = "enrollado_contrario")
+    private Boolean enrolladoContrario = false;
+
+    /** Cuántos "Soporte de Unión Intermedio" lleva (0 = ninguno). */
+    @Column(name = "soportes_union_intermedio")
+    private Integer soportesUnionIntermedio = 0;
+
     /** Colores que existen de perfil plano (y tapa perfil), en el orden en que se prueban en automático. */
     public static final String[] COLORES_PERFIL = {"Blanco", "Ivory", "Gris"};
     /** Colores que existen de cadenilla de enrollable, en el orden en que se prueban en automático. */
@@ -264,6 +272,17 @@ public class Pedido {
     @Transient
     public int getCantidadSoportes() {
         return 2;
+    }
+
+    /** Soportes de unión intermedio que se descuentan (nunca negativo). */
+    @Transient
+    public int getCantidadSoportesUnion() {
+        return soportesUnionIntermedio != null && soportesUnionIntermedio > 0 ? soportesUnionIntermedio : 0;
+    }
+
+    @Transient
+    public boolean isAlContrario() {
+        return Boolean.TRUE.equals(enrolladoContrario);
     }
 
     /**

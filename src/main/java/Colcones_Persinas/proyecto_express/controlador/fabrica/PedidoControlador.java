@@ -242,7 +242,8 @@ public class PedidoControlador {
             @RequestParam(required = false) String tipoTuboManual,
             @RequestParam(required = false) String tipoControlManual,
             @RequestParam(required = false) String colorPerfil,
-            @RequestParam(required = false) String colorCadenilla) {
+            @RequestParam(required = false) String colorCadenilla,
+            @RequestParam(required = false, defaultValue = "0") int soportesUnion) {
 
         Pedido p = new Pedido();
         p.setAncho(ancho);
@@ -255,6 +256,7 @@ public class PedidoControlador {
         p.setControlManualElegido(normalizarTuboManual(tipoControlManual));
         p.setColorPerfil(Pedido.normalizarColor(colorPerfil, Pedido.COLORES_PERFIL));
         p.setColorCadenilla(Pedido.normalizarColor(colorCadenilla, Pedido.COLORES_CADENILLA));
+        p.setSoportesUnionIntermedio(limitarSoportesUnion(soportesUnion));
         p.calcularFichaTecnica();
         return inventarioServicio.previsualizar(p);
     }
@@ -297,6 +299,7 @@ public class PedidoControlador {
         public String tipoControlManual;
         public String colorPerfil;
         public String colorCadenilla;
+        public int soportesUnion;
         public String rolloManual;
         public String retazoManual;
         public String tuboManual;
@@ -333,6 +336,7 @@ public class PedidoControlador {
                     p.setControlManualElegido(normalizarTuboManual(l.tipoControlManual));
                     p.setColorPerfil(Pedido.normalizarColor(l.colorPerfil, Pedido.COLORES_PERFIL));
                     p.setColorCadenilla(Pedido.normalizarColor(l.colorCadenilla, Pedido.COLORES_CADENILLA));
+                    p.setSoportesUnionIntermedio(limitarSoportesUnion(l.soportesUnion));
                     p.calcularFichaTecnica();
                     copias.add(p);
                 }
@@ -396,6 +400,9 @@ public class PedidoControlador {
             String tipoControlManual = leerTextoOpcionalFila(allParams, "tipoControlManual", i);
             String colorPerfil = Pedido.normalizarColor(leerTextoOpcionalFila(allParams, "colorPerfil", i), Pedido.COLORES_PERFIL);
             String colorCadenilla = Pedido.normalizarColor(leerTextoOpcionalFila(allParams, "colorCadenilla", i), Pedido.COLORES_CADENILLA);
+            boolean enrolladoContrario = leerBooleanoFila(allParams, "enrolladoContrario", i, false);
+            Integer idSoportesUnion = leerIdOpcionalFila(allParams, "soportesUnion", i);
+            int soportesUnion = limitarSoportesUnion(idSoportesUnion != null ? idSoportesUnion : 0);
 
             InventarioServicio.SeleccionManual seleccion = new InventarioServicio.SeleccionManual();
             seleccion.rolloTelaId    = leerIdOpcionalFila(allParams, "rolloManual",   i);
@@ -430,6 +437,8 @@ public class PedidoControlador {
                 p.setControlManualElegido(tipoControlManual);
                 p.setColorPerfil(colorPerfil);
                 p.setColorCadenilla(colorCadenilla);
+                p.setEnrolladoContrario(enrolladoContrario);
+                p.setSoportesUnionIntermedio(soportesUnion);
                 if (fechaInicioElegida != null) {
                     p.setFechaCreacion(fechaInicioElegida);
                 }
@@ -931,6 +940,8 @@ public class PedidoControlador {
             @RequestParam(required = false) String tipoControlManual,
             @RequestParam(required = false) String colorPerfil,
             @RequestParam(required = false) String colorCadenilla,
+            @RequestParam(required = false, defaultValue = "false") boolean enrolladoContrario,
+            @RequestParam(required = false, defaultValue = "0") int soportesUnion,
             @RequestParam(required = false) String rolloManual,
             @RequestParam(required = false) String retazoManual,
             @RequestParam(required = false) String tuboManual,
@@ -969,6 +980,8 @@ public class PedidoControlador {
         pedido.setControlManualElegido(normalizarTuboManual(tipoControlManual));
         pedido.setColorPerfil(Pedido.normalizarColor(colorPerfil, Pedido.COLORES_PERFIL));
         pedido.setColorCadenilla(Pedido.normalizarColor(colorCadenilla, Pedido.COLORES_CADENILLA));
+        pedido.setEnrolladoContrario(enrolladoContrario);
+        pedido.setSoportesUnionIntermedio(limitarSoportesUnion(soportesUnion));
         pedido.calcularFichaTecnica();
         if (estado != null && !estado.isBlank()) {
             pedido.setEstado(estado);
@@ -1246,6 +1259,11 @@ public class PedidoControlador {
         return new ArrayList<>(Arrays.asList("Mecanismo R8 A", "Control R8 B", "Control R16", "Control R24"));
     }
 
+    /** Soportes de unión intermedio: entre 0 y 20. */
+    private static int limitarSoportesUnion(int n) {
+        return Math.max(0, Math.min(n, 20));
+    }
+
     private String normalizarTuboManual(String valor) {
         if (valor == null || valor.isBlank() || "auto".equalsIgnoreCase(valor.trim())) return null;
         return valor.trim();
@@ -1432,6 +1450,7 @@ public class PedidoControlador {
         m.put("CABEZAL", "Cabezal");
         m.put("PITILLO", "Pitillo");
         m.put("SOPORTE", "Soporte · accesorio de instalación");
+        m.put("SOPORTE_DE_UNIÓN_INTERMEDIO", "Soporte de Unión Intermedio · accesorio de instalación");
         m.put("TAPA_CABEZAL", "Tapa Cabezal");
         m.put("TAPA_PERFIL", "Tapa Perfil (Pesa)");
         m.put("TAPA_PERFIL_BLANCO", "Tapa Perfil (Pesa)");

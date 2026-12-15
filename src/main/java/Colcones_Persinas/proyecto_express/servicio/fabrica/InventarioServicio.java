@@ -1003,6 +1003,7 @@ public class InventarioServicio {
      *  - Con cabezal: la pieza de "Cabezal" (por medida) + 2 "Tapa Cabezal".
      *  - Pitillo (si el pedido lo lleva).
      *  - 2 Soportes (no con el Paquete R24, que ya los trae).
+     *  - "Soporte de Unión Intermedio": los que se pidan (0 o más).
      *  - Tornillos: 2; con cabezal 12 (ya no se usa "Tornillo Perforante").
      */
     private void planificarFabricacion(Pedido p, SeleccionManual sel, Simulador sim, PlanPedido plan, boolean estricto) {
@@ -1059,6 +1060,10 @@ public class InventarioServicio {
 
         if (!p.isUsaPaqueteControlR24()) {
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Soporte", "Soporte", p.getCantidadSoportes()));
+        }
+        if (p.getCantidadSoportesUnion() > 0) {
+            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔗 Soporte de unión intermedio",
+                    "Soporte de Unión Intermedio", p.getCantidadSoportesUnion()));
         }
         intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Tornillo", "Tornillo", p.getCantidadTornillos()));
     }

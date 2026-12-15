@@ -132,6 +132,17 @@
                                     <option value="Negra" th:selected="${pedido.colorCadenillaElegido == 'Negra'}">Negra</option>
                                 </select>
                             </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="ckEnrollado"
+                                       name="enrolladoContrario" value="true" th:checked="${pedido.alContrario}">
+                                <label class="form-check-label" for="ckEnrollado">🔄 Enrollado al contrario</label>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label mb-0" for="campoSoportesUnion">🔗 Soporte unión intermedio</label>
+                                <input type="number" name="soportesUnion" id="campoSoportesUnion" min="0" max="20" step="1"
+                                       class="form-control form-control-sm" style="width:80px"
+                                       th:value="${pedido.cantidadSoportesUnion}">
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -108,6 +108,14 @@
                         <option value="Negra">Negra</option>
                     </select>
                 </label>
+                <label class="d-flex align-items-center gap-1" title="La tela baja por delante del tubo">
+                    <input type="checkbox" name="enrolladoContrario[0]" value="true" class="form-check-input campo-enrollado">
+                    🔄 Enrollado al contrario
+                </label>
+                <label class="d-flex align-items-center gap-1" title="Cuántos soportes de unión intermedio lleva">🔗 Soporte unión intermedio
+                    <input type="number" name="soportesUnion[0]" value="0" min="0" max="20" step="1"
+                           class="form-control form-control-sm campo-soportes-union" style="width:70px">
+                </label>
                     <button type="button" class="toggle-manual" onclick="toggleManual(this)">⚙ Selección manual de material</button>
                 </div>
 
