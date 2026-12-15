@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='inventario-fabrica', titulo='📦 Inventario de Materiales')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/inventario.css">
+    <link rel="stylesheet" href="/css/fabrica/inventario.css?v=2">
 
     <div class="d-flex justify-content-end align-items-center mb-3">
         <a href="/inventario/precios-venta" class="btn btn-sm btn-outline-success me-2">💲 Precios de Venta</a>
@@ -336,7 +336,10 @@
         </tbody>
     </table>
 
+    <!-- Eliminar varios a la vez: inventario_seleccion.js llena este formulario -->
+    <form id="formEliminarVarios" th:action="@{/inventario/eliminar-varios}" method="post" style="display:none"></form>
     <script src="/js/fabrica/inventario.js"></script>
+    <script src="/js/fabrica/inventario_seleccion.js?v=1"></script>
 </div>
 
 </div>

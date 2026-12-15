@@ -86,13 +86,13 @@
                     <select name="tipoControlManual" id="selectTipoControl" class="form-select" th:data-actual="${pedido.tipoControl}">
                         <option value="auto" th:selected="${pedido.controlManualElegido == null or pedido.controlManualElegido == ''}">⚡ Automático (según medida)</option>
                         <option th:each="c : ${opcionesControl}" th:value="${c}"
-                                th:text="${c == 'Control R24'} ? 'Control R24 (paquete: trae terminal, acoples y soportes)' : ${c}"
+                                th:text="${c == 'Control R24'} ? 'Control R24 (paquete: trae terminal, acoples y soportes)' : (${c == 'Mecanismo R8 A'} ? 'Mecanismo R8 A (solo tubo R8)' : ${c})"
                                 th:selected="${pedido.controlManualElegido == c}">Control</option>
                     </select>
                     <div class="form-text">
                         Ahora lleva: <strong th:text="${pedido.tipoControl}">Control R16</strong>.
                         Si lo cambias, al guardar se devuelve el control anterior al inventario y se descuenta el nuevo
-                        (con sus acoples, terminal, conectores y soportes según corresponda).
+                        (con su terminal R16 y, si el tubo es R24, sus acoples).
                     </div>
                 </div>
 
@@ -110,10 +110,27 @@
                                        name="usaPitilloPesa" value="true" th:checked="${pedido.usaPitilloPesa}">
                                 <label class="form-check-label" for="ckPitillo">🪡 Pitillo</label>
                             </div>
-                            <div class="form-check">
+                            <div class="form-check" style="display:none">
                                 <input class="form-check-input" type="checkbox" id="ckConector"
-                                       name="usaConectorTope" value="true" th:checked="${pedido.usaConectorTope}">
+                                       name="usaConectorTope" value="true">
                                 <label class="form-check-label" for="ckConector">🔗 Conector / Tope</label>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label mb-0" for="selectColorPerfil">➖ Perfil plano</label>
+                                <select name="colorPerfil" id="selectColorPerfil" class="form-select form-select-sm" style="width:auto">
+                                    <option value="auto" th:selected="${pedido.colorPerfilElegido == null}">Automático</option>
+                                    <option value="Blanco" th:selected="${pedido.colorPerfilElegido == 'Blanco'}">Blanco</option>
+                                    <option value="Ivory" th:selected="${pedido.colorPerfilElegido == 'Ivory'}">Ivory</option>
+                                    <option value="Gris" th:selected="${pedido.colorPerfilElegido == 'Gris'}">Gris</option>
+                                </select>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label mb-0" for="selectColorCadenilla">⛓ Cadenilla</label>
+                                <select name="colorCadenilla" id="selectColorCadenilla" class="form-select form-select-sm" style="width:auto">
+                                    <option value="auto" th:selected="${pedido.colorCadenillaElegido == null}">Automático</option>
+                                    <option value="Blanca" th:selected="${pedido.colorCadenillaElegido == 'Blanca'}">Blanca</option>
+                                    <option value="Negra" th:selected="${pedido.colorCadenillaElegido == 'Negra'}">Negra</option>
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -161,14 +178,14 @@
                         </div>
 
                         <div class="col-md-6 col-lg-4">
-                            <label class="form-label">⚖ Pieza de pesa</label>
+                            <label class="form-label">➖ Pieza de perfil plano</label>
                             <select name="pesaManual" id="selectPesa" class="form-select form-select-sm">
                                 <option value="auto">⚡ Automático</option>
                             </select>
                         </div>
 
                         <div class="col-md-6 col-lg-4">
-                            <label class="form-label">🧶 Pieza de cuerda</label>
+                            <label class="form-label">⛓ Pieza de cadenilla</label>
                             <select name="cuerdaManual" id="selectCuerda" class="form-select form-select-sm">
                                 <option value="auto">⚡ Automático</option>
                             </select>

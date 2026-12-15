@@ -17,24 +17,25 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         this.insumoRepository = insumoRepository;
     }
 
+    // NOTA: los insumos propios del blackout (Perfil Plano y Tapa Perfil por color,
+    // Cadenilla de Enrollable Blanca/Negra, Terminal R16, Mecanismo R8 A) los
+    // crea / renombra InsumoControlesInicializador. Aquí ya NO se crean "Pesa",
+    // "Terminal", "Tapa Perfil", "Control R8 A", "Tapa Cabezal" ni "Tornillo
+    // Perforante", para que no vuelvan a aparecer repetidos después de cambiarles
+    // el nombre o de borrarlos.
+
     @Override
     public void run(String... args) {
         crearSiNoExiste("Tubo R16",              true,  "Tubo recomendado para pedidos livianos. Se carga por barras con medida.");
         crearSiNoExiste("Tubo R24",              true,  "Tubo recomendado para pedidos pesados o con cabezal. Se carga por barras con medida.");
         crearSiNoExiste("Tubo R8",    true,  "Tubo pequeño. Se carga por barras con medida.");
-        crearSiNoExiste("Pesa",                  true,  "Pesa inferior, se corta a la misma medida que el tubo.");
         crearSiNoExiste("Control R16",           false, "Control para pedidos con ancho > 1.50 m. Se maneja por unidad.");
         crearSiNoExiste("Control R24",           false, "Control especial para pedidos con corte de tela >= 2.00m ancho y >= 2.50m largo. [YA NO SE DESCUENTA DIRECTAMENTE: se dejó en catálogo por compatibilidad histórica; ahora se usa \"Paquete de Control R24\", que trae todo empacado junto].");
         crearSiNoExiste("Paquete de Control R24", false, "Combo completo para pedidos con Control R24: incluye el control, terminal, acoples y soportes (más grandes) en un solo paquete físico. Se descuenta 1 unidad por pedido, en vez de descontar cada pieza por separado.");
-        crearSiNoExiste("Acople",                false, "Acople necesario cuando el ancho de corte es >= 2.00m (2 por pedido). Solo aplica a Control R16, R8 A y R8 B — Control R24 usa su propio Paquete. Se maneja por unidad.");
-        crearSiNoExiste("Terminal",              false, "Terminal acompañante del control. Obligatorio en pedidos de fabricación que NO usan Control R24 (ese ya trae su propio terminal dentro del Paquete). Se maneja por unidad.");
-        crearSiNoExiste("Control R8 A", false, "Control para pedidos con Tubo R8. Se maneja por unidad.");
+        crearSiNoExiste("Acople",                false, "Acople: 2 por pedido SOLO cuando el tubo es R24 y el control va suelto (Control R16 o R8 B). El Paquete de Control R24 ya los trae. Se maneja por unidad.");
         crearSiNoExiste("Control R8 B",          false, "Control para pedidos con ancho <= 1.50 m. Se maneja por unidad.");
         crearSiNoExiste("Soporte",               false, "Soporte de instalación. Se usan 2 en todo pedido de fabricación que NO use Control R24 (ese ya trae sus propios soportes, más grandes, dentro del Paquete).");
-        crearSiNoExiste("Tapa Cabezal",          false, "Tapa de cabezal. Se usan 2 únicamente en pedidos CON cabezal.");
-        crearSiNoExiste("Tapa Perfil",           false, "Tapas de perfil de la pesa. Se usan 2 en TODO pedido de fabricación, con o sin cabezal. (Fusiona lo que antes era 'Tope Pesa': mismo accesorio físico.)");
-        crearSiNoExiste("Tornillo",              false, "Tornillo normal. Sin cabezal: 2 (soportes). Con cabezal: 8 (soportes + tapas).");
-        crearSiNoExiste("Tornillo Perforante",   false, "Tornillo perforante. Solo en pedidos CON cabezal: 4 unidades.");
+        crearSiNoExiste("Tornillo",              false, "Tornillo normal: 2 por persiana blackout (soportes).");
 
         // ── Riel de Onda Serena ──────────────────────────────────────────
         crearSiNoExiste("Polea",                 false, "Polea del riel de onda serena. Obligatoria (2 por pedido) cuando el riel lleva polea.");
@@ -82,7 +83,8 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         if (topePesaOpt.isEmpty()) return;
 
         Insumo topePesa = topePesaOpt.get();
-        Optional<Insumo> tapaPerfilOpt = insumoRepository.findByNombreIgnoreCase("Tapa Perfil");
+        Optional<Insumo> tapaPerfilOpt = insumoRepository.findByNombreIgnoreCase("Tapa Perfil Blanco");
+        if (tapaPerfilOpt.isEmpty()) tapaPerfilOpt = insumoRepository.findByNombreIgnoreCase("Tapa Perfil");
 
         if (tapaPerfilOpt.isPresent()) {
             Insumo tapaPerfil = tapaPerfilOpt.get();

@@ -85,6 +85,32 @@ public class Pedido {
     @Column(name = "total_venta")
     private Double totalVenta;
 
+    /**
+     * Color del perfil plano y de sus 2 tapas (siempre el mismo color):
+     * "Blanco", "Ivory" o "Gris". Vacío o "auto" = el programa usa el primero que tenga material.
+     */
+    @Column(name = "color_perfil")
+    private String colorPerfil;
+
+    /** Color de la cadenilla de enrollable: "Blanca" o "Negra". Vacío o "auto" = la que tenga material. */
+    @Column(name = "color_cadenilla")
+    private String colorCadenilla;
+
+    /** Colores que existen de perfil plano (y tapa perfil), en el orden en que se prueban en automático. */
+    public static final String[] COLORES_PERFIL = {"Blanco", "Ivory", "Gris"};
+    /** Colores que existen de cadenilla de enrollable, en el orden en que se prueban en automático. */
+    public static final String[] COLORES_CADENILLA = {"Blanca", "Negra"};
+
+    /** "blanco" → "Blanco"; "auto", vacío o un color que no existe → null. */
+    public static String normalizarColor(String valor, String[] colores) {
+        if (valor == null) return null;
+        String v = valor.trim();
+        for (String c : colores) {
+            if (c.equalsIgnoreCase(v)) return c;
+        }
+        return null;
+    }
+
     @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion;
 
@@ -193,32 +219,30 @@ public class Pedido {
     }
 
     /**
-     * Acoples: obligatorios en cualquiera de estos dos casos, independientes
-     * entre sí:
-     *  1) El corte de ancho llega a 2.0m o más (refuerzo por ancho grande).
-     *  2) El tubo elegido es R24, sin importar el ancho — un tubo R24 es más
-     *     pesado/rígido y necesita acoples de refuerzo aunque el pedido no
-     *     llegue al tamaño de "Paquete de Control R24" (eso pasa cuando solo
-     *     UNA de las dos medidas —ancho o alto— supera 2.50m: ahí el tubo ya
-     *     es R24 pero el control se queda en R16, y hacen falta los acoples
-     *     sueltos).
-     * Cuando el control SÍ es el Paquete R24 (isUsaPaqueteControlR24(), que
-     * requiere AMBAS medidas por encima de 2.50m), los acoples ya vienen
-     * embebidos dentro del Paquete y no se descuentan sueltos — por eso este
-     * método regresa 0 en ese caso, y es InventarioServicio quien decide no
-     * descontarlos aparte usando isUsaPaqueteControlR24().
+     * Acoples: SOLO cuando el tubo es R24 y el control va suelto (Control R16 o
+     * Control R8 B): 2 acoples. Con el Paquete de Control R24 no se descuentan
+     * porque ya vienen adentro. Con tubo R8 o R16 no llevan acoples.
      */
     @Transient
     public int getCantidadAcoples() {
         if (isUsaPaqueteControlR24()) return 0;
-        boolean necesarioPorAncho = getCorteTelaAncho() >= 2.0;
-        boolean necesarioPorTuboR24 = "R24".equalsIgnoreCase(this.tuboRecomendado);
-        return (necesarioPorAncho || necesarioPorTuboR24) ? 2 : 0;
+        return "R24".equalsIgnoreCase(this.tuboRecomendado) ? 2 : 0;
     }
 
+    /**
+     * Terminal R16: 1 con Control R16 o Control R8 B. El Mecanismo R8 A ya trae su
+     * terminal adentro y el Paquete de Control R24 también, así que ahí es 0.
+     */
     @Transient
     public int getCantidadTerminal() {
+        if (isUsaMecanismoR8A() || isUsaPaqueteControlR24()) return 0;
         return 1;
+    }
+
+    /** Tubo R8: va con el "Mecanismo R8 A" (control R8 A + su terminal, en un solo ítem). */
+    @Transient
+    public boolean isUsaMecanismoR8A() {
+        return "Mecanismo R8 A".equalsIgnoreCase(this.tipoControl != null ? this.tipoControl.trim() : "");
     }
 
     @Transient
@@ -244,39 +268,45 @@ public class Pedido {
 
     @Transient
     public int getCantidadTornillos() {
-        return Boolean.TRUE.equals(usaCabezal) ? 8 : 2;
+        return 2;
     }
 
+    /** Ya no se usan (eran del cabezal). Se deja en 0 por los pedidos viejos. */
     @Transient
     public int getCantidadTornillosPerforantes() {
-        return Boolean.TRUE.equals(usaCabezal) ? 4 : 0;
+        return 0;
     }
 
-    /**
-     * Color del control R16: "Gris" para "Control R16 Gris", "Negro" para
-     * "Control R16 Negro"; null para el Control R16 normal y los demás controles.
-     */
-    @Transient
-    public String getColorControl() {
-        if (this.tipoControl == null) return null;
-        String t = this.tipoControl.trim().toLowerCase();
-        if (!t.startsWith("control r16")) return null;
-        if (t.contains("gris")) return "Gris";
-        if (t.contains("negro")) return "Negro";
-        return null;
-    }
-
-    /** Terminal que va con el control: "Terminal Gris", "Terminal Negro" o el "Terminal" normal. */
+    /** Terminal que se descuenta con el control suelto. */
     @Transient
     public String getNombreTerminal() {
-        String color = getColorControl();
-        return color == null ? "Terminal" : "Terminal " + color;
+        return "Terminal R16";
     }
 
-    /** Lo que se descuenta como cuerda: el control R16 Negro lleva "Cadenilla Negra"; los demás la "Cuerda" normal. */
+    /** Color del perfil escogido en el pedido ("Blanco", "Ivory", "Gris") o null si es automático. */
     @Transient
-    public String getNombreCuerda() {
-        return "Negro".equals(getColorControl()) ? "Cadenilla Negra" : "Cuerda";
+    public String getColorPerfilElegido() {
+        return normalizarColor(this.colorPerfil, COLORES_PERFIL);
+    }
+
+    /** Color de la cadenilla escogido en el pedido ("Blanca", "Negra") o null si es automático. */
+    @Transient
+    public String getColorCadenillaElegido() {
+        return normalizarColor(this.colorCadenilla, COLORES_CADENILLA);
+    }
+
+    /** Para mostrar: "Perfil plano Blanco" o "Perfil plano (color automático)". */
+    @Transient
+    public String getTextoPerfil() {
+        String c = getColorPerfilElegido();
+        return c != null ? "Perfil plano " + c : "Perfil plano (color automático)";
+    }
+
+    /** Para mostrar: "Cadenilla Blanca" o "Cadenilla (color automático)". */
+    @Transient
+    public String getTextoCadenilla() {
+        String c = getColorCadenillaElegido();
+        return c != null ? "Cadenilla " + c : "Cadenilla (color automático)";
     }
 
     private boolean esControlR16() {
@@ -459,7 +489,7 @@ public class Pedido {
         // R8 (elegido manualmente), el control va a Control R8 A sin
         // importar el tamaño.
         if ("R8".equalsIgnoreCase(this.tuboRecomendado)) {
-            this.tipoControl = "Control R8 A";
+            this.tipoControl = "Mecanismo R8 A";
         } else if (esPaqueteControlR24) {
             this.tipoControl = "Control R24";
         } else {
@@ -469,8 +499,12 @@ public class Pedido {
         // Si el jefe escogió el control a mano, ese manda sobre el automático.
         // (Si escoge "Control R24" se usa el Paquete completo; si escoge otro,
         // el control va suelto con su terminal, acoples y soportes.)
+        // Reglas: con tubo R8 siempre va el Mecanismo R8 A; con R16 o R24 el control
+        // escogido a mano solo puede ser Control R16, Control R8 B o el Paquete R24.
         if (this.controlManualElegido != null && !this.controlManualElegido.isBlank()
-                && !"auto".equalsIgnoreCase(this.controlManualElegido.trim())) {
+                && !"auto".equalsIgnoreCase(this.controlManualElegido.trim())
+                && !"R8".equalsIgnoreCase(this.tuboRecomendado)
+                && !this.controlManualElegido.trim().toLowerCase().startsWith("mecanismo")) {
             this.tipoControl = this.controlManualElegido.trim();
         }
 

@@ -240,7 +240,9 @@ public class PedidoControlador {
             @RequestParam(required = false, defaultValue = "true")  boolean usaPitilloPesa,
             @RequestParam(required = false, defaultValue = "true")  boolean usaConectorTope,
             @RequestParam(required = false) String tipoTuboManual,
-            @RequestParam(required = false) String tipoControlManual) {
+            @RequestParam(required = false) String tipoControlManual,
+            @RequestParam(required = false) String colorPerfil,
+            @RequestParam(required = false) String colorCadenilla) {
 
         Pedido p = new Pedido();
         p.setAncho(ancho);
@@ -251,6 +253,8 @@ public class PedidoControlador {
         p.setUsaConectorTope(usaConectorTope);
         p.setTuboManualElegido(normalizarTuboManual(tipoTuboManual));
         p.setControlManualElegido(normalizarTuboManual(tipoControlManual));
+        p.setColorPerfil(Pedido.normalizarColor(colorPerfil, Pedido.COLORES_PERFIL));
+        p.setColorCadenilla(Pedido.normalizarColor(colorCadenilla, Pedido.COLORES_CADENILLA));
         p.calcularFichaTecnica();
         return inventarioServicio.previsualizar(p);
     }
@@ -291,6 +295,8 @@ public class PedidoControlador {
         public boolean usaConectorTope = true;
         public String tipoTuboManual;
         public String tipoControlManual;
+        public String colorPerfil;
+        public String colorCadenilla;
         public String rolloManual;
         public String retazoManual;
         public String tuboManual;
@@ -325,6 +331,8 @@ public class PedidoControlador {
                     p.setUsaConectorTope(l.usaConectorTope);
                     p.setTuboManualElegido(normalizarTuboManual(l.tipoTuboManual));
                     p.setControlManualElegido(normalizarTuboManual(l.tipoControlManual));
+                    p.setColorPerfil(Pedido.normalizarColor(l.colorPerfil, Pedido.COLORES_PERFIL));
+                    p.setColorCadenilla(Pedido.normalizarColor(l.colorCadenilla, Pedido.COLORES_CADENILLA));
                     p.calcularFichaTecnica();
                     copias.add(p);
                 }
@@ -386,6 +394,8 @@ public class PedidoControlador {
             boolean usaConectorTope = leerBooleanoFila(allParams, "usaConectorTope", i, true);
             String tipoTuboManual   = leerTextoOpcionalFila(allParams, "tipoTuboManual", i);
             String tipoControlManual = leerTextoOpcionalFila(allParams, "tipoControlManual", i);
+            String colorPerfil = Pedido.normalizarColor(leerTextoOpcionalFila(allParams, "colorPerfil", i), Pedido.COLORES_PERFIL);
+            String colorCadenilla = Pedido.normalizarColor(leerTextoOpcionalFila(allParams, "colorCadenilla", i), Pedido.COLORES_CADENILLA);
 
             InventarioServicio.SeleccionManual seleccion = new InventarioServicio.SeleccionManual();
             seleccion.rolloTelaId    = leerIdOpcionalFila(allParams, "rolloManual",   i);
@@ -418,6 +428,8 @@ public class PedidoControlador {
                 p.setUsaConectorTope(usaConectorTope);
                 p.setTuboManualElegido(tipoTuboManual);
                 p.setControlManualElegido(tipoControlManual);
+                p.setColorPerfil(colorPerfil);
+                p.setColorCadenilla(colorCadenilla);
                 if (fechaInicioElegida != null) {
                     p.setFechaCreacion(fechaInicioElegida);
                 }
@@ -917,6 +929,8 @@ public class PedidoControlador {
             @RequestParam(required = false, defaultValue = "true")  boolean usaConectorTope,
             @RequestParam(required = false) String tipoTuboManual,
             @RequestParam(required = false) String tipoControlManual,
+            @RequestParam(required = false) String colorPerfil,
+            @RequestParam(required = false) String colorCadenilla,
             @RequestParam(required = false) String rolloManual,
             @RequestParam(required = false) String retazoManual,
             @RequestParam(required = false) String tuboManual,
@@ -953,6 +967,8 @@ public class PedidoControlador {
 
         pedido.setTuboManualElegido(normalizarTuboManual(tipoTuboManual));
         pedido.setControlManualElegido(normalizarTuboManual(tipoControlManual));
+        pedido.setColorPerfil(Pedido.normalizarColor(colorPerfil, Pedido.COLORES_PERFIL));
+        pedido.setColorCadenilla(Pedido.normalizarColor(colorCadenilla, Pedido.COLORES_CADENILLA));
         pedido.calcularFichaTecnica();
         if (estado != null && !estado.isBlank()) {
             pedido.setEstado(estado);
@@ -1220,17 +1236,14 @@ public class PedidoControlador {
      * insumo del catálogo cuyo nombre empiece por "Control".
      * "Control R24" significa el Paquete de Control R24 completo.
      */
+    /**
+     * Controles que se pueden escoger a mano en el blackout.
+     *  - "Mecanismo R8 A": va solo con tubo R8 (y con tubo R8 siempre va este).
+     *  - "Control R8 B" y "Control R16": con tubo R16 o R24 (más Terminal R16).
+     *  - "Control R24": el Paquete de Control R24 completo.
+     */
     private List<String> opcionesControl() {
-        List<String> opciones = new ArrayList<>(Arrays.asList("Control R8 A", "Control R8 B", "Control R16",
-                "Control R16 Gris", "Control R16 Negro", "Control R24"));
-        for (Insumo insumo : insumoRepository.findAllByOrderByNombreAsc()) {
-            String nombre = insumo.getNombre() != null ? insumo.getNombre().trim() : "";
-            if (nombre.toLowerCase().startsWith("control ")
-                    && opciones.stream().noneMatch(o -> o.equalsIgnoreCase(nombre))) {
-                opciones.add(nombre);
-            }
-        }
-        return opciones;
+        return new ArrayList<>(Arrays.asList("Mecanismo R8 A", "Control R8 B", "Control R16", "Control R24"));
     }
 
     private String normalizarTuboManual(String valor) {
@@ -1339,9 +1352,17 @@ public class PedidoControlador {
 
             MaterialUsado materialPesa = historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
-                            && m.getFuenteDescripcion().toLowerCase().startsWith("pesa"))
+                            && (m.getFuenteDescripcion().toLowerCase().startsWith("perfil plano")
+                                || m.getFuenteDescripcion().toLowerCase().startsWith("pesa")))
                     .findFirst().orElse(null);
             model.addAttribute("materialPesa", materialPesa);
+
+            MaterialUsado materialCadenilla = historial.stream()
+                    .filter(m -> m.getFuenteDescripcion() != null
+                            && (m.getFuenteDescripcion().toLowerCase().startsWith("cadenilla")
+                                || m.getFuenteDescripcion().toLowerCase().startsWith("cuerda (")))
+                    .findFirst().orElse(null);
+            model.addAttribute("materialCadenilla", materialCadenilla);
 
             MaterialUsado materialCabezal = historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
@@ -1385,7 +1406,12 @@ public class PedidoControlador {
         m.put("TUBO_R24", "Tubo R24");
         m.put("TUBO_R8", "Tubo R8");
         m.put("PESA", "Pesa");
+        m.put("PERFIL_PLANO_BLANCO", "Pesa");
+        m.put("PERFIL_PLANO_IVORY", "Pesa");
+        m.put("PERFIL_PLANO_GRIS", "Pesa");
         m.put("CUERDA", "Cuerda / Cadenilla (Blackout)");
+        m.put("CADENILLA_DE_ENROLLABLE_BLANCA", "Cuerda / Cadenilla (Blackout)");
+        m.put("CADENILLA_DE_ENROLLABLE_NEGRA", "Cuerda / Cadenilla (Blackout)");
         m.put("CADENILLA_NEGRA", "Cuerda / Cadenilla (Blackout)");
         m.put("CONTROL_R16", "Mecanismo (Control y accesorios)");
         m.put("CONTROL_R16_GRIS", "Mecanismo (Control y accesorios)");
@@ -1393,8 +1419,10 @@ public class PedidoControlador {
         m.put("CONTROL_R24", "Mecanismo (Control y accesorios) R24");
         m.put("PAQUETE_DE_CONTROL_R24", "Paquete de Control R24 (control + terminal + acoples + soportes)");
         m.put("CONTROL_R8_A", "Mecanismo (Control y accesorios)");
+        m.put("MECANISMO_R8_A", "Mecanismo (Control y accesorios)");
         m.put("CONTROL_R8_B", "Mecanismo (Control y accesorios)");
         m.put("TERMINAL", "Terminal · incluido en Mecanismo");
+        m.put("TERMINAL_R16", "Terminal R16 · incluido en Mecanismo");
         m.put("TERMINAL_GRIS", "Terminal Gris · incluido en Mecanismo");
         m.put("TERMINAL_NEGRO", "Terminal Negro · incluido en Mecanismo");
         m.put("ACOPLE", "Acople · incluido en Mecanismo");
@@ -1404,6 +1432,9 @@ public class PedidoControlador {
         m.put("SOPORTE", "Soporte · accesorio de instalación");
         m.put("TAPA_CABEZAL", "Tapa Cabezal");
         m.put("TAPA_PERFIL", "Tapa Perfil (Pesa)");
+        m.put("TAPA_PERFIL_BLANCO", "Tapa Perfil (Pesa)");
+        m.put("TAPA_PERFIL_IVORY", "Tapa Perfil (Pesa)");
+        m.put("TAPA_PERFIL_GRIS", "Tapa Perfil (Pesa)");
         m.put("TOPE_PESA", "Tope Pesa (histórico) · fusionado con Tapa Perfil");
         m.put("TORNILLO", "Tornillo · accesorio de instalación");
         m.put("TORNILLO_PERFORANTE", "Tornillo Perforante · accesorio de instalación");
@@ -1428,14 +1459,35 @@ public class PedidoControlador {
     }
 
     // ─── Eliminar pedido ──────────────────────────────────────────────────
+    /**
+     * Elimina un pedido. Si viene "devolverMaterial=true", después de borrarlo devuelve
+     * al inventario lo que ese pedido había descontado (tela, tubo, perfil, insumos…).
+     * Si no se puede borrar, no se toca el inventario y se muestra la causa real del error.
+     */
     @PostMapping("/eliminar/{id}")
-    public String eliminarPedido(@PathVariable("id") int id, RedirectAttributes redirectAttributes) {
+    public String eliminarPedido(@PathVariable("id") int id,
+                                 @RequestParam(required = false, defaultValue = "false") boolean devolverMaterial,
+                                 RedirectAttributes redirectAttributes) {
         try {
+            if (!pedidoRepository.existsById(id)) {
+                redirectAttributes.addFlashAttribute("error", "Ese pedido ya no existe.");
+                return "redirect:/taller/pedidos";
+            }
+            // Primero se borra el pedido: si eso falla, no se toca el inventario.
             pedidoRepository.deleteById(id);
             ventaDirectaLineaRepository.deleteByPedidoId(id);
-            redirectAttributes.addFlashAttribute("mensaje", "Pedido eliminado correctamente.");
+            if (devolverMaterial) {
+                inventarioServicio.revertirMaterialDe(id);
+            }
+            redirectAttributes.addFlashAttribute("mensaje", devolverMaterial
+                    ? "Pedido eliminado. El material que había usado volvió al inventario."
+                    : "Pedido eliminado correctamente.");
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "No se pudo eliminar el pedido: " + e.getMessage());
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Eliminar pedido " + id + "] " + causa);
+            redirectAttributes.addFlashAttribute("error", "No se pudo eliminar el pedido #" + id + ": "
+                    + (causa.getMessage() != null ? causa.getMessage() : causa.getClass().getSimpleName()));
         }
         return "redirect:/taller/pedidos";
     }

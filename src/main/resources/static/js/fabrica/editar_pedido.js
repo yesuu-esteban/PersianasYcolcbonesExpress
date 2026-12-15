@@ -8,6 +8,8 @@ const ckPitillo      = document.getElementById('ckPitillo');
 const ckConector     = document.getElementById('ckConector');
 const selectTipoTubo = document.getElementById('selectTipoTubo');
 const selectTipoControl = document.getElementById('selectTipoControl');
+const selectColorPerfil = document.getElementById('selectColorPerfil');
+const selectColorCadenilla = document.getElementById('selectColorCadenilla');
 const caja           = document.getElementById('cajaPrevisualizacion');
 
 const selectRetazo  = document.getElementById('selectRetazo');
@@ -76,24 +78,35 @@ function opcionesPieza(nombreInsumo) {
     return html;
 }
 
-/** El Control R16 Negro lleva "Cadenilla Negra"; los demás la "Cuerda" normal. */
-function nombreCuerdaPorControl(control) {
-    const c = String(control || '').toLowerCase();
-    return c.startsWith('control r16') && c.includes('negro') ? 'Cadenilla Negra' : 'Cuerda';
+const COLORES_PERFIL = ['Blanco', 'Ivory', 'Gris'];
+const COLORES_CADENILLA = ['Blanca', 'Negra'];
+
+/** Piezas del color escogido; en automático, las de todos los colores agrupadas. */
+function opcionesPiezaPorColor(prefijo, colores, elegido) {
+    if (elegido && elegido !== 'auto') return opcionesPieza(prefijo + elegido);
+    let html = '<option value="auto">⚡ Automático (el color que tenga material)</option>';
+    colores.forEach(c => {
+        const nombre = (prefijo + c).toLowerCase();
+        const piezas = piezasDisponibles.filter(p => {
+            const n = p.insumoNombre || (p.insumo && p.insumo.nombre) || '';
+            return n.toLowerCase() === nombre && p.largoRestante > 0.001;
+        });
+        if (!piezas.length) return;
+        html += `<optgroup label="${c}">`;
+        piezas.forEach(p => { html += `<option value="${p.id}">Pieza #${p.id} · ${c} · ${p.largoRestante.toFixed(3)} m</option>`; });
+        html += '</optgroup>';
+    });
+    return html;
 }
 
-function controlActual() {
-    if (selectTipoControl && selectTipoControl.value && selectTipoControl.value !== 'auto') return selectTipoControl.value;
-    return selectTipoControl ? (selectTipoControl.dataset.actual || '') : '';
-}
-
-function refrescarSelectCuerda() {
-    const nombre = nombreCuerdaPorControl(controlActual());
-    if (selectCuerda.dataset.insumo === nombre && selectCuerda.options.length > 1) return;
-    selectCuerda.dataset.insumo = nombre;
-    selectCuerda.innerHTML = opcionesPieza(nombre);
-    const etiqueta = selectCuerda.parentElement.querySelector('label');
-    if (etiqueta) etiqueta.textContent = nombre === 'Cuerda' ? '🧶 Pieza de cuerda' : '🧶 Pieza de cadenilla negra';
+function refrescarSelectsColor() {
+    [[selectPesa, selectColorPerfil, 'Perfil Plano ', COLORES_PERFIL],
+     [selectCuerda, selectColorCadenilla, 'Cadenilla de Enrollable ', COLORES_CADENILLA]].forEach(([s, c, prefijo, colores]) => {
+        if (!s) return;
+        const antes = s.value;
+        s.innerHTML = opcionesPiezaPorColor(prefijo, colores, c ? c.value : 'auto');
+        if ([...s.options].some(o => o.value === antes)) s.value = antes;
+    });
 }
 
 function actualizarSelectsManual() {
@@ -125,8 +138,7 @@ function actualizarSelectsManual() {
     if (rolloVal  !== 'auto') selectRollo.value  = rolloVal;
 
     selectTubo.innerHTML    = opcionesPieza(nombreTubo);
-    selectPesa.innerHTML    = opcionesPieza('Pesa');
-    refrescarSelectCuerda();
+    refrescarSelectsColor();
     selectPitillo.innerHTML = opcionesPieza('Pitillo');
 
     filaCabezal.style.display = cabezal ? '' : 'none';
@@ -172,7 +184,9 @@ async function consultarPrevisualizacion() {
             usaPitilloPesa: pitillo,
             usaConectorTope: conector,
             tipoTuboManual,
-            tipoControlManual
+            tipoControlManual,
+            colorPerfil: selectColorPerfil ? selectColorPerfil.value : 'auto',
+            colorCadenilla: selectColorCadenilla ? selectColorCadenilla.value : 'auto'
         });
 
         const token = localStorage.getItem('authToken');
@@ -182,63 +196,35 @@ async function consultarPrevisualizacion() {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const d = await resp.json();
 
-        if (d.disponible) {
-            caja.className = 'previsualizacion ok';
-            const a = parseFloat(ancho), h = parseFloat(alto);
-            const descTela = cabezal ? 0.035 : 0.03;
-            const descTubo = cabezal ? 0.03  : 0.025;
-            const cAncho = (a - descTela).toFixed(3);
-            const cAlto  = (h + 0.20).toFixed(3);
-            const cTubo  = (a - descTubo).toFixed(3);
-
-            let html = '<strong>✓ Material disponible para esta configuración</strong>';
-            html += '<table style="width:100%;border-collapse:collapse;margin-top:7px">';
-
-            if (retazoManualId) {
-                const retazo = retazosDisponibles.find(r => String(r.id) === String(retazoManualId));
-                if (retazo) {
-                    html += fila2('✂ Retazo', `${cAncho} m × ${cAlto} m`,
-                        `⭐ Retazo #${retazo.id} · ${retazo.color} ${retazo.ancho}m × ${retazo.alto.toFixed(2)}m (elegido por ti)`);
-                }
-            } else if (rolloManualId) {
-                const rollo = rollosDisponibles.find(r => String(r.id) === String(rolloManualId));
-                if (rollo) {
-                    const mayor = Math.max(parseFloat(cAncho), parseFloat(cAlto));
-                    const sobrante = (rollo.largoRestante - mayor).toFixed(2);
-                    html += fila2('🧵 Tela', `${cAncho} m × ${cAlto} m`,
-                        `⭐ Rollo #${rollo.id} · ${rollo.color} ${rollo.ancho}m · quedarían aprox. ${sobrante} m (elegido por ti)`);
-                }
-            } else {
-                if (d.retazoSugerido)       html += fila2('✂ Retazo',  `${cAncho} m × ${cAlto} m`, d.retazoSugerido);
-                else if (d.rolloSugerido)   html += fila2('🧵 Tela',   `${cAncho} m × ${cAlto} m`, d.rolloSugerido);
-            }
-
-            if (d.tuboSugerido)           html += fila2('🔧 Tubo',          `${cTubo} m`,                    d.tuboSugerido);
-            if (d.cabezalSugerido)        html += fila2('🪟 Cabezal',        `${(a - 0.005).toFixed(3)} m`,   d.cabezalSugerido);
-            if (d.pesaSugerida)           html += fila2('⚖ Pesa',           `${cTubo} m`,                    d.pesaSugerida);
-            if (d.cuerdaSugerida)         html += fila2(nombreCuerdaPorControl(controlActual()) === 'Cuerda' ? '🧶 Cuerda' : '🧶 Cadenilla negra',          h <= 1.50 ? '3 m' : '4 m',      d.cuerdaSugerida);
-            if (d.controlInfo)            html += fila2('🎛 Control',         '1 und.',                        d.controlInfo);
-            if (d.acopleInfo)             html += fila2('🔩 Acople',          '',                              d.acopleInfo);
-            if (d.terminalInfo)           html += fila2('🔌 Terminal',        '1 und.',                        d.terminalInfo);
-            if (d.pitilloSugerido)        html += fila2('🪡 Pitillo',        `${cAncho} m`,                   d.pitilloSugerido);
-            if (d.conectorInfo)           html += fila2('🔗 Conec./Tope',    '',                               d.conectorInfo);
-            if (d.soporteInfo)            html += fila2('🔩 Soporte',         '2 und.',                        d.soporteInfo);
-            if (d.tapaInfo)               html += fila2('🧢 Tapa Cabezal',    '2 und.',                        d.tapaInfo);
-            if (d.tapaPerfilInfo)         html += fila2('🧢 Tapa Perfil',    '2 und.',                        d.tapaPerfilInfo);
-            if (d.tornilloInfo)           html += fila2('🔨 Tornillo',        cabezal ? '8 und.' : '2 und.',   d.tornilloInfo);
-            if (d.tornilloPerforanteInfo) html += fila2('🔧 T. Perforante',  '4 und.',                        d.tornilloPerforanteInfo);
-
-            html += '</table>';
-            caja.innerHTML = html;
-        } else {
-            caja.className = 'previsualizacion falta';
-            caja.innerHTML = '<strong>⚠ Falta material:</strong><br>' + d.faltantes.join('<br>');
+        // Lo que se va a descontar, paso por paso (el mismo cálculo que al guardar)
+        let html = d.disponible
+            ? '<strong>✓ Material disponible para esta configuración</strong>'
+            : '<strong>⚠ Falta material</strong>';
+        html += '<table style="width:100%;border-collapse:collapse;margin-top:7px">';
+        (d.pasos || []).forEach(p => {
+            let info = esc(p.texto);
+            if (p.descartado) info = '<span style="color:#8a6d00">' + info + '</span>';
+            if (p.nota) info += '<br><small style="color:#8a6d00">⚠ ' + esc(p.nota) + '</small>';
+            html += fila2(esc(p.material), esc(p.medida), info);
+        });
+        html += '</table>';
+        if (d.faltantes && d.faltantes.length) {
+            html += '<div style="color:#842029;margin-top:6px">' + d.faltantes.map(esc).join('<br>') + '</div>';
         }
+        if (retazoManualId || rolloManualId) {
+            html += '<div class="mt-1" style="font-size:0.8rem;color:#555">⭐ Escogiste la tela a mano: al guardar se usa esa.</div>';
+        }
+        caja.className = 'previsualizacion ' + (d.disponible ? 'ok' : 'falta');
+        caja.innerHTML = html;
     } catch (e) {
         console.error('Error consultando previsualización:', e);
         caja.className = 'previsualizacion falta';
         caja.innerHTML = '<span>No se pudo consultar el inventario.</span>';
     }
+}
+
+function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function fila2(material, medida, info) {
@@ -264,8 +250,32 @@ campoColor.addEventListener('change', disparar);
 ckCabezal.addEventListener('change', disparar);
 ckPitillo.addEventListener('change', () => { actualizarSelectsManual(); disparar(); });
 ckConector.addEventListener('change', disparar);
-selectTipoTubo.addEventListener('change', disparar);
-if (selectTipoControl) selectTipoControl.addEventListener('change', () => { refrescarSelectCuerda(); disparar(); });
+/**
+ * Regla del tubo R8: con tubo R8 SOLO se puede usar el "Mecanismo R8 A"
+ * (trae el control R8 A y su terminal). Y el Mecanismo R8 A solo va con tubo R8.
+ * No se deshabilita el select (si no, no se enviaría): solo sus opciones.
+ */
+function aplicarReglaR8(selTubo, selControl) {
+    if (!selTubo || !selControl) return;
+    const esR8 = selTubo.value === 'R8';
+    [...selControl.options].forEach(o => {
+        const esMecanismo = o.value === 'Mecanismo R8 A';
+        o.disabled = esR8 ? !esMecanismo : esMecanismo;
+    });
+    if (esR8) {
+        selControl.value = 'Mecanismo R8 A';
+    } else if (selControl.value === 'Mecanismo R8 A') {
+        selControl.value = 'auto';
+    }
+    selControl.title = esR8 ? 'Con tubo R8 solo se usa el Mecanismo R8 A' : '';
+}
+
+selectTipoTubo.addEventListener('change', () => { aplicarReglaR8(selectTipoTubo, selectTipoControl); disparar(); });
+aplicarReglaR8(selectTipoTubo, selectTipoControl);
+if (selectTipoControl) selectTipoControl.addEventListener('change', disparar);
+[selectColorPerfil, selectColorCadenilla].forEach(s => {
+    if (s) s.addEventListener('change', () => { refrescarSelectsColor(); disparar(); });
+});
 
 let extraIndex = 0;
 

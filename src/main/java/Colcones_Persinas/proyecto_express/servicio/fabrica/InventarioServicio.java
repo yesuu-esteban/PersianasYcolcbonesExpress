@@ -124,6 +124,10 @@ public class InventarioServicio {
         public String tensorInfo;
         public String frenosLateralesInfo;
         public List<String> faltantes = new ArrayList<>();
+        /** Fabricación: cada cosa que se descuenta (igual que la vista previa de nuevo pedido). */
+        public List<Paso> pasos = new ArrayList<>();
+        /** Fabricación: cómo queda cada pieza / rollo / insumo que se toca. */
+        public List<String> resumen = new ArrayList<>();
     }
 
     public static class ResumenMaterial {
@@ -983,68 +987,125 @@ public class InventarioServicio {
         }
     }
 
+    /**
+     * Persiana BLACKOUT. Lo que usa y descuenta:
+     *  - Tela (retazo o rollo).
+     *  - Tubo R8 / R16 / R24 (corte de tubería).
+     *  - Control:
+     *      · Tubo R8  → "Mecanismo R8 A" (ya trae el control R8 A y su terminal).
+     *      · Tubo R16 → "Control R16" o "Control R8 B" + 1 "Terminal R16".
+     *      · Tubo R24 → "Control R16" o "Control R8 B" + 1 "Terminal R16" + 2 "Acople",
+     *                   o el "Paquete de Control R24" completo.
+     *  - Cadenilla de enrollable Blanca o Negra (3 m o 4 m según el alto).
+     *  - Perfil plano (Blanco, Ivory o Gris) del largo de la tubería + 2 Tapa Perfil del MISMO color.
+     *  - Pitillo (si el pedido lo lleva).
+     *  - 2 Soportes (no con el Paquete R24, que ya los trae) y 2 Tornillos.
+     * Ya NO descuenta: cabezal, tapa cabezal, tornillo perforante, conector ni tope control.
+     */
     private void planificarFabricacion(Pedido p, SeleccionManual sel, Simulador sim, PlanPedido plan, boolean estricto) {
-        boolean cabezal = Boolean.TRUE.equals(p.getUsaCabezal());
-
         intentarPaso(plan, estricto, () -> planificarTela(p, sel, sim, plan));
 
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🔧 Tubo",
                 obtenerInsumoPorNombre("Tubo " + p.getTuboRecomendado()), p.getCorteTuberia(),
                 sel != null ? sel.piezaTuboId : null));
 
-        if (cabezal) {
-            intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🪟 Cabezal",
-                    obtenerInsumoPorNombre("Cabezal"), p.getMedidaCabezal(),
-                    sel != null ? sel.piezaCabezalId : null));
-        }
-
-        intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "⚖ Pesa",
-                obtenerInsumoPorNombre("Pesa"), p.getCorteTuberia(),
+        // Perfil plano + sus 2 tapas, del mismo color
+        String colorPerfil = colorPerfilPara(p, sel, sim);
+        intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "➖ Perfil plano " + colorPerfil,
+                obtenerInsumoPorNombre(nombrePerfil(colorPerfil)), p.getCorteTuberia(),
                 sel != null ? sel.piezaPesaId : null));
+        intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🧢 Tapa perfil " + colorPerfil,
+                nombreTapaPerfil(colorPerfil), p.getCantidadTapasPerfil()));
 
-        // Cuerda normal, o "Cadenilla Negra" si el control es R16 Negro
-        intentarPaso(plan, estricto, () -> cortarPieza(sim, plan,
-                "Cuerda".equals(p.getNombreCuerda()) ? "🧶 Cuerda" : "🧶 Cadenilla negra",
-                obtenerInsumoPorNombre(p.getNombreCuerda()), p.getMetrosCuerda(),
+        // Cadenilla de enrollable
+        String colorCadenilla = colorCadenillaPara(p, sel, sim);
+        intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "⛓ Cadenilla " + colorCadenilla.toLowerCase(Locale.ROOT),
+                obtenerInsumoPorNombre(nombreCadenilla(colorCadenilla)), p.getMetrosCuerda(),
                 sel != null ? sel.piezaCuerdaId : null));
 
-        // Control R24: viene empacado con terminal, acoples y soportes en un solo ítem.
+        // Control
         if (p.isUsaPaqueteControlR24()) {
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🎛 Control", "Paquete de Control R24", 1));
         } else {
             String control = p.getTipoControl() != null ? p.getTipoControl().trim() : "";
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🎛 Control", control, 1));
+            if (p.getCantidadTerminal() > 0) {
+                intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔌 Terminal R16", p.getNombreTerminal(), p.getCantidadTerminal()));
+            }
             if (p.getCantidadAcoples() > 0) {
                 intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Acople", "Acople", p.getCantidadAcoples()));
             }
-            // Terminal del mismo color del control (Gris / Negro) o el normal
-            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔌 " + p.getNombreTerminal(), p.getNombreTerminal(), p.getCantidadTerminal()));
         }
 
         if (Boolean.TRUE.equals(p.getUsaPitilloPesa())) {
             intentarPaso(plan, estricto, () -> planificarPitillo(p, sel, sim, plan));
         }
 
-        if (Boolean.TRUE.equals(p.getUsaConectorTope())) {
-            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔗 Conector", "Conector", p.getCantidadConectores()));
-            if (p.getCantidadTopes() > 0) {
-                intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔗 Tope", "Tope Control", p.getCantidadTopes()));
-            }
-        }
-
-        // Soporte normal: solo si NO es Control R24 (ese ya trae los suyos).
         if (!p.isUsaPaqueteControlR24()) {
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Soporte", "Soporte", p.getCantidadSoportes()));
         }
-        if (cabezal) {
-            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🧢 Tapa cabezal", "Tapa Cabezal", p.getCantidadTapas()));
-        }
-        intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🧢 Tapa perfil", "Tapa Perfil", p.getCantidadTapasPerfil()));
         intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Tornillo", "Tornillo", p.getCantidadTornillos()));
-        if (cabezal) {
-            intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "🔩 Tornillo perforante", "Tornillo Perforante",
-                    p.getCantidadTornillosPerforantes()));
+    }
+
+    // ─── Colores del blackout ─────────────────────────────────────────────
+
+    public static String nombrePerfil(String color)     { return "Perfil Plano " + color; }
+    public static String nombreTapaPerfil(String color) { return "Tapa Perfil " + color; }
+    public static String nombreCadenilla(String color)  { return "Cadenilla de Enrollable " + color; }
+
+    /**
+     * Color del perfil: el escogido en el pedido; si es automático, el de la pieza escogida
+     * a mano; si no, el primero (Blanco, Ivory, Gris) que tenga una pieza que alcance y
+     * las 2 tapas. Si ninguno tiene, Blanco (y el aviso de falta sale con ese nombre).
+     */
+    private String colorPerfilPara(Pedido p, SeleccionManual sel, Simulador sim) {
+        String elegido = p.getColorPerfilElegido();
+        if (elegido != null) return elegido;
+        String dePieza = colorDePieza(sim, sel != null ? sel.piezaPesaId : null, Pedido.COLORES_PERFIL, "Perfil Plano ");
+        if (dePieza != null) return dePieza;
+        for (String c : Pedido.COLORES_PERFIL) {
+            if (hayPiezaQueAlcance(sim, nombrePerfil(c), p.getCorteTuberia())
+                    && hayUnidades(sim, nombreTapaPerfil(c), p.getCantidadTapasPerfil())) {
+                return c;
+            }
         }
+        return Pedido.COLORES_PERFIL[0];
+    }
+
+    /** Igual que el perfil, para la cadenilla (Blanca, Negra). */
+    private String colorCadenillaPara(Pedido p, SeleccionManual sel, Simulador sim) {
+        String elegido = p.getColorCadenillaElegido();
+        if (elegido != null) return elegido;
+        String dePieza = colorDePieza(sim, sel != null ? sel.piezaCuerdaId : null, Pedido.COLORES_CADENILLA, "Cadenilla de Enrollable ");
+        if (dePieza != null) return dePieza;
+        for (String c : Pedido.COLORES_CADENILLA) {
+            if (hayPiezaQueAlcance(sim, nombreCadenilla(c), p.getMetrosCuerda())) return c;
+        }
+        return Pedido.COLORES_CADENILLA[0];
+    }
+
+    private String colorDePieza(Simulador sim, Integer piezaId, String[] colores, String prefijo) {
+        if (piezaId == null) return null;
+        PiezaSim m = sim.pieza(piezaId);
+        if (m == null || m.insumo == null) return null;
+        for (String c : colores) {
+            if (m.insumo.equalsIgnoreCase(prefijo + c)) return c;
+        }
+        return null;
+    }
+
+    private boolean hayPiezaQueAlcance(Simulador sim, String nombreInsumo, double metros) {
+        Insumo insumo = insumoRepository.findByNombreIgnoreCase(nombreInsumo).orElse(null);
+        if (insumo == null) return false;
+        for (PiezaSim pz : sim.piezasDe(insumo)) {
+            if (!pz.fuera && pz.restante >= metros - 0.001) return true;
+        }
+        return false;
+    }
+
+    private boolean hayUnidades(Simulador sim, String nombreInsumo, int cantidad) {
+        if (insumoRepository.findByNombreIgnoreCase(nombreInsumo).isEmpty()) return false;
+        return sim.unidad(nombreInsumo).stock >= cantidad;
     }
 
     private void planificarRiel(Pedido p, Simulador sim, PlanPedido plan, boolean estricto) {
@@ -1965,176 +2026,21 @@ public class InventarioServicio {
     // PREVISUALIZACIÓN EN VIVO — FABRICACIÓN
     // ═══════════════════════════════════════════════════════════════
 
+    /**
+     * Vista previa de UN pedido de fabricación (la usa la pantalla de editar).
+     * Usa exactamente el mismo plan que se descuenta al guardar, así lo que se ve
+     * es lo que se va a descontar. No toca el inventario.
+     */
     public PrevisualizacionMaterial previsualizar(Pedido pedido) {
         PrevisualizacionMaterial res = new PrevisualizacionMaterial();
-
-        intentar(res, () -> {
-            RetazoTela retazo = buscarMejorRetazo(
-                    pedido.getColorTelaDeseado(), pedido.getCorteTelaAncho(), pedido.getCorteTelaAlto());
-            if (retazo != null) {
-                double sobrante = redondear(retazo.getAlto() - pedido.getCorteTelaAlto());
-                res.retazoSugerido = "✂ Retazo " + retazo.getColor() + " " + retazo.getAncho()
-                        + "m × " + retazo.getAlto() + "m (#" + retazo.getId()
-                        + ") · quedarían " + sobrante + " m de alto";
-            } else {
-                double anchoNecesario = anchoComercialDe(pedido);
-                RolloEncontrado encontrado = buscarMejorRolloConSustituto(
-                        pedido.getColorTelaDeseado(), anchoNecesario, metrosADescontarDeRollo(pedido));
-                RolloTela r = encontrado.rollo;
-                String texto = "Rollo " + r.getColor() + " " + r.getAncho() + "m (#" + r.getId()
-                        + ") · quedarían " + redondear(r.getLargoRestante() - metrosADescontarDeRollo(pedido)) + " m";
-                if (encontrado.esSustituto) {
-                    texto += " ⚠ Se necesitaba " + anchoNecesario + "m pero no hay stock; se usará uno más ancho.";
-                }
-                res.rolloSugerido = texto;
-            }
-        });
-
-        intentar(res, () -> {
-            Insumo tubo = obtenerInsumoPorNombre("Tubo " + pedido.getTuboRecomendado());
-            PiezaInsumo p = buscarMejorPieza(tubo, pedido.getCorteTuberia());
-            res.tuboSugerido = tubo.getNombre() + " (#" + p.getId() + ") · quedarían "
-                    + redondear(p.getLargoRestante() - pedido.getCorteTuberia()) + " m";
-        });
-
-        if (Boolean.TRUE.equals(pedido.getUsaCabezal())) {
-            intentar(res, () -> {
-                Insumo cab = obtenerInsumoPorNombre("Cabezal");
-                PiezaInsumo p = buscarMejorPieza(cab, pedido.getMedidaCabezal());
-                res.cabezalSugerido = "Cabezal (#" + p.getId() + ") · quedarían "
-                        + redondear(p.getLargoRestante() - pedido.getMedidaCabezal()) + " m";
-            });
-        }
-
-        intentar(res, () -> {
-            Insumo pesa = obtenerInsumoPorNombre("Pesa");
-            PiezaInsumo p = buscarMejorPieza(pesa, pedido.getCorteTuberia());
-            res.pesaSugerida = "Pesa (#" + p.getId() + ") · quedarían "
-                    + redondear(p.getLargoRestante() - pedido.getCorteTuberia()) + " m";
-        });
-
-        intentar(res, () -> {
-            Insumo cuerda = obtenerInsumoPorNombre(pedido.getNombreCuerda());
-            PiezaInsumo p = buscarMejorPieza(cuerda, pedido.getMetrosCuerda());
-            res.cuerdaSugerida = cuerda.getNombre() + " (#" + p.getId() + ") · quedarían "
-                    + redondear(p.getLargoRestante() - pedido.getMetrosCuerda()) + " m";
-        });
-
-        // ── Control (bifurcado: Paquete R24 vs. flujo normal) ──
-        if (pedido.isUsaPaqueteControlR24()) {
-            intentar(res, () -> {
-                Insumo paquete = obtenerInsumoPorNombre("Paquete de Control R24");
-                int stock = paquete.getStockUnidades() != null ? paquete.getStockUnidades() : 0;
-                if (stock < 1) throw new MaterialInsuficienteException("Sin stock de \"Paquete de Control R24\".");
-                res.controlInfo = "Paquete de Control R24 (incluye control, terminal, acoples y soportes) · quedarían " + (stock - 1) + " unidad(es)";
-            });
-        } else {
-            intentar(res, () -> {
-                Insumo control = obtenerInsumoPorNombre(pedido.getTipoControl().trim());
-                int stock = control.getStockUnidades() != null ? control.getStockUnidades() : 0;
-                if (stock < 1) throw new MaterialInsuficienteException("Sin stock de \"" + control.getNombre() + "\".");
-                res.controlInfo = control.getNombre() + " · quedarían " + (stock - 1) + " unidad(es)";
-            });
-
-            if (pedido.getCantidadAcoples() > 0) {
-                intentar(res, () -> {
-                    Insumo acople = obtenerInsumoPorNombre("Acople");
-                    int stock = acople.getStockUnidades() != null ? acople.getStockUnidades() : 0;
-                    int necesario = pedido.getCantidadAcoples();
-                    if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Acople\".");
-                    res.acopleInfo = "Acople ×" + necesario + " · quedarían " + (stock - necesario);
-                });
-            }
-
-            intentar(res, () -> {
-                Insumo terminal = obtenerInsumoPorNombre(pedido.getNombreTerminal());
-                int stock = terminal.getStockUnidades() != null ? terminal.getStockUnidades() : 0;
-                int necesario = pedido.getCantidadTerminal();
-                if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"" + terminal.getNombre() + "\".");
-                res.terminalInfo = terminal.getNombre() + " ×" + necesario + " · quedarían " + (stock - necesario);
-            });
-        }
-
-        if (Boolean.TRUE.equals(pedido.getUsaPitilloPesa())) {
-            intentar(res, () -> {
-                Insumo pitillo = obtenerInsumoPorNombre("Pitillo");
-                List<PiezaInsumo> piezas = resolverPitillo(pitillo, pedido.getCortePitilloPesa());
-                if (piezas.size() == 1) {
-                    PiezaInsumo p = piezas.get(0);
-                    res.pitilloSugerido = "Pitillo (#" + p.getId() + ") · quedarían "
-                            + redondear(p.getLargoRestante() - pedido.getCortePitilloPesa()) + " m";
-                } else {
-                    String ids = piezas.stream().map(p -> "#" + p.getId())
-                            .collect(java.util.stream.Collectors.joining(" + "));
-                    res.pitilloSugerido = "Pitillo combinando " + piezas.size() + " retazos (" + ids + ")";
-                }
-            });
-        }
-
-        if (Boolean.TRUE.equals(pedido.getUsaConectorTope())) {
-            intentar(res, () -> {
-                Insumo conector = obtenerInsumoPorNombre("Conector");
-                int stockConector = conector.getStockUnidades() != null ? conector.getStockUnidades() : 0;
-                int necesario = pedido.getCantidadConectores();
-                if (stockConector < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Conector\".");
-                String info = "Conector ×" + necesario + " · quedarían " + (stockConector - necesario);
-                if (pedido.getCantidadTopes() > 0) {
-                    Insumo tope = obtenerInsumoPorNombre("Tope Control");
-                    int stockTope = tope.getStockUnidades() != null ? tope.getStockUnidades() : 0;
-                    if (stockTope < pedido.getCantidadTopes()) throw new MaterialInsuficienteException("Sin stock suficiente de \"Tope Control\".");
-                    info += " | Tope ×" + pedido.getCantidadTopes() + " · quedarían " + (stockTope - pedido.getCantidadTopes());
-                }
-                res.conectorInfo = info;
-            });
-        }
-
-        // Soporte: solo si NO es Control R24.
-        if (!pedido.isUsaPaqueteControlR24()) {
-            intentar(res, () -> {
-                Insumo soporte = obtenerInsumoPorNombre("Soporte");
-                int stock = soporte.getStockUnidades() != null ? soporte.getStockUnidades() : 0;
-                int necesario = pedido.getCantidadSoportes();
-                if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Soporte\".");
-                res.soporteInfo = "Soporte ×" + necesario + " · quedarían " + (stock - necesario);
-            });
-        }
-
-        if (Boolean.TRUE.equals(pedido.getUsaCabezal())) {
-            intentar(res, () -> {
-                Insumo tapa = obtenerInsumoPorNombre("Tapa Cabezal");
-                int stock = tapa.getStockUnidades() != null ? tapa.getStockUnidades() : 0;
-                int necesario = pedido.getCantidadTapas();
-                if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Tapa Cabezal\".");
-                res.tapaInfo = "Tapa Cabezal ×" + necesario + " · quedarían " + (stock - necesario);
-            });
-        }
-
-        intentar(res, () -> {
-            Insumo tapaPerfil = obtenerInsumoPorNombre("Tapa Perfil");
-            int stock = tapaPerfil.getStockUnidades() != null ? tapaPerfil.getStockUnidades() : 0;
-            int necesario = pedido.getCantidadTapasPerfil();
-            if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Tapa Perfil\".");
-            res.tapaPerfilInfo = "Tapa Perfil ×" + necesario + " · quedarían " + (stock - necesario);
-        });
-
-        intentar(res, () -> {
-            Insumo tornillo = obtenerInsumoPorNombre("Tornillo");
-            int stock = tornillo.getStockUnidades() != null ? tornillo.getStockUnidades() : 0;
-            int necesario = pedido.getCantidadTornillos();
-            if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Tornillo\".");
-            res.tornilloInfo = "Tornillo ×" + necesario + " · quedarían " + (stock - necesario);
-        });
-
-        if (Boolean.TRUE.equals(pedido.getUsaCabezal())) {
-            intentar(res, () -> {
-                Insumo tornilloPerf = obtenerInsumoPorNombre("Tornillo Perforante");
-                int stock = tornilloPerf.getStockUnidades() != null ? tornilloPerf.getStockUnidades() : 0;
-                int necesario = pedido.getCantidadTornillosPerforantes();
-                if (stock < necesario) throw new MaterialInsuficienteException("Sin stock suficiente de \"Tornillo Perforante\".");
-                res.tornilloPerforanteInfo = "Tornillo Perforante ×" + necesario + " · quedarían " + (stock - necesario);
-            });
-        }
-
+        Simulador sim = new Simulador();
+        PlanPedido plan = new PlanPedido();
+        plan.pedido = pedido;
+        planificarFabricacion(pedido, null, sim, plan, false);
+        res.pasos = plan.pasos;
+        res.faltantes = plan.faltantes;
+        res.disponible = plan.faltantes.isEmpty();
+        res.resumen = sim.resumen();
         return res;
     }
 

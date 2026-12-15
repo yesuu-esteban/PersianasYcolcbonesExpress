@@ -220,7 +220,9 @@
                       th:text="${pedido.tipoSistema}"></span>
             </p>
             <p><strong>Mando:</strong>   <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
-            <p><strong th:text="${pedido.nombreCuerda == 'Cuerda'} ? 'Cuerda:' : 'Cadenilla negra:'">Cuerda:</strong>  <span th:text="${pedido.medidaCuerda}"></span></p>
+            <p><strong>Cadenilla:</strong>
+                <span th:text="${materialCadenilla != null} ? (${#strings.contains(materialCadenilla.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialCadenilla.fuenteDescripcion,'(')} : ${materialCadenilla.fuenteDescripcion}) : ${pedido.textoCadenilla}"></span>
+                · <span th:text="${pedido.medidaCuerda}"></span></p>
             <p><strong>Control:</strong> <span th:text="${pedido.tipoControl}"></span></p>
 
             <div class="costo-fabrica-box">
@@ -286,20 +288,21 @@
             </p>
 
             <p>
-                <strong>Pesa:</strong>
+                <strong>Perfil plano:</strong>
                 <span th:if="${materialPesa != null}"
                       th:text="${#strings.contains(materialPesa.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialPesa.fuenteDescripcion,'(')} : ${materialPesa.fuenteDescripcion}"></span>
                 <span class="badge-id-original"
                       th:if="${materialPesa != null and #strings.contains(materialPesa.fuenteDescripcion,'(')}"
                       th:text="'('+${#strings.substringAfter(materialPesa.fuenteDescripcion,'(')}"></span>
-                <span th:if="${materialPesa == null}">Pesa</span>
+                <span th:if="${materialPesa == null}" th:text="${pedido.textoPerfil}">Perfil plano</span>
                 · <span th:text="${#numbers.formatDecimal(pedido.corteTuberia,1,3)+' m'}"></span>
             </p>
 
             <p th:if="${pedido.isUsaPaqueteControlR24()}">
                 <strong>Paquete R24:</strong> incluye control, terminal, acoples y soportes (1 und.)
             </p>
-            <p th:unless="${pedido.isUsaPaqueteControlR24()}"><strong th:text="${pedido.nombreTerminal} + ':'">Terminal:</strong> 1 und.</p>
+            <p th:if="${pedido.cantidadTerminal > 0}"><strong>Terminal R16:</strong> 1 und.</p>
+            <p th:if="${pedido.usaMecanismoR8A}"><strong>Mecanismo R8 A:</strong> trae control y terminal (1 und.)</p>
             <p th:if="${!pedido.isUsaPaqueteControlR24() and pedido.cantidadAcoples > 0}"><strong>Acoples:</strong> 2 und.</p>
 
             <div class="fila-cabezal" th:if="${pedido.usaCabezal}">
@@ -313,20 +316,10 @@
                 · <span th:text="${#numbers.formatDecimal(pedido.medidaCabezal,1,3)+' m'}"></span>
             </div>
 
-            <p style="margin-top:5px;"><strong>Tapa Perfil:</strong> 2 und.</p>
+            <p style="margin-top:5px;"><strong>Tapa Perfil:</strong> 2 und. <small>(del mismo color del perfil)</small></p>
             <p th:unless="${pedido.isUsaPaqueteControlR24()}"><strong>Soportes:</strong> 2 und.</p>
 
-            <div class="fila-cabezal" th:if="${pedido.usaCabezal}">
-                <strong>Tapa Cabezal:</strong> 2 und.
-            </div>
-
-            <p style="margin-top:5px;">
-                <strong>Tornillos:</strong>
-                <span th:text="${pedido.usaCabezal}?'8 und.':'2 und.'"></span>
-            </p>
-            <div class="fila-cabezal" th:if="${pedido.usaCabezal}">
-                <strong>T. Perforantes:</strong> 4 und.
-            </div>
+            <p style="margin-top:5px;"><strong>Tornillos:</strong> 2 und.</p>
         </div>
 
         <!-- 4: Cliente (etiqueta para despacho) -->
@@ -340,7 +333,7 @@
             </p>
             <p><strong>Color:</strong> <span th:text="${pedido.colorTelaDeseado}"></span></p>
             <p><strong>Mando:</strong>  <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
-            <p><strong th:text="${pedido.nombreCuerda == 'Cuerda'} ? 'Cuerda:' : 'Cadenilla negra:'">Cuerda:</strong> <span th:text="${pedido.medidaCuerda}"></span></p>
+            <p><strong>Cadenilla:</strong> <span th:text="${pedido.medidaCuerda}"></span></p>
             <p><strong>Control:</strong><span th:text="${pedido.tipoControl}"></span></p>
 
             <div th:if="${extrasHistorial != null and not #lists.isEmpty(extrasHistorial)}"

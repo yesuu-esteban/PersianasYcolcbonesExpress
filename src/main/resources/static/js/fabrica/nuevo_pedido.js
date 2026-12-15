@@ -79,8 +79,7 @@ function actualizarSelectsManualFila(fila) {
     if (rolloVal !== 'auto') fila.querySelector('.select-rollo').value = rolloVal;
 
     fila.querySelector('.select-tubo').innerHTML    = opcionesPieza(nombreTubo);
-    fila.querySelector('.select-pesa').innerHTML    = opcionesPieza('Pesa');
-    refrescarSelectCuerda(fila);
+    refrescarSelectsColor(fila);
     fila.querySelector('.select-pitillo').innerHTML = opcionesPieza('Pitillo');
 
     const filaCabezal = fila.querySelector('.campo-cabezal-manual');
@@ -93,23 +92,44 @@ function actualizarSelectsManualFila(fila) {
     if (filaPitillo) filaPitillo.style.display = usaPitillo ? '' : 'none';
 }
 
-/** El Control R16 Negro lleva "Cadenilla Negra"; los demás la "Cuerda" normal. */
-function nombreCuerdaPorControl(control) {
-    const c = String(control || '').toLowerCase();
-    return c.startsWith('control r16') && c.includes('negro') ? 'Cadenilla Negra' : 'Cuerda';
+const COLORES_PERFIL = ['Blanco', 'Ivory', 'Gris'];
+const COLORES_CADENILLA = ['Blanca', 'Negra'];
+
+/**
+ * Piezas para escoger a mano. Si el color está escogido, solo las de ese color;
+ * si es automático, las de todos los colores agrupadas (escoger una pieza decide el color).
+ */
+function opcionesPiezaPorColor(prefijo, colores, elegido) {
+    if (elegido && elegido !== 'auto') return opcionesPieza(prefijo + elegido);
+    let html = '<option value="auto">⚡ Automático (el color que tenga material)</option>';
+    colores.forEach(c => {
+        const nombre = (prefijo + c).toLowerCase();
+        const piezas = piezasDisponibles.filter(p => {
+            const n = p.insumoNombre || (p.insumo && p.insumo.nombre) || '';
+            return n.toLowerCase() === nombre && p.largoRestante > 0.001;
+        });
+        if (!piezas.length) return;
+        html += `<optgroup label="${c}">`;
+        piezas.forEach(p => { html += `<option value="${p.id}">Pieza #${p.id} · ${c} · ${p.largoRestante.toFixed(3)} m</option>`; });
+        html += '</optgroup>';
+    });
+    return html;
 }
 
-/** Llena la lista de piezas de cuerda (o cadenilla negra) según el control escogido en la fila. */
-function refrescarSelectCuerda(fila) {
-    const selCuerda = fila.querySelector('.select-cuerda');
-    if (!selCuerda) return;
-    const selControl = fila.querySelector('.select-tipo-control');
-    const nombre = nombreCuerdaPorControl(selControl ? selControl.value : '');
-    if (selCuerda.dataset.insumo === nombre && selCuerda.options.length > 1) return;
-    selCuerda.dataset.insumo = nombre;
-    selCuerda.innerHTML = opcionesPieza(nombre);
-    const etiqueta = selCuerda.parentElement.querySelector('label');
-    if (etiqueta) etiqueta.textContent = nombre === 'Cuerda' ? '🧶 Pieza de cuerda' : '🧶 Pieza de cadenilla negra';
+/** Llena las listas de piezas de perfil plano y de cadenilla según el color escogido en la fila. */
+function refrescarSelectsColor(fila) {
+    const pares = [
+        ['.select-pesa', '.campo-color-perfil', 'Perfil Plano ', COLORES_PERFIL],
+        ['.select-cuerda', '.campo-color-cadenilla', 'Cadenilla de Enrollable ', COLORES_CADENILLA]
+    ];
+    pares.forEach(([selPieza, selColor, prefijo, colores]) => {
+        const s = fila.querySelector(selPieza);
+        if (!s) return;
+        const c = fila.querySelector(selColor);
+        const antes = s.value;
+        s.innerHTML = opcionesPiezaPorColor(prefijo, colores, c ? c.value : 'auto');
+        if ([...s.options].some(o => o.value === antes)) s.value = antes;
+    });
 }
 
 function toggleManual(btn) {
@@ -141,9 +161,14 @@ function engancharEventosFila(fila) {
     fila.querySelector('.campo-cabezal').addEventListener('change', disparar);
     fila.querySelector('.campo-pitillo').addEventListener('change', () => { actualizarSelectsManualFila(fila); disparar(); });
     fila.querySelector('.campo-conector').addEventListener('change', disparar);
-    fila.querySelector('.select-tipo-tubo').addEventListener('change', () => { actualizarSelectsManualFila(fila); disparar(); });
-    const selControl = fila.querySelector('.select-tipo-control');
-    if (selControl) selControl.addEventListener('change', () => refrescarSelectCuerda(fila));
+    const selTipoTubo = fila.querySelector('.select-tipo-tubo');
+    const selTipoControl = fila.querySelector('.select-tipo-control');
+    selTipoTubo.addEventListener('change', () => { aplicarReglaR8(selTipoTubo, selTipoControl); actualizarSelectsManualFila(fila); disparar(); });
+    aplicarReglaR8(selTipoTubo, selTipoControl);
+    ['.campo-color-perfil', '.campo-color-cadenilla'].forEach(sel => {
+        const s = fila.querySelector(sel);
+        if (s) s.addEventListener('change', () => { refrescarSelectsColor(fila); programarPrevisualizacionLote(); });
+    });
 
     fila.querySelector('.select-retazo').addEventListener('change', function() {
         if (this.value !== 'auto') fila.querySelector('.select-rollo').value = 'auto';
@@ -155,10 +180,30 @@ function engancharEventosFila(fila) {
     });
 }
 
+/**
+ * Regla del tubo R8: con tubo R8 SOLO se puede usar el "Mecanismo R8 A"
+ * (trae el control R8 A y su terminal). Y el Mecanismo R8 A solo va con tubo R8.
+ * No se deshabilita el select (si no, no se enviaría): solo sus opciones.
+ */
+function aplicarReglaR8(selTubo, selControl) {
+    if (!selTubo || !selControl) return;
+    const esR8 = selTubo.value === 'R8';
+    [...selControl.options].forEach(o => {
+        const esMecanismo = o.value === 'Mecanismo R8 A';
+        o.disabled = esR8 ? !esMecanismo : esMecanismo;
+    });
+    if (esR8) {
+        selControl.value = 'Mecanismo R8 A';
+    } else if (selControl.value === 'Mecanismo R8 A') {
+        selControl.value = 'auto';
+    }
+    selControl.title = esR8 ? 'Con tubo R8 solo se usa el Mecanismo R8 A' : '';
+}
+
 function opcionesTipoControl() {
     const lista = (typeof opcionesControl !== 'undefined' && opcionesControl) ? opcionesControl : [];
     return '<option value="auto">⚡ Automático (según medida)</option>'
-        + lista.map(c => `<option value="${c}">${c === 'Control R24' ? 'Control R24 (paquete completo)' : c}</option>`).join('');
+        + lista.map(c => `<option value="${c}">${c === 'Control R24' ? 'Control R24 (paquete completo)' : (c === 'Mecanismo R8 A' ? 'Mecanismo R8 A (solo tubo R8)' : c)}</option>`).join('');
 }
 
 function htmlFila(idx) {
@@ -208,9 +253,24 @@ function htmlFila(idx) {
                 <input type="checkbox" name="usaPitilloPesa[${idx}]" value="true" class="form-check-input campo-pitillo" checked>
                 🪡 Pitillo
             </label>
-            <label>
-                <input type="checkbox" name="usaConectorTope[${idx}]" value="true" class="form-check-input campo-conector" checked>
+            <label style="display:none">
+                <input type="checkbox" name="usaConectorTope[${idx}]" value="true" class="form-check-input campo-conector">
                 🔗 Conector / Tope
+            </label>
+            <label class="d-flex align-items-center gap-1">➖ Perfil
+                <select name="colorPerfil[${idx}]" class="form-select form-select-sm campo-color-perfil" style="width:auto">
+                    <option value="auto">Automático</option>
+                    <option value="Blanco">Blanco</option>
+                    <option value="Ivory">Ivory</option>
+                    <option value="Gris">Gris</option>
+                </select>
+            </label>
+            <label class="d-flex align-items-center gap-1">⛓ Cadenilla
+                <select name="colorCadenilla[${idx}]" class="form-select form-select-sm campo-color-cadenilla" style="width:auto">
+                    <option value="auto">Automático</option>
+                    <option value="Blanca">Blanca</option>
+                    <option value="Negra">Negra</option>
+                </select>
             </label>
             <button type="button" class="toggle-manual" onclick="toggleManual(this)">⚙ Selección manual de material</button>
         </div>
@@ -257,13 +317,13 @@ function htmlFila(idx) {
                     </select>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <label class="form-label">⚖ Pieza de pesa</label>
+                    <label class="form-label">➖ Pieza de perfil plano</label>
                     <select name="pesaManual[${idx}]" class="form-select form-select-sm select-pesa">
                         <option value="auto">⚡ Automático</option>
                     </select>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <label class="form-label">🧶 Pieza de cuerda</label>
+                    <label class="form-label">⛓ Pieza de cadenilla</label>
                     <select name="cuerdaManual[${idx}]" class="form-select form-select-sm select-cuerda">
                         <option value="auto">⚡ Automático</option>
                     </select>
@@ -331,6 +391,8 @@ function datosFila(fila) {
         usaConectorTope: fila.querySelector('.campo-conector').checked,
         tipoTuboManual: valorManual(fila, '.select-tipo-tubo'),
         tipoControlManual: valorManual(fila, '.select-tipo-control'),
+        colorPerfil: valorManual(fila, '.campo-color-perfil'),
+        colorCadenilla: valorManual(fila, '.campo-color-cadenilla'),
         retazoManual: valorManual(fila, '.select-retazo'),
         rolloManual: valorManual(fila, '.select-rollo'),
         tuboManual: valorManual(fila, '.select-tubo'),
