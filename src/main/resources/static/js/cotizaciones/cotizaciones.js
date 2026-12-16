@@ -54,6 +54,12 @@
     // ── Ver: copiar el mensaje de WhatsApp ──
     const btnCopiar = document.getElementById('btnCopiarMensaje');
     const mensaje = document.getElementById('mensajeWhatsapp');
+
+    // El enlace se arma aquí con el texto que se ve en pantalla (así los emojis llegan bien).
+    const btnAbrir = document.getElementById('btnAbrirWhatsapp');
+    if (btnAbrir && mensaje) {
+        btnAbrir.href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(mensaje.textContent.trim());
+    }
     if (btnCopiar && mensaje) {
         btnCopiar.addEventListener('click', async () => {
             const texto = mensaje.textContent;

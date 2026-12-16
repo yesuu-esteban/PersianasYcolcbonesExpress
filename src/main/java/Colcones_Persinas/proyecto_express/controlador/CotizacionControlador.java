@@ -222,7 +222,8 @@ public class CotizacionControlador {
         String mensaje = c.get().getMensajeWhatsapp();
         model.addAttribute("cita", c.get());
         model.addAttribute("mensajeWhatsapp", mensaje);
-        model.addAttribute("urlWhatsapp", "https://wa.me/?text=" + URLEncoder.encode(mensaje, StandardCharsets.UTF_8).replace("+", "%20"));
+        // Se usa api.whatsapp.com y no wa.me: wa.me daña los emojis (salen como "?").
+        model.addAttribute("urlWhatsapp", "https://api.whatsapp.com/send?text=" + URLEncoder.encode(mensaje, StandardCharsets.UTF_8).replace("+", "%20"));
         model.addAttribute("semanaDeLaCita", c.get().getFecha().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString());
         return "cotizaciones/ver";
     }

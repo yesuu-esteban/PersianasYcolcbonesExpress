@@ -48,7 +48,7 @@
             <h5 class="mb-2">📲 Mandar al grupo de WhatsApp</h5>
             <pre class="mensaje-whatsapp" id="mensajeWhatsapp" th:text="${mensajeWhatsapp}">mensaje</pre>
             <div class="d-flex flex-wrap gap-2">
-                <a th:href="${urlWhatsapp}" target="_blank" rel="noopener" class="btn btn-success no-token">
+                <a th:href="${urlWhatsapp}" target="_blank" rel="noopener" class="btn btn-success no-token" id="btnAbrirWhatsapp">
                     📲 Abrir WhatsApp con el mensaje
                 </a>
                 <button type="button" class="btn btn-outline-success" id="btnCopiarMensaje">📋 Copiar mensaje</button>
@@ -68,6 +68,6 @@
         </form>
     </div>
 </div>
-<script src="/js/cotizaciones/cotizaciones.js?v=1"></script>
+<script src="/js/cotizaciones/cotizaciones.js?v=2"></script>
 </body>
 </html>
