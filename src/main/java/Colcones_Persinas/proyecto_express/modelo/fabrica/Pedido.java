@@ -189,9 +189,10 @@ public class Pedido {
         return Math.round((this.ancho - 0.005) * 1000.0) / 1000.0;
     }
 
+    /** Cadenilla: el alto que se ingresa más la mitad de ese alto (alto × 1.5). */
     @Transient
     public double getMetrosCuerda() {
-        return this.altura <= 1.50 ? 3.0 : 4.0;
+        return Math.round(this.altura * 1.5 * 1000.0) / 1000.0;
     }
 
     @Transient
@@ -538,7 +539,7 @@ public class Pedido {
             this.tipoControl = this.controlManualElegido.trim();
         }
 
-        this.medidaCuerda = (this.altura <= 1.50) ? "3 metros" : "4 metros";
+        this.medidaCuerda = String.format(java.util.Locale.ROOT, "%.2f metros", getMetrosCuerda());
 
         this.rolloParaCortar = "Tela: " + getCorteTelaAncho() + " x " + getCorteTelaAlto()
                             + " | Tubo: " + getCorteTuberia()

@@ -121,6 +121,17 @@
                 </div>
             </a>
 
+            <!-- CALENDARIO DE COTIZACIONES: SOLO lo ve Fabián (ADMIN) -->
+            <a class="module-card" th:href="@{/cotizaciones}"
+               sec:authorize="hasRole('ADMIN') and authentication.name.equalsIgnoreCase('Fabian')">
+                <div class="module-content">
+                    <span class="module-category">Agenda</span>
+                    <h2>Calendario de Cotizaciones</h2>
+                    <p>Agenda las visitas para cotizar (lunes a sábado, 8:30 am a 6:00 pm, 30 minutos cada una) y mándalas al grupo de WhatsApp.</p>
+                    <span class="module-action">Acceder al módulo &rarr;</span>
+                </div>
+            </a>
+
             <!-- CONTABILIDAD: ingresos, egresos, saldos de las cuentas, por cobrar y por pagar -->
             <a class="module-card" th:href="@{/contabilidad}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
                 <div class="module-content">

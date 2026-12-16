@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calendario de cotizaciones</title>
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
+    <link href="/css/cotizaciones/cotizaciones.css?v=1" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container-fluid py-3 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-0">📅 Calendario de cotizaciones</h2>
+            <small class="text-muted">Solo cotizaciones · Lunes a sábado · 8:30 am a 6:00 pm · 30 minutos por cliente</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/portal" class="btn btn-outline-secondary no-token">← Portal</a>
+            <a href="/cotizaciones/nueva" class="btn btn-primary no-token">+ Nueva cotización</a>
+        </div>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Hoy -->
+    <div class="tarjeta-hoy mb-3">
+        <div class="fw-bold mb-1">Hoy · <span th:text="${hoyTexto}">Lunes</span></div>
+        <div th:if="${#lists.isEmpty(citasHoy)}" class="text-muted small">No hay cotizaciones para hoy.</div>
+        <div class="d-flex flex-wrap gap-2" th:unless="${#lists.isEmpty(citasHoy)}">
+            <a th:each="c : ${citasHoy}" th:href="@{/cotizaciones/{id}(id=${c.id})}" class="chip-hoy no-token">
+                <strong th:text="${c.horaTexto}">8:30 am</strong> · <span th:text="${c.nombreCliente}">Cliente</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Navegación de semanas -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <a th:href="@{/cotizaciones(semana=${semanaAnterior})}" class="btn btn-sm btn-outline-secondary no-token">‹ Semana anterior</a>
+        <a href="/cotizaciones" class="btn btn-sm btn-outline-primary no-token">Hoy</a>
+        <a th:href="@{/cotizaciones(semana=${semanaSiguiente})}" class="btn btn-sm btn-outline-secondary no-token">Semana siguiente ›</a>
+        <form method="get" action="/cotizaciones" class="d-flex gap-1 align-items-center ms-lg-2">
+            <input type="date" name="semana" th:value="${semanaActual}" class="form-control form-control-sm" style="width:auto">
+            <button type="submit" class="btn btn-sm btn-outline-dark">Ir</button>
+        </form>
+        <span class="ms-auto fw-semibold" th:text="${tituloSemana}">Semana</span>
+        <span class="badge bg-primary" th:text="${totalSemana} + ' cita(s)'">0 citas</span>
+    </div>
+
+    <!-- Calendario -->
+    <div class="calendario-envoltura">
+        <table class="calendario">
+            <thead>
+                <tr>
+                    <th class="col-hora">Hora</th>
+                    <th th:each="d : ${dias}" th:classappend="${d.hoy} ? 'es-hoy'">
+                        <div th:text="${d.nombre}">Lunes</div>
+                        <small th:text="${d.numero}">15/12</small>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="f : ${filas}">
+                    <td class="col-hora" th:text="${f.horaTexto}">8:30 am</td>
+                    <td th:each="c : ${f.celdas}" th:classappend="${c.pasada} ? 'pasada'">
+                        <a th:if="${c.cita != null}" th:href="${c.urlVer}" class="cita no-token"
+                           th:title="${c.cita.nombreCliente + ' · ' + c.cita.celular}">
+                            <span class="cita-nombre" th:text="${c.cita.nombreCliente}">Cliente</span>
+                            <span class="cita-detalle" th:text="${c.cita.barrio}">Barrio</span>
+                        </a>
+                        <a th:if="${c.cita == null and !c.pasada}" th:href="${c.urlNueva}" class="libre no-token" title="Agendar aquí">+</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted small mt-2">Toca un <strong>+</strong> para agendar en ese espacio, o una cita para verla, editarla o mandarla otra vez al grupo.</p>
+</div>
+</body>
+</html>

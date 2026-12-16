@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${esNueva} ? 'Nueva cotización' : 'Editar cotización'">Cotización</title>
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
+    <link href="/css/cotizaciones/cotizaciones.css?v=1" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-3" style="max-width:720px">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0" th:text="${esNueva} ? '📋 Nueva cotización' : '✏️ Editar cotización'">Nueva cotización</h3>
+        <a href="/cotizaciones" class="btn btn-outline-secondary no-token">← Calendario</a>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <form method="post" action="/cotizaciones/guardar" class="card shadow-sm" id="formCita">
+        <div class="card-body">
+            <input type="hidden" name="id" th:value="${cita.id}">
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoFecha">Día *</label>
+                    <input type="date" name="fecha" id="campoFecha" class="form-control" required
+                           th:value="${fechaValor}">
+                    <div class="form-text" id="avisoDomingo" style="display:none;color:#b02a37">Los domingos no se agendan cotizaciones.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoHora">Hora *</label>
+                    <select name="hora" id="campoHora" class="form-select" required>
+                        <option value="">– Escoge la hora –</option>
+                        <option th:each="o : ${opcionesHora}" th:value="${o.valor}"
+                                th:text="${o.ocupada} ? ${o.texto + ' · ocupada'} : ${o.texto}"
+                                th:disabled="${o.ocupada}" th:selected="${o.elegida}">8:30 am</option>
+                    </select>
+                    <div class="form-text">Cada cotización ocupa 30 minutos.</div>
+                </div>
+
+                <div class="col-sm-7">
+                    <label class="form-label fw-semibold" for="campoNombre">Nombre del cliente *</label>
+                    <input type="text" name="nombreCliente" id="campoNombre" class="form-control" required maxlength="150"
+                           th:value="${cita.nombreCliente}" placeholder="Nombre y apellido">
+                </div>
+                <div class="col-sm-5">
+                    <label class="form-label fw-semibold" for="campoCelular">Celular</label>
+                    <input type="tel" name="celular" id="campoCelular" class="form-control" maxlength="40"
+                           th:value="${cita.celular}" placeholder="300 000 0000">
+                </div>
+
+                <div class="col-sm-7">
+                    <label class="form-label fw-semibold" for="campoDireccion">Dirección</label>
+                    <input type="text" name="direccion" id="campoDireccion" class="form-control" maxlength="200"
+                           th:value="${cita.direccion}" placeholder="Calle, carrera, número, apto…">
+                </div>
+                <div class="col-sm-5">
+                    <label class="form-label fw-semibold" for="campoBarrio">Barrio / ciudad</label>
+                    <input type="text" name="barrio" id="campoBarrio" class="form-control" maxlength="150"
+                           th:value="${cita.barrio}" placeholder="Barrio, conjunto o municipio">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="campoNotas">Notas / observaciones</label>
+                    <textarea name="notas" id="campoNotas" class="form-control" rows="3" maxlength="1000"
+                              th:text="${cita.notas}" placeholder="Qué quiere cotizar, cuántas ventanas, cómo llegar…"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a href="/cotizaciones" class="btn btn-outline-secondary no-token">Cancelar</a>
+            <button type="submit" class="btn btn-primary" th:text="${esNueva} ? 'Agendar cotización' : 'Guardar cambios'">Agendar</button>
+        </div>
+    </form>
+</div>
+<script src="/js/cotizaciones/cotizaciones.js?v=1"></script>
+</body>
+</html>

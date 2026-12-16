@@ -1,0 +1,115 @@
+/* Calendario de cotizaciones (templates/cotizaciones/*) */
+
+.tarjeta-hoy {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-left: 4px solid #0d6efd;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+.chip-hoy {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e7f1ff;
+    color: #0a3d91;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+.chip-hoy:hover { background: #cfe2ff; }
+
+.calendario-envoltura {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.calendario {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.calendario th,
+.calendario td {
+    border: 1px solid #e3e6ea;
+    padding: 3px;
+    vertical-align: middle;
+    text-align: center;
+    height: 44px;
+}
+.calendario thead th {
+    position: sticky;
+    top: 0;
+    background: #212529;
+    color: #fff;
+    font-weight: 600;
+    padding: 6px 3px;
+    z-index: 1;
+}
+.calendario thead th small { color: #adb5bd; font-weight: 400; }
+.calendario thead th.es-hoy { background: #0d6efd; }
+.calendario thead th.es-hoy small { color: #dbe7ff; }
+.calendario .col-hora {
+    width: 82px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #495057;
+    background: #f8f9fa;
+}
+.calendario thead .col-hora { background: #212529; color: #fff; }
+.calendario td.pasada { background: #f6f6f6; }
+
+.calendario .libre {
+    display: block;
+    height: 100%;
+    min-height: 36px;
+    line-height: 36px;
+    color: #adb5bd;
+    font-size: 1.2rem;
+    text-decoration: none;
+    border-radius: 6px;
+}
+.calendario .libre:hover { background: #e7f1ff; color: #0d6efd; }
+
+.calendario .cita {
+    display: block;
+    text-align: left;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: #d1e7dd;
+    border-left: 4px solid #198754;
+    color: #0f5132;
+    text-decoration: none;
+    overflow: hidden;
+}
+.calendario .cita:hover { background: #badbcc; }
+.calendario td.pasada .cita { background: #e9ecef; border-left-color: #6c757d; color: #495057; }
+.cita-nombre {
+    display: block;
+    font-weight: 600;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cita-detalle {
+    display: block;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.85;
+}
+
+.mensaje-whatsapp {
+    white-space: pre-wrap;
+    font-family: inherit;
+    background: #f0fdf4;
+    border: 1px dashed #86c99e;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 0.92rem;
+}
+.resaltar-whatsapp { border: 2px solid #198754; }

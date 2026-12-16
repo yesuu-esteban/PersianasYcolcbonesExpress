@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cotización</title>
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
+    <link href="/css/cotizaciones/cotizaciones.css?v=1" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-3" style="max-width:720px">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">📋 Cotización</h3>
+        <a th:href="@{/cotizaciones(semana=${semanaDeLaCita})}" class="btn btn-outline-secondary no-token">← Calendario</a>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <span class="badge bg-primary fs-6" th:text="${cita.fechaTexto}">Lunes</span>
+                <span class="badge bg-dark fs-6" th:text="${cita.horaTexto + ' – ' + cita.horaFinTexto}">8:30 am</span>
+            </div>
+            <h4 class="mb-3" th:text="${cita.nombreCliente}">Cliente</h4>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">📱 Celular</dt>
+                <dd class="col-sm-8">
+                    <a th:if="${!#strings.isEmpty(cita.celular)}" th:href="'tel:' + ${cita.celular}" th:text="${cita.celular}" class="no-token"></a>
+                    <span th:if="${#strings.isEmpty(cita.celular)}" class="text-muted">—</span>
+                </dd>
+                <dt class="col-sm-4">📍 Dirección</dt>
+                <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.direccion)} ? '—' : ${cita.direccion}">—</dd>
+                <dt class="col-sm-4">🏘 Barrio / ciudad</dt>
+                <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.barrio)} ? '—' : ${cita.barrio}">—</dd>
+                <dt class="col-sm-4">📝 Notas</dt>
+                <dd class="col-sm-8" style="white-space:pre-wrap" th:text="${#strings.isEmpty(cita.notas)} ? '—' : ${cita.notas}">—</dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- Enviar al grupo de WhatsApp -->
+    <div class="card shadow-sm mb-3" th:classappend="${recienGuardada} ? 'resaltar-whatsapp'">
+        <div class="card-body">
+            <h5 class="mb-2">📲 Mandar al grupo de WhatsApp</h5>
+            <pre class="mensaje-whatsapp" id="mensajeWhatsapp" th:text="${mensajeWhatsapp}">mensaje</pre>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="${urlWhatsapp}" target="_blank" rel="noopener" class="btn btn-success no-token">
+                    📲 Abrir WhatsApp con el mensaje
+                </a>
+                <button type="button" class="btn btn-outline-success" id="btnCopiarMensaje">📋 Copiar mensaje</button>
+            </div>
+            <div class="form-text mt-2">
+                Se abre WhatsApp con el mensaje ya escrito: escoge el grupo y dale <strong>Enviar</strong>.
+                Si prefieres, copia el mensaje y pégalo en el grupo.
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a th:href="@{/cotizaciones/{id}/editar(id=${cita.id})}" class="btn btn-outline-primary no-token">✏️ Editar</a>
+        <form th:action="@{/cotizaciones/{id}/eliminar(id=${cita.id})}" method="post"
+              onsubmit="return confirm('¿Eliminar esta cotización? El espacio quedará libre.');">
+            <button type="submit" class="btn btn-outline-danger">🗑️ Eliminar</button>
+        </form>
+    </div>
+</div>
+<script src="/js/cotizaciones/cotizaciones.js?v=1"></script>
+</body>
+</html>
