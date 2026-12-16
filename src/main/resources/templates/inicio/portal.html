@@ -121,9 +121,9 @@
                 </div>
             </a>
 
-            <!-- CALENDARIO DE COTIZACIONES: SOLO lo ve Fabián (ADMIN) -->
+            <!-- CALENDARIO DE COTIZACIONES: SOLO lo ve Fabián (ADMIN). "admin2" es SOLO PARA PROBAR: bórralo después -->
             <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('ADMIN') and authentication.name.equalsIgnoreCase('Fabian')">
+               sec:authorize="hasRole('ADMIN') and (authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('admin2'))">
                 <div class="module-content">
                     <span class="module-category">Agenda</span>
                     <h2>Calendario de Cotizaciones</h2>

@@ -1,7 +1,7 @@
-package Colcones_Persinas.proyecto_express.controlador;
+package Colcones_Persinas.proyecto_express.controlador.cotizaciones;
 
-import Colcones_Persinas.proyecto_express.modelo.CitaCotizacion;
-import Colcones_Persinas.proyecto_express.repository.CitaCotizacionRepository;
+import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
+import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -42,8 +42,11 @@ import java.time.temporal.TemporalAdjusters;
 @PreAuthorize("hasRole('ADMIN')")
 public class CotizacionControlador {
 
-    /** Usuarios que pueden entrar (en minúscula). */
-    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian");
+    /**
+     * Usuarios que pueden entrar (en minúscula).
+     * "admin2" está SOLO PARA PROBAR: cuando ya funcione, bórralo de aquí y de portal.html.
+     */
+    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "admin2");
 
     public static final LocalTime PRIMERA_HORA = LocalTime.of(8, 30);
     public static final LocalTime ULTIMA_HORA = LocalTime.of(17, 30);
