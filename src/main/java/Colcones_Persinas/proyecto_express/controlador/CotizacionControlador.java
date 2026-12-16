@@ -1,7 +1,7 @@
-package Colcones_Persinas.proyecto_express.controlador.cotizaciones;
+package Colcones_Persinas.proyecto_express.controlador;
 
-import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
-import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
+import Colcones_Persinas.proyecto_express.modelo.CitaCotizacion;
+import Colcones_Persinas.proyecto_express.repository.CitaCotizacionRepository;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
