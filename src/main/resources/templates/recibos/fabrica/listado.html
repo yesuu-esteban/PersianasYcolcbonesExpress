@@ -73,6 +73,30 @@
             </tbody>
         </table>
     </div>
+
+    <!-- Paginación: 10 recibos por página -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"
+         th:with="ini=${paginaActual > 3 ? paginaActual - 3 : 0}, fin=${paginaActual + 3 < totalPaginas - 1 ? paginaActual + 3 : totalPaginas - 1}">
+        <small class="text-muted" th:if="${totalRecibosFiltrados > 0}"
+               th:text="'Mostrando ' + ${paginaActual * 10 + 1} + '–' + ${paginaActual * 10 + #lists.size(recibos)} + ' de ' + ${totalRecibosFiltrados} + ' recibo(s)'">Mostrando</small>
+        <small class="text-muted" th:if="${totalRecibosFiltrados == 0}">0 recibos</small>
+
+        <div class="d-flex flex-wrap gap-1" th:if="${totalPaginas > 1}">
+            <a class="btn btn-sm btn-outline-dark" th:if="${paginaActual > 0}"
+               th:href="@{/recibos/fabrica(cliente=${cliente}, desde=${desde}, hasta=${hasta}, pagina=${paginaActual - 1})}">← Anterior</a>
+            <a class="btn btn-sm btn-outline-dark" th:if="${ini > 0}" th:href="@{/recibos/fabrica(cliente=${cliente}, desde=${desde}, hasta=${hasta}, pagina=0)}">1</a>
+            <span class="px-1 text-muted" th:if="${ini > 1}">…</span>
+            <a th:each="i : ${#numbers.sequence(ini, fin)}"
+               th:href="@{/recibos/fabrica(cliente=${cliente}, desde=${desde}, hasta=${hasta}, pagina=${i})}"
+               class="btn btn-sm" th:classappend="${i == paginaActual} ? 'btn-dark' : 'btn-outline-dark'"
+               th:text="${i + 1}">1</a>
+            <span class="px-1 text-muted" th:if="${fin < totalPaginas - 2}">…</span>
+            <a class="btn btn-sm btn-outline-dark" th:if="${fin < totalPaginas - 1}"
+               th:href="@{/recibos/fabrica(cliente=${cliente}, desde=${desde}, hasta=${hasta}, pagina=${totalPaginas - 1})}" th:text="${totalPaginas}">N</a>
+            <a class="btn btn-sm btn-outline-dark" th:if="${paginaActual < totalPaginas - 1}"
+               th:href="@{/recibos/fabrica(cliente=${cliente}, desde=${desde}, hasta=${hasta}, pagina=${paginaActual + 1})}">Siguiente →</a>
+        </div>
+    </div>
 </div>
 
 </div>
