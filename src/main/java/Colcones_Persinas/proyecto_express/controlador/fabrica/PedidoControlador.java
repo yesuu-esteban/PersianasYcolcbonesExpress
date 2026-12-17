@@ -19,7 +19,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -48,6 +50,22 @@ public class PedidoControlador {
     @Autowired private CalculadoraCostoFabricacionServicio calculadoraCostoFabricacionServicio;
     @Autowired private PrecioVentaServicio precioVentaServicio;
     @Autowired private VentaDirectaLineaRepository ventaDirectaLineaRepository;
+    @Autowired private PlatformTransactionManager transactionManager;
+
+    /**
+     * Vista previa al EDITAR un pedido: calcula como si el material que ya tiene ese
+     * pedido hubiera vuelto al inventario (igual que pasa al guardar). Se hace dentro de
+     * una transacción que siempre se deshace, así no se cambia nada de verdad.
+     */
+    private <T> T conMaterialDelPedidoDevuelto(Integer pedidoId, java.util.function.Supplier<T> calculo) {
+        if (pedidoId == null || pedidoId <= 0 || !pedidoRepository.existsById(pedidoId)) return calculo.get();
+        TransactionTemplate tt = new TransactionTemplate(transactionManager);
+        return tt.execute(status -> {
+            status.setRollbackOnly();   // nunca se guarda: solo es para calcular
+            inventarioServicio.revertirMaterialDe(pedidoId);
+            return calculo.get();
+        });
+    }
 
     // ─── Ver lista de pedidos ─────────────────────────────────────────────
     @GetMapping("/pedidos")
@@ -243,7 +261,8 @@ public class PedidoControlador {
             @RequestParam(required = false) String tipoControlManual,
             @RequestParam(required = false) String colorPerfil,
             @RequestParam(required = false) String colorCadenilla,
-            @RequestParam(required = false, defaultValue = "0") int soportesUnion) {
+            @RequestParam(required = false, defaultValue = "0") int soportesUnion,
+            @RequestParam(required = false) Integer pedidoId) {
 
         Pedido p = new Pedido();
         p.setAncho(ancho);
@@ -258,7 +277,7 @@ public class PedidoControlador {
         p.setColorCadenilla(Pedido.normalizarColor(colorCadenilla, Pedido.COLORES_CADENILLA));
         p.setSoportesUnionIntermedio(limitarSoportesUnion(soportesUnion));
         p.calcularFichaTecnica();
-        return inventarioServicio.previsualizar(p);
+        return conMaterialDelPedidoDevuelto(pedidoId, () -> inventarioServicio.previsualizar(p));
     }
 
     // ─── Previsualización AJAX — Riel de Onda Serena ───────────────────────
@@ -269,7 +288,8 @@ public class PedidoControlador {
             @RequestParam(required = false) Double altura,
             @RequestParam(required = false, defaultValue = "false") boolean usaPolea,
             @RequestParam(required = false) String bastonElegido,
-            @RequestParam(required = false) String ladoApertura) {
+            @RequestParam(required = false) String ladoApertura,
+            @RequestParam(required = false) Integer pedidoId) {
 
         Pedido p = new Pedido();
         p.setTipo("RIEL_ONDA_SERENA");
@@ -278,7 +298,7 @@ public class PedidoControlador {
         p.setUsaPolea(usaPolea);
         p.setBastonElegido(bastonElegido);
         p.setLadoApertura(ladoApertura);
-        return inventarioServicio.previsualizarRiel(p);
+        return conMaterialDelPedidoDevuelto(pedidoId, () -> inventarioServicio.previsualizarRiel(p));
     }
 
     // ─── Previsualización AJAX — TODA la orden (cada línea y cada unidad) ──
@@ -751,17 +771,21 @@ public class PedidoControlador {
         while (allParams.containsKey("extraCantidad[" + i + "]")) {
             String cantidadStr = allParams.getOrDefault("extraCantidad[" + i + "]", "").trim();
             String insumoIdStr = allParams.getOrDefault("extraInsumoId[" + i + "]", "").trim();
+            String nombreLibre = allParams.getOrDefault("extraNombreLibre[" + i + "]", "").trim();
+            String piezaIdStr  = allParams.getOrDefault("extraPiezaId[" + i + "]", "auto").trim();
             i++;
             if (cantidadStr.isEmpty()) continue;
             double cantidad;
-            try { cantidad = Double.parseDouble(cantidadStr); } catch (NumberFormatException e) { continue; }
+            try { cantidad = Double.parseDouble(cantidadStr.replace(',', '.')); } catch (NumberFormatException e) { continue; }
             if (cantidad <= 0) continue;
 
             InventarioServicio.ExtraInsumo ex = new InventarioServicio.ExtraInsumo();
             ex.cantidad = cantidad;
+            ex.nombreLibre = nombreLibre;
             if (!insumoIdStr.isEmpty() && !insumoIdStr.equals("libre")) {
                 try { ex.insumoId = Integer.parseInt(insumoIdStr); } catch (NumberFormatException ignored) {}
             }
+            ex.piezaId = parsearIdManual(piezaIdStr);
             lista.add(ex);
         }
         return lista;
@@ -896,10 +920,7 @@ public class PedidoControlador {
             model.addAttribute("catalogoInsumos", insumoRepository.findAllByOrderByNombreAsc());
             model.addAttribute("piezasDisponibles", inventarioServicio.getTodasLasPiezas());
 
-            List<MaterialUsado> extrasExistentes = inventarioServicio.getHistorialDePedido(id).stream()
-                    .filter(m -> "EXTRA".equals(m.getTipoMaterial()))
-                    .collect(Collectors.toList());
-            model.addAttribute("extrasExistentes", extrasExistentes);
+            model.addAttribute("extrasExistentes", inventarioServicio.extrasParaEditar(id));
 
             return "fabrica/editar_pedido_riel";
         }
@@ -912,10 +933,7 @@ public class PedidoControlador {
         model.addAttribute("catalogoInsumos",    insumoRepository.findAllByOrderByNombreAsc());
         model.addAttribute("opcionesControl",    opcionesControl());
 
-        List<MaterialUsado> extrasExistentes = inventarioServicio.getHistorialDePedido(id).stream()
-                .filter(m -> "EXTRA".equals(m.getTipoMaterial()))
-                .collect(Collectors.toList());
-        model.addAttribute("extrasExistentes", extrasExistentes);
+        model.addAttribute("extrasExistentes", inventarioServicio.extrasParaEditar(id));
 
         return "fabrica/editar_pedido";
     }
@@ -1118,104 +1136,12 @@ public class PedidoControlador {
     // INSUMOS EXTRAS
     // ═══════════════════════════════════════════════════════════════
 
-   private void procesarExtras(Pedido pedido, Map<String, String> allParams) {
-        int i = 0;
-        while (allParams.containsKey("extraCantidad[" + i + "]")) {
-            String cantidadStr  = allParams.getOrDefault("extraCantidad[" + i + "]", "").trim();
-            String insumoIdStr  = allParams.getOrDefault("extraInsumoId[" + i + "]", "").trim();
-            String nombreLibre  = allParams.getOrDefault("extraNombreLibre[" + i + "]", "").trim();
-            String unidad       = allParams.getOrDefault("extraUnidad["       + i + "]", "und").trim();
-            String piezaIdStr   = allParams.getOrDefault("extraPiezaId["      + i + "]", "auto").trim();
-            i++;
-
-            if (cantidadStr.isEmpty()) continue;
-            double cantidad;
-            try { cantidad = Double.parseDouble(cantidadStr); } catch (NumberFormatException e) { continue; }
-            if (cantidad <= 0) continue;
-
-            MaterialUsado registro = new MaterialUsado();
-            registro.setPedidoId(pedido.getId());
-            registro.setTipoMaterial("EXTRA");
-            registro.setMetrosUsados(cantidad);
-            registro.setMetrosSobrantes(0);
-            registro.setSeleccionManual(true);
-
-            if (!insumoIdStr.isEmpty() && !insumoIdStr.equals("libre")) {
-                try {
-                    int insumoId = Integer.parseInt(insumoIdStr);
-                    Insumo insumo = insumoRepository.findById(insumoId).orElse(null);
-
-                    if (insumo != null) {
-                        if (Boolean.TRUE.equals(insumo.getTieneMedida())) {
-                            boolean piezaManual = !piezaIdStr.isEmpty() && !piezaIdStr.equalsIgnoreCase("auto");
-
-                            if (piezaManual) {
-                                Integer piezaId = null;
-                                try { piezaId = Integer.parseInt(piezaIdStr); } catch (NumberFormatException ignored) {}
-
-                                PiezaInsumo pieza = (piezaId != null)
-                                        ? piezaInsumoRepository.findById(piezaId).orElse(null)
-                                        : null;
-
-                                if (pieza == null || pieza.getInsumo() == null || pieza.getInsumo().getId() != insumoId) {
-                                    piezaManual = false;
-                                } else {
-                                    if (pieza.getLargoRestante() < cantidad - 0.001) {
-                                        throw new InventarioServicio.MaterialInsuficienteException(
-                                            "La pieza #" + piezaId + " de \"" + insumo.getNombre() + "\" no tiene suficiente material ("
-                                            + pieza.getLargoRestante() + " m disponibles, " + cantidad + " m necesarios).");
-                                    }
-                                    pieza.setLargoRestante(Math.round((pieza.getLargoRestante() - cantidad) * 1000.0) / 1000.0);
-                                    piezaInsumoRepository.save(pieza);
-                                    registro.setPiezaInsumoId(pieza.getId());
-                                    registro.setFuenteDescripcion(insumo.getNombre()
-                                            + " (#" + pieza.getId() + ") [extra] (" + cantidad + " " + unidad + ") — pieza elegida por ti");
-                                }
-                            }
-
-                            if (!piezaManual) {
-                                List<PiezaInsumo> piezas = piezaInsumoRepository
-                                        .findByInsumoIdAndLargoRestanteGreaterThanOrderByLargoRestanteAsc(insumoId, 0.0);
-                                double restante = cantidad;
-                                for (PiezaInsumo pieza : piezas) {
-                                    if (restante <= 0.001) break;
-                                    double aUsar = Math.min(pieza.getLargoRestante(), restante);
-                                    pieza.setLargoRestante(
-                                            Math.round((pieza.getLargoRestante() - aUsar) * 1000.0) / 1000.0);
-                                    piezaInsumoRepository.save(pieza);
-                                    restante = Math.round((restante - aUsar) * 1000.0) / 1000.0;
-                                }
-                                if (restante > 0.001) {
-                                    throw new InventarioServicio.MaterialInsuficienteException(
-                                            "No hay suficiente \"" + insumo.getNombre() + "\" para completar el insumo extra.");
-                                }
-                                registro.setFuenteDescripcion(insumo.getNombre()
-                                        + " [extra] (" + cantidad + " " + unidad + ")");
-                            }
-                        } else {
-                            int cantInt = (int) Math.round(cantidad);
-                            int disponible = insumo.getStockUnidades() != null ? insumo.getStockUnidades() : 0;
-                            int nuevoStock = Math.max(0, disponible - cantInt);
-                            insumo.setStockUnidades(nuevoStock);
-                            insumoRepository.save(insumo);
-                            registro.setMetrosSobrantes(nuevoStock);
-                            registro.setFuenteDescripcion(insumo.getNombre()
-                                    + " [extra] (" + cantInt + " und.)");
-                        }
-                    } else {
-                        registro.setFuenteDescripcion("Insumo #" + insumoIdStr + " [extra, no encontrado]");
-                    }
-                } catch (NumberFormatException e) {
-                    registro.setFuenteDescripcion(insumoIdStr + " [extra]");
-                }
-            } else {
-                String desc = nombreLibre.isEmpty() ? "Insumo adicional" : nombreLibre;
-                registro.setFuenteDescripcion(desc + " [extra libre, sin descuento] ("
-                        + cantidad + " " + unidad + ")");
-            }
-
-            materialUsadoRepository.save(registro);
-        }
+    /**
+     * Insumos extra del formulario: se descuentan con el servicio, que los deja anotados
+     * con su insumo y su pieza. Así, al editar o eliminar el pedido, vuelven al inventario.
+     */
+    private void procesarExtras(Pedido pedido, Map<String, String> allParams) {
+        inventarioServicio.procesarExtras(pedido, leerExtrasComoLista(allParams));
     }
 
     // ─── Helpers de lectura de formulario ────────────────────────────────
@@ -1391,7 +1317,7 @@ public class PedidoControlador {
         }
 
         List<MaterialUsado> extrasHistorial = historial.stream()
-                .filter(m -> "EXTRA".equals(m.getTipoMaterial()))
+                .filter(InventarioServicio::esExtra)
                 .collect(Collectors.toList());
         model.addAttribute("extrasHistorial", extrasHistorial);
 

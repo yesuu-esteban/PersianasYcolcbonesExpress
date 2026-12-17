@@ -1862,6 +1862,7 @@ public class InventarioServicio {
             String tipo = m.getTipoMaterial() != null ? m.getTipoMaterial() : "";
 
             if ("EXTRA".equals(tipo)) {
+                revertirExtraViejo(m);
                 continue;
             }
 
@@ -2470,6 +2471,18 @@ public class InventarioServicio {
         }
     }
 
+    /** Marca que llevan en la descripción los insumos extra que SÍ se descuentan del inventario. */
+    public static final String MARCA_EXTRA = " — extra agregado al pedido";
+
+    /**
+     * Descuenta los insumos EXTRA de un pedido (la sección "Insumos extra").
+     * Cada descuento queda con el nombre del insumo y su pieza, igual que el resto del
+     * material, así al editar o eliminar el pedido se devuelve al inventario.
+     *  - Por medida: de la pieza escogida a mano (si alcanza) o de las piezas más
+     *    pequeñas, uniendo varias si ninguna alcanza sola.
+     *  - Por unidad: se restan las unidades.
+     *  - Fuera del catálogo: solo queda anotado (no descuenta nada).
+     */
     public void procesarExtras(Pedido pedido, List<ExtraInsumo> extras) {
         if (extras == null) return;
         for (ExtraInsumo ex : extras) {
@@ -2479,8 +2492,8 @@ public class InventarioServicio {
                 MaterialUsado r = new MaterialUsado();
                 r.setPedidoId(pedido.getId());
                 r.setTipoMaterial("EXTRA");
-                r.setFuenteDescripcion((ex.nombreLibre != null && !ex.nombreLibre.isBlank() ? ex.nombreLibre : "Insumo extra")
-                        + " (fuera de catálogo, no descontado del inventario)");
+                r.setFuenteDescripcion((ex.nombreLibre != null && !ex.nombreLibre.isBlank() ? ex.nombreLibre.trim() : "Insumo extra")
+                        + " [extra libre, sin descuento] (fuera de catálogo, no descontado del inventario)");
                 r.setMetrosUsados(ex.cantidad);
                 r.setMetrosSobrantes(0.0);
                 r.setSeleccionManual(true);
@@ -2493,37 +2506,51 @@ public class InventarioServicio {
                             "El insumo extra seleccionado ya no existe en el catálogo."));
 
             if (Boolean.TRUE.equals(insumo.getTieneMedida())) {
-                List<PiezaInsumo> piezas = piezaInsumoRepository
-                        .findByInsumoIdAndLargoRestanteGreaterThanOrderByLargoRestanteAsc(insumo.getId(), 0.0);
+                List<PiezaInsumo> piezas = new ArrayList<>();
+                if (ex.piezaId != null) {
+                    piezaInsumoRepository.findById(ex.piezaId)
+                            .filter(pz -> pz.getInsumo() != null && pz.getInsumo().getId() == insumo.getId()
+                                    && pz.getLargoRestante() >= ex.cantidad - 0.001)
+                            .ifPresent(piezas::add);
+                }
+                if (piezas.isEmpty()) {
+                    // La más pequeña que alcance sola; si ninguna alcanza, se unen de la más pequeña en adelante
+                    List<PiezaInsumo> todas = piezaInsumoRepository
+                            .findByInsumoIdAndLargoRestanteGreaterThanOrderByLargoRestanteAsc(insumo.getId(), 0.0);
+                    todas.stream().filter(pz -> pz.getLargoRestante() >= ex.cantidad - 0.001).findFirst()
+                            .ifPresentOrElse(piezas::add, () -> piezas.addAll(todas));
+                }
                 double restante = ex.cantidad;
-                for (PiezaInsumo p : piezas) {
+                for (PiezaInsumo pz : piezas) {
                     if (restante <= 0.001) break;
-                    double aUsar = redondear(Math.min(p.getLargoRestante(), restante));
+                    double antes = num(pz.getLargoRestante());
+                    double aUsar = redondear(Math.min(antes, restante));
+                    double sobrante = redondear(antes - aUsar);
+                    boolean descartar = sobrante < UMBRAL_DESCARTE_PIEZA;
 
                     MaterialUsado r = new MaterialUsado();
                     r.setPedidoId(pedido.getId());
                     r.setTipoMaterial(insumo.getNombre().toUpperCase().replace(" ", "_"));
-                    r.setPiezaInsumoId(p.getId());
-                    r.setFuenteDescripcion(insumo.getNombre() + " (#" + p.getId() + ", pieza original de "
-                            + redondear(p.getLargoInicial()) + " m) — extra agregado al pedido");
+                    r.setPiezaInsumoId(pz.getId());
+                    r.setFuenteDescripcion(insumo.getNombre() + " (#" + pz.getId() + ", pieza original de "
+                            + redondear(num(pz.getLargoInicial())) + " m)" + cambio(antes, sobrante, descartar) + MARCA_EXTRA);
                     r.setMetrosUsados(aUsar);
                     r.setSeleccionManual(true);
-
-                    double sobrante = redondear(p.getLargoRestante() - aUsar);
-                    if (sobrante < UMBRAL_DESCARTE_PIEZA) {
+                    if (descartar) {
                         r.setMetrosSobrantes(0.0);
-                        piezaInsumoRepository.delete(p);
+                        piezaInsumoRepository.delete(pz);
                     } else {
-                        p.setLargoRestante(sobrante);
-                        piezaInsumoRepository.save(p);
+                        pz.setLargoRestante(sobrante);
+                        piezaInsumoRepository.save(pz);
                         r.setMetrosSobrantes(sobrante);
                     }
                     materialUsadoRepository.save(r);
-                    restante -= aUsar;
+                    restante = redondear(restante - aUsar);
                 }
                 if (restante > 0.001) {
                     throw new MaterialInsuficienteException(
-                            "No hay suficiente \"" + insumo.getNombre() + "\" para completar el insumo extra.");
+                            "No hay suficiente \"" + insumo.getNombre() + "\" para el insumo extra (faltan "
+                            + num2(restante) + " m).");
                 }
             } else {
                 int disponible = insumo.getStockUnidades() != null ? insumo.getStockUnidades() : 0;
@@ -2539,12 +2566,125 @@ public class InventarioServicio {
                 MaterialUsado r = new MaterialUsado();
                 r.setPedidoId(pedido.getId());
                 r.setTipoMaterial(insumo.getNombre().toUpperCase().replace(" ", "_"));
-                r.setFuenteDescripcion(insumo.getNombre() + " (unidad) — extra agregado al pedido");
+                r.setFuenteDescripcion(insumo.getNombre() + " (unidad) · había " + disponible
+                        + " → quedan " + (disponible - necesario) + MARCA_EXTRA);
                 r.setMetrosUsados(necesario);
                 r.setMetrosSobrantes(insumo.getStockUnidades());
                 r.setSeleccionManual(true);
                 materialUsadoRepository.save(r);
             }
         }
+    }
+
+    /** ¿Este registro es un insumo extra (nuevo o de los de antes)? */
+    public static boolean esExtra(MaterialUsado m) {
+        if (m == null) return false;
+        if ("EXTRA".equals(m.getTipoMaterial())) return true;
+        String d = m.getFuenteDescripcion();
+        return d != null && (d.contains(MARCA_EXTRA) || d.contains("extra agregado al pedido"));
+    }
+
+    /** ¿Es un extra escrito a mano, fuera del catálogo (no se descontó nada)? */
+    private static boolean esExtraLibre(MaterialUsado m) {
+        String d = m.getFuenteDescripcion() != null ? m.getFuenteDescripcion() : "";
+        return "EXTRA".equals(m.getTipoMaterial())
+                && (d.contains("[extra libre") || d.contains("fuera de catálogo") || d.contains("[extra, no encontrado]"));
+    }
+
+    /** Nombre del insumo de un extra de los de antes: "Tornillo [extra] (3 und.)" → "Tornillo". */
+    private static String nombreDeExtraViejo(MaterialUsado m) {
+        String d = m.getFuenteDescripcion() != null ? m.getFuenteDescripcion() : "";
+        int corte = d.length();
+        for (String marca : new String[]{" (#", " [extra", " ("}) {
+            int i = d.indexOf(marca);
+            if (i > 0 && i < corte) corte = i;
+        }
+        return d.substring(0, corte).trim();
+    }
+
+    /**
+     * Devuelve al inventario un extra registrado con el sistema de ANTES (tipo "EXTRA").
+     * Los nuevos ya se devuelven como cualquier otro material.
+     */
+    private void revertirExtraViejo(MaterialUsado m) {
+        if (esExtraLibre(m)) return;
+        double cantidad = m.getMetrosUsados();
+        if (cantidad <= 0.0001) return;
+
+        if (m.getPiezaInsumoId() != null) {
+            Optional<PiezaInsumo> existente = piezaInsumoRepository.findById(m.getPiezaInsumoId());
+            if (existente.isPresent()) {
+                PiezaInsumo pieza = existente.get();
+                double nuevo = redondear(num(pieza.getLargoRestante()) + cantidad);
+                double inicial = num(pieza.getLargoInicial());
+                pieza.setLargoRestante(inicial > 0 ? Math.min(nuevo, inicial) : nuevo);
+                piezaInsumoRepository.save(pieza);
+                return;
+            }
+        }
+        Optional<Insumo> opt = insumoRepository.findByNombreIgnoreCase(nombreDeExtraViejo(m));
+        if (opt.isEmpty()) return;
+        Insumo insumo = opt.get();
+        if (Boolean.TRUE.equals(insumo.getTieneMedida())) {
+            // Se había cortado de varias piezas sin guardar cuáles: vuelve como una pieza de esa medida
+            PiezaInsumo pieza = new PiezaInsumo();
+            pieza.setInsumo(insumo);
+            pieza.setLargoInicial(redondear(cantidad));
+            pieza.setLargoRestante(redondear(cantidad));
+            piezaInsumoRepository.save(pieza);
+        } else {
+            int actual = insumo.getStockUnidades() != null ? insumo.getStockUnidades() : 0;
+            insumo.setStockUnidades(actual + (int) Math.round(cantidad));
+            insumoRepository.save(insumo);
+        }
+    }
+
+    /** Un insumo extra del pedido, para volver a llenar el formulario de edición. */
+    public static class ExtraExistente {
+        public Integer insumoId;
+        public String nombre;
+        public double cantidad;
+        public Integer getInsumoId() { return insumoId; }
+        public String getNombre() { return nombre; }
+        public double getCantidad() { return cantidad; }
+    }
+
+    /**
+     * Los insumos extra que tiene un pedido, juntando las partes de un mismo insumo
+     * (si se cortó de varias piezas). Así el formulario de edición los muestra con su
+     * insumo y cantidad, y al guardar se vuelven a descontar (antes se devuelven).
+     */
+    public List<ExtraExistente> extrasParaEditar(int pedidoId) {
+        Map<String, ExtraExistente> porClave = new LinkedHashMap<>();
+        for (MaterialUsado m : materialUsadoRepository.findByPedidoIdOrderByFechaAsc(pedidoId)) {
+            if (!esExtra(m)) continue;
+            ExtraExistente e;
+            if (esExtraLibre(m)) {
+                String d = m.getFuenteDescripcion() != null ? m.getFuenteDescripcion() : "";
+                int corte = d.indexOf(" [extra libre");
+                if (corte < 0) corte = d.indexOf(" (fuera de catálogo");
+                if (corte < 0) corte = d.indexOf(" [extra");
+                String nombre = (corte > 0 ? d.substring(0, corte) : d).trim();
+                e = new ExtraExistente();
+                e.nombre = nombre;
+                e.cantidad = m.getMetrosUsados();
+                porClave.put("LIBRE#" + m.getId(), e);
+                continue;
+            }
+            String nombre = "EXTRA".equals(m.getTipoMaterial())
+                    ? nombreDeExtraViejo(m)
+                    : m.getTipoMaterial().replace("_", " ");
+            Optional<Insumo> insumo = insumoRepository.findByNombreIgnoreCase(nombre);
+            String clave = insumo.map(i -> "INS#" + i.getId()).orElse("NOM#" + nombre.toLowerCase());
+            e = porClave.get(clave);
+            if (e == null) {
+                e = new ExtraExistente();
+                e.insumoId = insumo.map(Insumo::getId).orElse(null);
+                e.nombre = insumo.map(Insumo::getNombre).orElse(nombre);
+                porClave.put(clave, e);
+            }
+            e.cantidad = redondear(e.cantidad + m.getMetrosUsados());
+        }
+        return new ArrayList<>(porClave.values());
     }
 }

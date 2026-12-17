@@ -190,6 +190,8 @@ async function consultarPrevisualizacion() {
             colorCadenilla: selectColorCadenilla ? selectColorCadenilla.value : 'auto',
             soportesUnion: campoSoportesUnion ? (Math.max(0, parseInt(campoSoportesUnion.value, 10) || 0)) : 0
         });
+        // Cuenta como disponible el material que ya tiene este pedido (al guardar se devuelve primero)
+        if (typeof pedidoIdEditando !== 'undefined' && pedidoIdEditando) params.set('pedidoId', pedidoIdEditando);
 
         const token = localStorage.getItem('authToken');
         if (token) params.set('token', token);
@@ -410,8 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
     consultarPrevisualizacion();
 
     if (typeof extrasExistentes !== 'undefined' && extrasExistentes.length) {
+        // Cada extra vuelve con su insumo y su cantidad: al guardar se devuelve lo de antes
+        // al inventario y se descuenta otra vez lo que quede en esta lista.
         extrasExistentes.forEach(ex => {
-            agregarFilaExtra('libre', ex.fuenteDescripcion, ex.metrosUsados);
+            const enCatalogo = ex.insumoId != null && catalogoInsumos.some(ins => String(ins.id) === String(ex.insumoId));
+            agregarFilaExtra(enCatalogo ? String(ex.insumoId) : 'libre', enCatalogo ? '' : ex.nombre, ex.cantidad);
         });
     }
 });
