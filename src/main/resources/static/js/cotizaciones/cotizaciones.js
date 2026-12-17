@@ -51,6 +51,33 @@
         });
     }
 
+    // ── Ver: compartir la ubicación (en el celular abre el menú de compartir; en el PC copia el link) ──
+    const btnUbicacion = document.getElementById('btnCompartirUbicacion');
+    if (btnUbicacion) {
+        btnUbicacion.addEventListener('click', async () => {
+            const url = btnUbicacion.dataset.url || '';
+            const titulo = btnUbicacion.dataset.titulo || 'Ubicación';
+            const texto = btnUbicacion.dataset.texto || '';
+            if (!url) return;
+            if (navigator.share) {
+                try { await navigator.share({ title: titulo, text: texto, url: url }); return; }
+                catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            try {
+                await navigator.clipboard.writeText(url);
+            } catch (e) {
+                const area = document.createElement('textarea');
+                area.value = url;
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand('copy');
+                area.remove();
+            }
+            btnUbicacion.textContent = '✅ Link de ubicación copiado';
+            setTimeout(() => { btnUbicacion.textContent = '📤 Compartir ubicación'; }, 2500);
+        });
+    }
+
     // ── Ver: copiar el mensaje de WhatsApp ──
     const btnCopiar = document.getElementById('btnCopiarMensaje');
     const mensaje = document.getElementById('mensajeWhatsapp');

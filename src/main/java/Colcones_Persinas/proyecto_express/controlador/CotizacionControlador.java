@@ -147,6 +147,8 @@ public class CotizacionControlador {
                           @RequestParam(required = false) String direccion,
                           @RequestParam(required = false) String barrio,
                           @RequestParam(required = false) String notas,
+                          @RequestParam(required = false) String asesor,
+                          @RequestParam(required = false) String ubicacion,
                           RedirectAttributes ra) {
         if (!puedeEntrar()) return SIN_ACCESO;
 
@@ -191,6 +193,8 @@ public class CotizacionControlador {
         c.setDireccion(recortar(direccion, 200));
         c.setBarrio(recortar(barrio, 150));
         c.setNotas(recortar(notas, 1000));
+        c.setAsesor(recortar(asesor, 100));
+        c.setUbicacion(recortar(ubicacion, 400));
         if (nueva) c.setCreadoPor(usuarioActual());
 
         try {

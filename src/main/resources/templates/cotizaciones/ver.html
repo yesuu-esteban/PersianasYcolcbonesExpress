@@ -6,7 +6,7 @@
     <title>Cotización</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=1" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=2" rel="stylesheet">
 </head>
 <body class="bg-light">
 <div class="container py-3" style="max-width:720px">
@@ -36,9 +36,37 @@
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.direccion)} ? '—' : ${cita.direccion}">—</dd>
                 <dt class="col-sm-4">🏘 Barrio / ciudad</dt>
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.barrio)} ? '—' : ${cita.barrio}">—</dd>
+                <dt class="col-sm-4">🧑‍💼 Asesor</dt>
+                <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.asesor)} ? '—' : ${cita.asesor}">—</dd>
                 <dt class="col-sm-4">📝 Notas</dt>
                 <dd class="col-sm-8" style="white-space:pre-wrap" th:text="${#strings.isEmpty(cita.notas)} ? '—' : ${cita.notas}">—</dd>
             </dl>
+        </div>
+    </div>
+
+    <!-- Mapa de la dirección -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <h5 class="mb-2">🗺 Ubicación</h5>
+            <div th:if="${!cita.tieneUbicacion}" class="text-muted small">
+                No hay dirección ni ubicación. Edita la cita y escribe la dirección o pega el link de ubicación.
+            </div>
+            <th:block th:if="${cita.tieneUbicacion}">
+                <div class="mapa-cita" th:if="${!#strings.isEmpty(cita.urlMapaEmbebido)}">
+                    <iframe th:src="${cita.urlMapaEmbebido}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                            title="Mapa de la dirección" allowfullscreen></iframe>
+                </div>
+                <div class="form-text mb-2" th:if="${cita.ubicacionEsLink}">
+                    El mapa de arriba es aproximado (por la dirección). El botón abre el link exacto que mandó el cliente.
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="${cita.urlMapa}" target="_blank" rel="noopener" class="btn btn-outline-primary no-token">🗺 Abrir en Google Maps</a>
+                    <button type="button" class="btn btn-outline-success" id="btnCompartirUbicacion"
+                            th:data-url="${cita.urlMapa}"
+                            th:data-titulo="'Ubicación de ' + ${cita.nombreCliente}"
+                            th:data-texto="${cita.nombreCliente + ' · ' + cita.fechaTexto + ' ' + cita.horaTexto}">📤 Compartir ubicación</button>
+                </div>
+            </th:block>
         </div>
     </div>
 
@@ -68,6 +96,6 @@
         </form>
     </div>
 </div>
-<script src="/js/cotizaciones/cotizaciones.js?v=2"></script>
+<script src="/js/cotizaciones/cotizaciones.js?v=3"></script>
 </body>
 </html>

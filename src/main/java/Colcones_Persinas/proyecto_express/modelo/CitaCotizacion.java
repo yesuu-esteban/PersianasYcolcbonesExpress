@@ -10,6 +10,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.format.TextStyle;
 import java.util.Locale;
 
@@ -53,6 +55,17 @@ public class CitaCotizacion {
     @Column(length = 1000)
     private String notas = "";
 
+    /** Asesor que va a hacer la cotización. */
+    @Column(length = 100)
+    private String asesor = "";
+
+    /**
+     * Ubicación exacta (opcional): el link que manda el cliente (Google Maps, WhatsApp)
+     * o coordenadas "4.5338, -75.6811". Si está vacía se usa la dirección.
+     */
+    @Column(length = 400)
+    private String ubicacion = "";
+
     @Column(name = "creado_por", length = 80)
     private String creadoPor = "";
 
@@ -89,6 +102,63 @@ public class CitaCotizacion {
     @Transient
     public boolean isDomingo() { return fecha != null && fecha.getDayOfWeek() == DayOfWeek.SUNDAY; }
 
+    // ── Mapa y ubicación ───────────────────────────────────────────
+
+    private static final java.util.regex.Pattern COORDENADAS =
+            java.util.regex.Pattern.compile("^\\s*(-?\\d{1,2}(?:\\.\\d+)?)\\s*,\\s*(-?\\d{1,3}(?:\\.\\d+)?)\\s*$");
+
+    private static String codificar(String s) {
+        return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /** "4.5338,-75.6811" si en ubicación escribieron coordenadas; si no, null. */
+    @Transient
+    public String getCoordenadas() {
+        if (vacio(ubicacion)) return null;
+        java.util.regex.Matcher m = COORDENADAS.matcher(ubicacion);
+        return m.matches() ? m.group(1) + "," + m.group(2) : null;
+    }
+
+    /** Lo que se busca en el mapa: "dirección, barrio, Colombia". */
+    @Transient
+    public String getTextoDireccionMapa() {
+        StringBuilder sb = new StringBuilder();
+        if (!vacio(direccion)) sb.append(direccion.trim());
+        if (!vacio(barrio)) sb.append(sb.length() > 0 ? ", " : "").append(barrio.trim());
+        if (sb.length() == 0) return "";
+        return sb.append(", Colombia").toString();
+    }
+
+    /** ¿Hay algo para mostrar en el mapa? */
+    @Transient
+    public boolean isTieneUbicacion() {
+        return !vacio(ubicacion) || !vacio(getTextoDireccionMapa());
+    }
+
+    /** Link para abrir la ubicación en Google Maps (es el que se comparte). */
+    @Transient
+    public String getUrlMapa() {
+        if (!vacio(ubicacion) && ubicacion.trim().toLowerCase(Locale.ROOT).startsWith("http")) return ubicacion.trim();
+        String c = getCoordenadas();
+        if (c != null) return "https://www.google.com/maps/search/?api=1&query=" + codificar(c);
+        String d = getTextoDireccionMapa();
+        return d.isEmpty() ? "" : "https://www.google.com/maps/search/?api=1&query=" + codificar(d);
+    }
+
+    /** Mapa para mostrar dentro de la página (coordenadas si las hay; si no, la dirección). */
+    @Transient
+    public String getUrlMapaEmbebido() {
+        String c = getCoordenadas();
+        String q = c != null ? c : getTextoDireccionMapa();
+        return q.isEmpty() ? "" : "https://www.google.com/maps?q=" + codificar(q) + "&z=16&output=embed";
+    }
+
+    /** ¿La ubicación es un link que no se puede dibujar en el mapa de la página? */
+    @Transient
+    public boolean isUbicacionEsLink() {
+        return !vacio(ubicacion) && ubicacion.trim().toLowerCase(Locale.ROOT).startsWith("http");
+    }
+
     /** Mensaje que se manda al grupo de WhatsApp. */
     @Transient
     public String getMensajeWhatsapp() {
@@ -103,6 +173,8 @@ public class CitaCotizacion {
             if (!vacio(barrio)) sb.append(vacio(direccion) ? "" : " — ").append(barrio.trim());
             sb.append("\n");
         }
+        if (isTieneUbicacion() && !getUrlMapa().isEmpty()) sb.append("🗺 Ubicación: ").append(getUrlMapa()).append("\n");
+        if (!vacio(asesor)) sb.append("🧑‍💼 Asesor: ").append(asesor.trim()).append("\n");
         if (!vacio(notas)) sb.append("📝 Notas: ").append(notas.trim()).append("\n");
         return sb.toString().trim();
     }

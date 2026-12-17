@@ -113,3 +113,22 @@
     font-size: 0.92rem;
 }
 .resaltar-whatsapp { border: 2px solid #198754; }
+
+/* Mapa de la dirección de la cita */
+.mapa-cita {
+    position: relative;
+    width: 100%;
+    padding-top: 56%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    margin-bottom: 10px;
+    background: #eef2f5;
+}
+.mapa-cita iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
