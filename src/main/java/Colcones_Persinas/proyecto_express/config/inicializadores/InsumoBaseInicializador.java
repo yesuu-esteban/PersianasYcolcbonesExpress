@@ -44,8 +44,11 @@ public class InsumoBaseInicializador implements CommandLineRunner {
         crearSiNoExiste("Polea",                 false, "Polea del riel de onda serena. Obligatoria (2 por pedido) cuando el riel lleva polea.");
         crearSiNoExiste("Crusador",              false, "Terminal/control de la polea del riel de onda serena (antes 'Terminal Control Polea'). Obligatorio cuando el riel lleva polea: 1 normalmente, 2 si abre \"Hacia los extremos\".");
         crearSiNoExiste("Tapa Riel",             false, "Tapa de riel de onda serena. Obligatoria (2 por pedido) cuando el riel NO lleva polea.");
-        crearSiNoExiste("Riel Onda Serena",      true,  "Riel de onda serena. Por medida: el ancho menos 7.5 cm.");
-        crearSiNoExiste("Cuerda Onda Serena",    true,  "Cuerda del riel de onda serena (con polea). Por medida: el doble del riel + 4 m.");
+        // Antes se llamaban "Riel Onda Serena" y "Cuerda Onda Serena": se les cambia el nombre (conservan stock y piezas)
+        migrarNombreInsumo("Riel Onda Serena", "Riel");
+        migrarNombreInsumo("Cuerda Onda Serena", "Cordón");
+        crearSiNoExiste("Riel",                  true,  "Riel de onda serena. Por medida: el ancho menos 7.5 cm.");
+        crearSiNoExiste("Cordón",                true,  "Cordón del riel de onda serena (con polea). Por medida: el doble del riel + 4 m.");
         crearSiNoExiste("Roachina",              true,  "Riel de pines del riel de onda serena (antes 'Riel de Pines'). Por medida, obligatoria siempre.");
         crearSiNoExiste("Riata",                 true,  "Riata del riel de onda serena. Por medida, se corta al mismo ancho que el riel. Obligatoria SIEMPRE, con o sin polea.");
 

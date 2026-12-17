@@ -107,7 +107,7 @@ public class Pedido {
     /** Colores que existen de perfil plano (y tapa perfil), en el orden en que se prueban en automático. */
     public static final String[] COLORES_PERFIL = {"Blanco", "Ivory", "Gris"};
     /** Colores que existen de cadenilla de enrollable, en el orden en que se prueban en automático. */
-    public static final String[] COLORES_CADENILLA = {"Blanca", "Negra"};
+    public static final String[] COLORES_CADENILLA = {"Blanca", "Negra", "Gris", "Ivory"};
 
     /** "blanco" → "Blanco"; "auto", vacío o un color que no existe → null. */
     public static String normalizarColor(String valor, String[] colores) {
@@ -330,17 +330,53 @@ public class Pedido {
         return normalizarColor(this.colorCadenilla, COLORES_CADENILLA);
     }
 
+    /**
+     * Color del perfil plano que va con el color de la TELA (lo que se usa en automático):
+     * Blanco → Blanco · Gris → Gris · Fawn, Vainilla (y tonos crema) → Ivory.
+     * Si la tela es de otro color devuelve null.
+     */
+    @Transient
+    public String getColorPerfilSegunTela() {
+        String t = this.colorTelaDeseado != null ? this.colorTelaDeseado.trim().toLowerCase() : "";
+        if (t.startsWith("blanc")) return "Blanco";
+        if (t.startsWith("gris")) return "Gris";
+        if (t.startsWith("fawn") || t.startsWith("vainilla") || t.startsWith("ivory")
+                || t.startsWith("beige") || t.startsWith("crema") || t.startsWith("arena")) return "Ivory";
+        return null;
+    }
+
+    /** "Blanco" → "Blanca" (la cadenilla se nombra en femenino); Gris e Ivory quedan igual. */
+    public static String colorCadenillaDePerfil(String colorPerfil) {
+        if (colorPerfil == null) return null;
+        if ("Blanco".equalsIgnoreCase(colorPerfil)) return "Blanca";
+        return normalizarColor(colorPerfil, COLORES_CADENILLA);
+    }
+
+    /** Color de perfil que se va a usar: el escogido a mano o, si es automático, el de la tela. */
+    @Transient
+    public String getColorPerfilFinal() {
+        String c = getColorPerfilElegido();
+        return c != null ? c : getColorPerfilSegunTela();
+    }
+
+    /** Color de cadenilla que se va a usar: el escogido a mano o, si es automático, el mismo del perfil. */
+    @Transient
+    public String getColorCadenillaFinal() {
+        String c = getColorCadenillaElegido();
+        return c != null ? c : colorCadenillaDePerfil(getColorPerfilFinal());
+    }
+
     /** Para mostrar: "Perfil plano Blanco" o "Perfil plano (color automático)". */
     @Transient
     public String getTextoPerfil() {
-        String c = getColorPerfilElegido();
+        String c = getColorPerfilFinal();
         return c != null ? "Perfil plano " + c : "Perfil plano (color automático)";
     }
 
     /** Para mostrar: "Cadenilla Blanca" o "Cadenilla (color automático)". */
     @Transient
     public String getTextoCadenilla() {
-        String c = getColorCadenillaElegido();
+        String c = getColorCadenillaFinal();
         return c != null ? "Cadenilla " + c : "Cadenilla (color automático)";
     }
 

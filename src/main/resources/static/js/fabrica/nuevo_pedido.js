@@ -93,7 +93,7 @@ function actualizarSelectsManualFila(fila) {
 }
 
 const COLORES_PERFIL = ['Blanco', 'Ivory', 'Gris'];
-const COLORES_CADENILLA = ['Blanca', 'Negra'];
+const COLORES_CADENILLA = ['Blanca', 'Negra', 'Gris', 'Ivory'];
 
 /**
  * Piezas para escoger a mano. Si el color está escogido, solo las de ese color;
@@ -101,7 +101,7 @@ const COLORES_CADENILLA = ['Blanca', 'Negra'];
  */
 function opcionesPiezaPorColor(prefijo, colores, elegido) {
     if (elegido && elegido !== 'auto') return opcionesPieza(prefijo + elegido);
-    let html = '<option value="auto">⚡ Automático (el color que tenga material)</option>';
+    let html = '<option value="auto">⚡ Automático (mismo color de la tela)</option>';
     colores.forEach(c => {
         const nombre = (prefijo + c).toLowerCase();
         const piezas = piezasDisponibles.filter(p => {
@@ -261,7 +261,7 @@ function htmlFila(idx) {
             </label>
             <label class="d-flex align-items-center gap-1">➖ Perfil
                 <select name="colorPerfil[${idx}]" class="form-select form-select-sm campo-color-perfil" style="width:auto">
-                    <option value="auto">Automático</option>
+                    <option value="auto">Automático (color de la tela)</option>
                     <option value="Blanco">Blanco</option>
                     <option value="Ivory">Ivory</option>
                     <option value="Gris">Gris</option>
@@ -269,9 +269,11 @@ function htmlFila(idx) {
             </label>
             <label class="d-flex align-items-center gap-1">⛓ Cadenilla
                 <select name="colorCadenilla[${idx}]" class="form-select form-select-sm campo-color-cadenilla" style="width:auto">
-                    <option value="auto">Automático</option>
+                    <option value="auto">Automático (color de la tela)</option>
                     <option value="Blanca">Blanca</option>
                     <option value="Negra">Negra</option>
+                        <option value="Gris">Gris</option>
+                        <option value="Ivory">Ivory</option>
                 </select>
             </label>
             <label class="d-flex align-items-center gap-1" title="La tela baja por delante del tubo">
@@ -770,10 +772,10 @@ async function calcularRielPreviewFila(fila) {
             if (d.riataInfo)    html += trRiel('🪢 Riata',     corteRiel + ' m (siempre obligatoria)', d.riataInfo);
             if (usaPolea) {
                 const corteCuerda = (parseFloat(corteRiel) * 2 + 4).toFixed(3);   // doble del ancho del riel + 4 m
-                if (d.cuerdaOndaInfo) html += trRiel('🧶 Cuerda de onda', corteCuerda + ' m', d.cuerdaOndaInfo);
+                if (d.cuerdaOndaInfo) html += trRiel('🧶 Cordón', corteCuerda + ' m', d.cuerdaOndaInfo);
                 if (d.poleaInfo)      html += trRiel('🔧 Poleas', '2 und.', d.poleaInfo);
                 if (d.crusadorInfo)   html += trRiel('🎛 Crusador', (haciaExtremos ? '2' : '1') + ' und.' + (haciaExtremos ? ' (hacia los extremos)' : ''), d.crusadorInfo);
-                if (d.tensorInfo)     html += trRiel('🔗 Tensor', '1 und. (riel de cuerda)', d.tensorInfo);
+                if (d.tensorInfo)     html += trRiel('🔗 Tensor (pesa)', '1 und. (riel con polea)', d.tensorInfo);
             } else {
                 if (d.tapaRielInfo) html += trRiel('🧢 Tapas de riel', '2 und.', d.tapaRielInfo);
                 if (d.bastonInfo)   html += trRiel('🪄 Bastón', (haciaExtremos ? '2' : '1') + ' und.' + (haciaExtremos ? ' (hacia los extremos)' : ''), d.bastonInfo);

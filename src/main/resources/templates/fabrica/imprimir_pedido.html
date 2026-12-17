@@ -54,7 +54,7 @@
                     <span class="badge-id-original"
                           th:if="${materialRiel != null and #strings.contains(materialRiel.fuenteDescripcion,'(')}"
                           th:text="'('+${#strings.substringAfter(materialRiel.fuenteDescripcion,'(')}"></span>
-                    <span th:if="${materialRiel == null}">Riel Onda Serena</span>
+                    <span th:if="${materialRiel == null}">Riel</span>
                     · <span th:text="${#numbers.formatDecimal(pedido.corteRiel,1,3)+' m'}"></span>
                 </p>
                 <p>
@@ -78,13 +78,13 @@
                     · <span th:text="${#numbers.formatDecimal(pedido.medidaRiata,1,3)+' m'}"></span>
                 </p>
                 <p th:if="${pedido.usaPolea}">
-                    <strong>Cuerda onda:</strong>
+                    <strong>Cordón:</strong>
                     <span th:if="${materialCuerdaOnda != null}"
                           th:text="${#strings.contains(materialCuerdaOnda.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialCuerdaOnda.fuenteDescripcion,'(')} : ${materialCuerdaOnda.fuenteDescripcion}"></span>
                     <span class="badge-id-original"
                           th:if="${materialCuerdaOnda != null and #strings.contains(materialCuerdaOnda.fuenteDescripcion,'(')}"
                           th:text="'('+${#strings.substringAfter(materialCuerdaOnda.fuenteDescripcion,'(')}"></span>
-                    <span th:if="${materialCuerdaOnda == null}">Cuerda Onda Serena</span>
+                    <span th:if="${materialCuerdaOnda == null}">Cordón</span>
                     · <span th:text="${#numbers.formatDecimal(pedido.corteCuerdaOnda,1,3)+' m'}"></span>
                 </p>
             </div>
@@ -95,7 +95,7 @@
             <h3>🔩 Accesorios</h3>
             <p th:if="${pedido.usaPolea}"><strong>Poleas:</strong> 2 und.</p>
             <p th:if="${pedido.usaPolea}"><strong>Crusador:</strong> <span th:text="${pedido.cantidadTerminalPolea}"></span> und.</p>
-            <p th:if="${pedido.usaPolea}"><strong>Tensor:</strong> <span th:text="${pedido.cantidadTensorRiel}"></span> und.</p>
+            <p th:if="${pedido.usaPolea}"><strong>Tensor (pesa):</strong> <span th:text="${pedido.cantidadTensorRiel}"></span> und.</p>
             <p th:unless="${pedido.usaPolea}"><strong>Tapas de riel:</strong> 2 und.</p>
             <p th:unless="${pedido.usaPolea}"><strong>Bastón:</strong> <span th:text="${pedido.bastonElegido}"></span> (<span th:text="${pedido.cantidadBaston}"></span> und.)</p>
             <p><strong>Frenos laterales:</strong> <span th:text="${pedido.cantidadFrenosLaterales}"></span> und.<span th:if="${pedido.cantidadFrenosLaterales == 2}"> (hacia los extremos)</span></p>

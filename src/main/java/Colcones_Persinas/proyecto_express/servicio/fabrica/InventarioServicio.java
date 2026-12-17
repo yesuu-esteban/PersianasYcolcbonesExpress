@@ -1022,7 +1022,7 @@ public class InventarioServicio {
                 nombreTapaPerfil(colorPerfil), p.getCantidadTapasPerfil()));
 
         // Cadenilla de enrollable
-        String colorCadenilla = colorCadenillaPara(p, sel, sim);
+        String colorCadenilla = colorCadenillaPara(p, sel, sim, colorPerfil);
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "⛓ Cadenilla " + colorCadenilla.toLowerCase(Locale.ROOT),
                 obtenerInsumoPorNombre(nombreCadenilla(colorCadenilla)), p.getMetrosCuerda(),
                 sel != null ? sel.piezaCuerdaId : null));
@@ -1084,6 +1084,9 @@ public class InventarioServicio {
         if (elegido != null) return elegido;
         String dePieza = colorDePieza(sim, sel != null ? sel.piezaPesaId : null, Pedido.COLORES_PERFIL, "Perfil Plano ");
         if (dePieza != null) return dePieza;
+        // Automático: el mismo color de la tela (Blanco, Gris; Fawn/Vainilla → Ivory)
+        String segunTela = p.getColorPerfilSegunTela();
+        if (segunTela != null) return segunTela;
         for (String c : Pedido.COLORES_PERFIL) {
             if (hayPiezaQueAlcance(sim, nombrePerfil(c), p.getCorteTuberia())
                     && hayUnidades(sim, nombreTapaPerfil(c), p.getCantidadTapasPerfil())) {
@@ -1093,12 +1096,17 @@ public class InventarioServicio {
         return Pedido.COLORES_PERFIL[0];
     }
 
-    /** Igual que el perfil, para la cadenilla (Blanca, Negra). */
-    private String colorCadenillaPara(Pedido p, SeleccionManual sel, Simulador sim) {
+    /**
+     * Color de la cadenilla (Blanca, Negra, Gris, Ivory): la escogida a mano, o la de la
+     * pieza escogida, o en automático el MISMO color del perfil plano.
+     */
+    private String colorCadenillaPara(Pedido p, SeleccionManual sel, Simulador sim, String colorPerfil) {
         String elegido = p.getColorCadenillaElegido();
         if (elegido != null) return elegido;
         String dePieza = colorDePieza(sim, sel != null ? sel.piezaCuerdaId : null, Pedido.COLORES_CADENILLA, "Cadenilla de Enrollable ");
         if (dePieza != null) return dePieza;
+        String igualAlPerfil = Pedido.colorCadenillaDePerfil(colorPerfil);
+        if (igualAlPerfil != null) return igualAlPerfil;
         for (String c : Pedido.COLORES_CADENILLA) {
             if (hayPiezaQueAlcance(sim, nombreCadenilla(c), p.getMetrosCuerda())) return c;
         }
@@ -1129,17 +1137,21 @@ public class InventarioServicio {
         return sim.unidad(nombreInsumo).stock >= cantidad;
     }
 
+    /** Insumos del riel de onda serena (antes "Riel Onda Serena" y "Cuerda Onda Serena"). */
+    public static final String NOMBRE_RIEL = "Riel";
+    public static final String NOMBRE_CORDON = "Cordón";
+
     private void planificarRiel(Pedido p, Simulador sim, PlanPedido plan, boolean estricto) {
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "📏 Riel",
-                obtenerInsumoPorNombre("Riel Onda Serena"), p.getCorteRiel(), null));
+                obtenerInsumoPorNombre(NOMBRE_RIEL), p.getCorteRiel(), null));
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "📌 Roachina",
                 obtenerInsumoPorNombre("Roachina"), p.getCorteRielPines(), null));
         intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🎗 Riata",
                 obtenerInsumoPorNombre("Riata"), p.getMedidaRiata(), null));
 
         if (Boolean.TRUE.equals(p.getUsaPolea())) {
-            intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🧶 Cuerda",
-                    obtenerInsumoPorNombre("Cuerda Onda Serena"), p.getCorteCuerdaOnda(), null));
+            intentarPaso(plan, estricto, () -> cortarPieza(sim, plan, "🧶 Cordón",
+                    obtenerInsumoPorNombre(NOMBRE_CORDON), p.getCorteCuerdaOnda(), null));
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "⚙ Polea", "Polea", p.getCantidadPoleas()));
             intentarPaso(plan, estricto, () -> usarUnidades(sim, plan, "✖ Crusador", "Crusador", p.getCantidadTerminalPolea()));
             // Riel de cuerda: lleva 1 tensor
@@ -2078,9 +2090,9 @@ public class InventarioServicio {
         PrevisualizacionMaterial res = new PrevisualizacionMaterial();
 
         intentar(res, () -> {
-            Insumo riel = obtenerInsumoPorNombre("Riel Onda Serena");
+            Insumo riel = obtenerInsumoPorNombre(NOMBRE_RIEL);
             PiezaInsumo p = buscarMejorPieza(riel, pedido.getCorteRiel());
-            res.rielInfo = "Riel Onda Serena (#" + p.getId() + ") · quedarían "
+            res.rielInfo = "Riel (#" + p.getId() + ") · quedarían "
                     + redondear(p.getLargoRestante() - pedido.getCorteRiel()) + " m";
         });
 
@@ -2100,9 +2112,9 @@ public class InventarioServicio {
 
         if (Boolean.TRUE.equals(pedido.getUsaPolea())) {
             intentar(res, () -> {
-                Insumo cuerdaOnda = obtenerInsumoPorNombre("Cuerda Onda Serena");
+                Insumo cuerdaOnda = obtenerInsumoPorNombre(NOMBRE_CORDON);
                 PiezaInsumo p = buscarMejorPieza(cuerdaOnda, pedido.getCorteCuerdaOnda());
-                res.cuerdaOndaInfo = "Cuerda Onda Serena (#" + p.getId() + ") · quedarían "
+                res.cuerdaOndaInfo = "Cordón (#" + p.getId() + ") · quedarían "
                         + redondear(p.getLargoRestante() - pedido.getCorteCuerdaOnda()) + " m";
             });
 

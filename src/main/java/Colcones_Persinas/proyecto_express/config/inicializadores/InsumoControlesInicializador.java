@@ -52,6 +52,11 @@ public class InsumoControlesInicializador implements CommandLineRunner {
         renombrarOCrear("Tope Control", "Tope de Cadenilla", false,
                 "Tope de la cadenilla: 1 por persiana. Con Control R16 o R24 no se usa (van 2 conectores).");
 
+        renombrarOCrear(null, "Cadenilla de Enrollable Gris", true,
+                "Cadenilla de enrollable gris (blackout). Por medida: el alto más la mitad.");
+        renombrarOCrear(null, "Cadenilla de Enrollable Ivory", true,
+                "Cadenilla de enrollable ivory (blackout). Por medida: el alto más la mitad.");
+
         renombrarOCrear(null, "Mecanismo R8 A", false,
                 "Mecanismo R8 A: trae el control R8 A y su terminal. Solo con tubo R8.");
         renombrarOCrear(null, "Perfil Plano Ivory", true, "Perfil plano ivory. Por medida: el largo de la tubería.");

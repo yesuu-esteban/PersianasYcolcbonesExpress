@@ -75,6 +75,12 @@ public class PrecioVentaControlador {
             String c = PrecioVentaServicio.claveInsumo(i.getId());
             insumos.add(new Fila(c, nombreInsumo(i), precioVentaServicio.valor(c)));
         }
+        List<Fila> rieles = new ArrayList<>();
+        for (boolean conPolea : new boolean[]{true, false}) {
+            String cr = PrecioVentaServicio.claveRiel(conPolea);
+            rieles.add(new Fila(cr, PrecioVentaServicio.nombreRiel(conPolea), precioVentaServicio.valor(cr)));
+        }
+        model.addAttribute("rieles", rieles);
         model.addAttribute("persianas", persianas);
         model.addAttribute("telas", telas);
         model.addAttribute("insumos", insumos);
@@ -107,7 +113,7 @@ public class PrecioVentaControlador {
             String k = e.getKey();
             if (!k.startsWith("precio[") || !k.endsWith("]")) continue;
             String clave = k.substring(7, k.length() - 1);
-            if (!clave.matches("(PERSIANA|TELA)_\\d\\.\\d\\d|INSUMO_\\d+")) continue;
+            if (!clave.matches("(PERSIANA|TELA)_\\d\\.\\d\\d|INSUMO_\\d+|RIEL_(POLEA|BASTON)")) continue;
             Double valor = leer(e.getValue());
             if (valor == null) continue;
             if (precioVentaServicio.guardar(clave, nombreDe(clave), valor, usuario)) cambiados++;
@@ -121,6 +127,7 @@ public class PrecioVentaControlador {
     private String nombreDe(String clave) {
         if (clave.startsWith("PERSIANA_")) return PrecioVentaServicio.nombrePersiana(Double.parseDouble(clave.substring(9)));
         if (clave.startsWith("TELA_")) return PrecioVentaServicio.nombreTela(Double.parseDouble(clave.substring(5)));
+        if (clave.startsWith("RIEL_")) return PrecioVentaServicio.nombreRiel(PrecioVentaServicio.CLAVE_RIEL_POLEA.equals(clave));
         try {
             int id = Integer.parseInt(clave.substring(7));
             return insumoRepository.findById(id).map(this::nombreInsumo).orElse(clave);

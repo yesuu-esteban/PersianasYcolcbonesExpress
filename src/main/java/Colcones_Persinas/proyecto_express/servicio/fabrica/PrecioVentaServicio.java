@@ -75,6 +75,14 @@ public class PrecioVentaServicio {
     public static String nombrePersiana(double ancho) { return "Persiana blackout · rollo " + codigoAncho(ancho) + " m (por m²)"; }
     public static String nombreTela(double ancho)     { return "Solo tela · rollo " + codigoAncho(ancho) + " m (por m²)"; }
 
+    /** Riel de onda serena: con polea (cordón) o con bastón. Precio por metro de ancho. */
+    public static final String CLAVE_RIEL_POLEA = "RIEL_POLEA";
+    public static final String CLAVE_RIEL_BASTON = "RIEL_BASTON";
+    public static String claveRiel(boolean conPolea) { return conPolea ? CLAVE_RIEL_POLEA : CLAVE_RIEL_BASTON; }
+    public static String nombreRiel(boolean conPolea) {
+        return conPolea ? "Riel con polea (por metro de ancho)" : "Riel con bastón (por metro de ancho)";
+    }
+
     // ─── Lectura ────────────────────────────────────────────────────────────
 
     /** El valor guardado; si nunca se guardó: el de siempre para persianas, null para lo demás. */

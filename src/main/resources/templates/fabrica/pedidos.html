@@ -196,9 +196,9 @@
                         </div>
                         <div class="ficha-box" th:if="${p.isRielOndaSerena()}">
                             <strong>Riel:</strong> <span th:text="${#numbers.formatDecimal(p.corteRiel, 1, 3)}"></span> m<br>
-                            <strong>Riel de pines:</strong> <span th:text="${#numbers.formatDecimal(p.corteRielPines, 1, 3)}"></span> m<br>
+                            <strong>Roachina:</strong> <span th:text="${#numbers.formatDecimal(p.corteRielPines, 1, 3)}"></span> m<br>
                             <th:block th:if="${p.usaPolea}">
-                                <strong>Cuerda onda:</strong> <span th:text="${#numbers.formatDecimal(p.corteCuerdaOnda, 1, 3)}"></span> m<br>
+                                <strong>Cordón:</strong> <span th:text="${#numbers.formatDecimal(p.corteCuerdaOnda, 1, 3)}"></span> m<br>
                                 <strong>Config:</strong> Con polea
                             </th:block>
                             <th:block th:unless="${p.usaPolea}">

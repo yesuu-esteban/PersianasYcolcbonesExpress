@@ -80,12 +80,12 @@ function opcionesPieza(nombreInsumo) {
 }
 
 const COLORES_PERFIL = ['Blanco', 'Ivory', 'Gris'];
-const COLORES_CADENILLA = ['Blanca', 'Negra'];
+const COLORES_CADENILLA = ['Blanca', 'Negra', 'Gris', 'Ivory'];
 
 /** Piezas del color escogido; en automático, las de todos los colores agrupadas. */
 function opcionesPiezaPorColor(prefijo, colores, elegido) {
     if (elegido && elegido !== 'auto') return opcionesPieza(prefijo + elegido);
-    let html = '<option value="auto">⚡ Automático (el color que tenga material)</option>';
+    let html = '<option value="auto">⚡ Automático (mismo color de la tela)</option>';
     colores.forEach(c => {
         const nombre = (prefijo + c).toLowerCase();
         const piezas = piezasDisponibles.filter(p => {

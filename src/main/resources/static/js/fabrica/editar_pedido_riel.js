@@ -48,10 +48,10 @@ async function calcularPreview() {
             if (d.riataInfo)    html += trRiel('🪢 Riata',     corteRiel + ' m (siempre obligatoria)', d.riataInfo);
             if (usaPolea) {
                 const corteCuerda = (parseFloat(corteRiel) * 2 + 4).toFixed(3);   // doble del ancho del riel + 4 m
-                if (d.cuerdaOndaInfo) html += trRiel('🧶 Cuerda de onda', corteCuerda + ' m', d.cuerdaOndaInfo);
+                if (d.cuerdaOndaInfo) html += trRiel('🧶 Cordón', corteCuerda + ' m', d.cuerdaOndaInfo);
                 if (d.poleaInfo)      html += trRiel('🔧 Poleas', '2 und.', d.poleaInfo);
                 if (d.crusadorInfo)   html += trRiel('🎛 Crusador', (haciaExtremos ? '2' : '1') + ' und.' + (haciaExtremos ? ' (hacia los extremos)' : ''), d.crusadorInfo);
-                if (d.tensorInfo)     html += trRiel('🔗 Tensor', '1 und. (riel de cuerda)', d.tensorInfo);
+                if (d.tensorInfo)     html += trRiel('🔗 Tensor (pesa)', '1 und. (riel con polea)', d.tensorInfo);
             } else {
                 if (d.tapaRielInfo) html += trRiel('🧢 Tapas de riel', '2 und.', d.tapaRielInfo);
                 if (d.bastonInfo)   html += trRiel('🪄 Bastón', (haciaExtremos ? '2' : '1') + ' und.' + (haciaExtremos ? ' (hacia los extremos)' : ''), d.bastonInfo);

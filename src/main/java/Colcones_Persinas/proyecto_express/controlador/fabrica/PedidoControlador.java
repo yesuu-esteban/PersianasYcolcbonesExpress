@@ -1336,7 +1336,7 @@ public class PedidoControlador {
 
         if (p.isRielOndaSerena()) {
             MaterialUsado materialRiel = historial.stream()
-                    .filter(m -> "RIEL_ONDA_SERENA".equals(m.getTipoMaterial()))
+                    .filter(m -> "RIEL".equals(m.getTipoMaterial()) || "RIEL_ONDA_SERENA".equals(m.getTipoMaterial()))
                     .findFirst().orElse(null);
             model.addAttribute("materialRiel", materialRiel);
 
@@ -1351,7 +1351,8 @@ public class PedidoControlador {
             model.addAttribute("materialRiata", materialRiata);
 
             MaterialUsado materialCuerdaOnda = historial.stream()
-                    .filter(m -> "CUERDA_ONDA_SERENA".equals(m.getTipoMaterial()))
+                    .filter(m -> "CORDÓN".equals(m.getTipoMaterial()) || "CORDON".equals(m.getTipoMaterial())
+                            || "CUERDA_ONDA_SERENA".equals(m.getTipoMaterial()))
                     .findFirst().orElse(null);
             model.addAttribute("materialCuerdaOnda", materialCuerdaOnda);
 
@@ -1431,6 +1432,8 @@ public class PedidoControlador {
         m.put("CADENILLA_DE_ENROLLABLE_BLANCA", "Cuerda / Cadenilla (Blackout)");
         m.put("CADENILLA_DE_ENROLLABLE_NEGRA", "Cuerda / Cadenilla (Blackout)");
         m.put("CADENILLA_NEGRA", "Cuerda / Cadenilla (Blackout)");
+        m.put("CADENILLA_DE_ENROLLABLE_GRIS", "Cuerda / Cadenilla (Blackout)");
+        m.put("CADENILLA_DE_ENROLLABLE_IVORY", "Cuerda / Cadenilla (Blackout)");
         m.put("CONTROL_R16", "Mecanismo (Control y accesorios)");
         m.put("CONTROL_R16_GRIS", "Mecanismo (Control y accesorios)");
         m.put("CONTROL_R16_NEGRO", "Mecanismo (Control y accesorios)");
@@ -1463,7 +1466,9 @@ public class PedidoControlador {
         m.put("RIEL_ONDA_SERENA", "Riel Onda Serena");
         m.put("ROACHINA", "Roachina");
         m.put("RIATA", "Riata");
-        m.put("CUERDA_ONDA_SERENA", "Cuerda Onda Serena");
+        m.put("CUERDA_ONDA_SERENA", "Cordón");
+        m.put("CORDÓN", "Cordón");
+        m.put("RIEL", "Riel");
         m.put("POLEA", "Polea");
         m.put("CRUSADOR", "Crusador");
         m.put("TAPA_RIEL", "Tapa Riel");

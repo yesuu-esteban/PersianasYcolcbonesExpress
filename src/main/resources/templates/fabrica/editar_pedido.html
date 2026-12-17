@@ -118,7 +118,7 @@
                             <div class="d-flex align-items-center gap-2">
                                 <label class="form-label mb-0" for="selectColorPerfil">➖ Perfil plano</label>
                                 <select name="colorPerfil" id="selectColorPerfil" class="form-select form-select-sm" style="width:auto">
-                                    <option value="auto" th:selected="${pedido.colorPerfilElegido == null}">Automático</option>
+                                    <option value="auto" th:selected="${pedido.colorPerfilElegido == null}">Automático (color de la tela)</option>
                                     <option value="Blanco" th:selected="${pedido.colorPerfilElegido == 'Blanco'}">Blanco</option>
                                     <option value="Ivory" th:selected="${pedido.colorPerfilElegido == 'Ivory'}">Ivory</option>
                                     <option value="Gris" th:selected="${pedido.colorPerfilElegido == 'Gris'}">Gris</option>
@@ -127,9 +127,11 @@
                             <div class="d-flex align-items-center gap-2">
                                 <label class="form-label mb-0" for="selectColorCadenilla">⛓ Cadenilla</label>
                                 <select name="colorCadenilla" id="selectColorCadenilla" class="form-select form-select-sm" style="width:auto">
-                                    <option value="auto" th:selected="${pedido.colorCadenillaElegido == null}">Automático</option>
+                                    <option value="auto" th:selected="${pedido.colorCadenillaElegido == null}">Automático (color de la tela)</option>
                                     <option value="Blanca" th:selected="${pedido.colorCadenillaElegido == 'Blanca'}">Blanca</option>
                                     <option value="Negra" th:selected="${pedido.colorCadenillaElegido == 'Negra'}">Negra</option>
+                                    <option value="Gris" th:selected="${pedido.colorCadenillaElegido == 'Gris'}">Gris</option>
+                                    <option value="Ivory" th:selected="${pedido.colorCadenillaElegido == 'Ivory'}">Ivory</option>
                                 </select>
                             </div>
                             <div class="form-check">
@@ -240,7 +242,7 @@
     /*]]>*/
 </script>
 
-<script src="/js/fabrica/editar_pedido.js"></script>
+<script src="/js/fabrica/editar_pedido.js?v=5"></script>
 </div>
 
 </div>
