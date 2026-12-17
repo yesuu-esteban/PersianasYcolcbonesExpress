@@ -66,6 +66,18 @@ public class CitaCotizacion {
     @Column(length = 400)
     private String ubicacion = "";
 
+    /** Punto en el mapa encontrado con la dirección (se busca solo al guardar). */
+    private Double latitud;
+    private Double longitud;
+
+    /** Qué tan exacto es el punto: "la dirección", "el barrio Recreo", "la ciudad (Armenia)"… */
+    @Column(name = "precision_ubicacion", length = 150)
+    private String precisionUbicacion;
+
+    /** La dirección con la que se buscó el punto (si cambia, se vuelve a buscar). */
+    @Column(name = "direccion_buscada", length = 400)
+    private String direccionBuscada;
+
     @Column(name = "creado_por", length = 80)
     private String creadoPor = "";
 
@@ -135,22 +147,46 @@ public class CitaCotizacion {
         return !vacio(ubicacion) || !vacio(getTextoDireccionMapa());
     }
 
+    /** El punto del mapa: las coordenadas que escribieron o, si no, las encontradas con la dirección. */
+    @Transient
+    public String getPuntoMapa() {
+        String c = getCoordenadas();
+        if (c != null) return c;
+        if (latitud != null && longitud != null) {
+            return String.format(Locale.ROOT, "%.6f,%.6f", latitud, longitud);
+        }
+        return null;
+    }
+
     /** Link para abrir la ubicación en Google Maps (es el que se comparte). */
     @Transient
     public String getUrlMapa() {
         if (!vacio(ubicacion) && ubicacion.trim().toLowerCase(Locale.ROOT).startsWith("http")) return ubicacion.trim();
-        String c = getCoordenadas();
-        if (c != null) return "https://www.google.com/maps/search/?api=1&query=" + codificar(c);
+        String punto = getPuntoMapa();
+        if (punto != null) return "https://www.google.com/maps/search/?api=1&query=" + codificar(punto);
         String d = getTextoDireccionMapa();
         return d.isEmpty() ? "" : "https://www.google.com/maps/search/?api=1&query=" + codificar(d);
     }
 
-    /** Mapa para mostrar dentro de la página (coordenadas si las hay; si no, la dirección). */
+    /** Mapa para mostrar dentro de la página, con el punto puesto (o la dirección si no hay punto). */
     @Transient
     public String getUrlMapaEmbebido() {
-        String c = getCoordenadas();
-        String q = c != null ? c : getTextoDireccionMapa();
-        return q.isEmpty() ? "" : "https://www.google.com/maps?q=" + codificar(q) + "&z=16&output=embed";
+        String punto = getPuntoMapa();
+        String q = punto != null ? punto : getTextoDireccionMapa();
+        int zoom = punto == null ? 16 : (precisionUbicacion != null && precisionUbicacion.startsWith("la ciudad") ? 13 : 17);
+        return q.isEmpty() ? "" : "https://www.google.com/maps?q=" + codificar(q) + "&z=" + zoom + "&output=embed";
+    }
+
+    /** Texto para avisar qué tan exacto es el punto del mapa (vacío si es exacto o lo pusieron a mano). */
+    @Transient
+    public String getAvisoPrecision() {
+        if (getCoordenadas() != null || isUbicacionEsLink()) return "";
+        if (latitud == null || longitud == null) {
+            return vacio(getTextoDireccionMapa()) ? "" : "No se encontró esa dirección en el mapa; se muestra la búsqueda de Google.";
+        }
+        if (precisionUbicacion == null || "la dirección".equals(precisionUbicacion)) return "";
+        return "Punto aproximado: no se encontró la casa exacta, se ubicó en " + precisionUbicacion
+                + ". Si el cliente manda su ubicación, pégala en la cita para que quede exacta.";
     }
 
     /** ¿La ubicación es un link que no se puede dibujar en el mapa de la página? */

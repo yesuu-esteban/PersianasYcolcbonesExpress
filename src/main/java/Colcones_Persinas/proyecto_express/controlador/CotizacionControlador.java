@@ -2,6 +2,7 @@ package Colcones_Persinas.proyecto_express.controlador;
 
 import Colcones_Persinas.proyecto_express.modelo.CitaCotizacion;
 import Colcones_Persinas.proyecto_express.repository.CitaCotizacionRepository;
+import Colcones_Persinas.proyecto_express.servicio.GeocodificadorServicio;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -55,9 +56,34 @@ public class CotizacionControlador {
     private static final String SIN_ACCESO = "redirect:/portal";
 
     private final CitaCotizacionRepository citaRepository;
+    private final GeocodificadorServicio geocodificador;
 
-    public CotizacionControlador(CitaCotizacionRepository citaRepository) {
+    public CotizacionControlador(CitaCotizacionRepository citaRepository, GeocodificadorServicio geocodificador) {
         this.citaRepository = citaRepository;
+        this.geocodificador = geocodificador;
+    }
+
+    /**
+     * Busca el punto del mapa con la dirección, solo si hace falta (la dirección es nueva o
+     * cambió). Si escribieron coordenadas en "Ubicación exacta" no se busca nada.
+     * Devuelve true si cambió algo y hay que guardar.
+     */
+    private boolean ubicarEnMapa(CitaCotizacion c) {
+        if (c.getCoordenadas() != null) return false;
+        String dir = c.getTextoDireccionMapa();
+        if (dir.equals(c.getDireccionBuscada() != null ? c.getDireccionBuscada() : "")) return false;
+        c.setDireccionBuscada(dir);
+        c.setLatitud(null);
+        c.setLongitud(null);
+        c.setPrecisionUbicacion(null);
+        if (!dir.isEmpty()) {
+            geocodificador.buscar(c.getDireccion(), c.getBarrio()).ifPresent(p -> {
+                c.setLatitud(p.latitud);
+                c.setLongitud(p.longitud);
+                c.setPrecisionUbicacion(p.precision);
+            });
+        }
+        return true;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -196,6 +222,7 @@ public class CotizacionControlador {
         c.setAsesor(recortar(asesor, 100));
         c.setUbicacion(recortar(ubicacion, 400));
         if (nueva) c.setCreadoPor(usuarioActual());
+        ubicarEnMapa(c);   // pone el punto en el mapa con la dirección (lo más cerca posible)
 
         try {
             citaRepository.save(c);
@@ -223,6 +250,8 @@ public class CotizacionControlador {
             ra.addFlashAttribute("error", "Esa cita ya no existe.");
             return "redirect:/cotizaciones";
         }
+        // Citas guardadas antes de esto: se les busca el punto la primera vez que se abren
+        if (ubicarEnMapa(c.get())) citaRepository.save(c.get());
         String mensaje = c.get().getMensajeWhatsapp();
         model.addAttribute("cita", c.get());
         model.addAttribute("mensajeWhatsapp", mensaje);

@@ -56,6 +56,8 @@
                     <iframe th:src="${cita.urlMapaEmbebido}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                             title="Mapa de la dirección" allowfullscreen></iframe>
                 </div>
+                <div class="alert alert-warning py-2 small mb-2" th:if="${!#strings.isEmpty(cita.avisoPrecision)}"
+                     th:text="${cita.avisoPrecision}">Punto aproximado</div>
                 <div class="form-text mb-2" th:if="${cita.ubicacionEsLink}">
                     El mapa de arriba es aproximado (por la dirección). El botón abre el link exacto que mandó el cliente.
                 </div>
