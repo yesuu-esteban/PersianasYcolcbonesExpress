@@ -20,6 +20,8 @@
     const btnBajar = document.getElementById('btnBajar');
 
     let ultimoJson = '';
+    let ultimosMensajes = [];
+    const borrando = new Set();   // mensajes que se están borrando: ya no se muestran
     let primeraVez = true;
     let ultimoIdVisto = 0;
     let temporizador = null;
@@ -184,7 +186,7 @@
             const borrar = el('button', 'btn-borrar-msg', '🗑️');
             borrar.type = 'button';
             borrar.title = 'Borrar mensaje';
-            borrar.addEventListener('click', () => borrarMensaje(m.id));
+            borrar.addEventListener('click', () => preguntarBorrar(pie, borrar, m.id));
             pie.appendChild(borrar);
         }
         pie.appendChild(el('span', null, m.hora));
@@ -212,7 +214,7 @@
                 'Todavía no hay mensajes. A la medianoche llegan aquí las cotizaciones del día.'));
         }
         let diaAnterior = '';
-        mensajes.forEach(m => {
+        mensajes.filter(m => !borrando.has(m.id)).forEach(m => {
             if (m.fecha && m.fecha !== diaAnterior) {
                 const sep = el('div', 'separador-dia');
                 sep.appendChild(el('span', null, textoDia(m.fecha)));
@@ -237,10 +239,14 @@
         clearTimeout(temporizador);
         try {
             const datos = await pedirJson(BASE + '/mensajes');
-            const json = JSON.stringify(datos.mensajes || []);
+            const mensajes = datos.mensajes || [];
+            // Los que ya se borraron en el servidor dejan de estar "borrándose"
+            borrando.forEach(id => { if (!mensajes.some(m => m.id === id)) borrando.delete(id); });
+            const json = JSON.stringify(mensajes);
             if (json !== ultimoJson) {
                 ultimoJson = json;
-                pintar(datos.mensajes || []);
+                ultimosMensajes = mensajes;
+                pintar(mensajes);
             }
             marcarLeido(datos.mensajes || []);
         } catch (e) {
@@ -258,13 +264,31 @@
         }
     }
 
+    /** Al tocar 🗑️ aparece "¿Borrar? Sí / No" dentro del mismo mensaje (sin ventanas que se queden esperando). */
+    function preguntarBorrar(pie, boton, id) {
+        if (pie.querySelector('.confirmar-borrar')) return;
+        boton.hidden = true;
+        const caja = el('span', 'confirmar-borrar', '¿Borrar para todos? ');
+        const si = el('button', 'btn-si', 'Sí');
+        const no = el('button', 'btn-no', 'No');
+        si.type = 'button';
+        no.type = 'button';
+        si.addEventListener('click', () => borrarMensaje(id));
+        no.addEventListener('click', () => { caja.remove(); boton.hidden = false; });
+        caja.append(si, ' ', no);
+        pie.insertBefore(caja, pie.firstChild);
+    }
+
+    /** Se quita de la pantalla al instante; el servidor lo borra por detrás. Si falla, vuelve a aparecer. */
     async function borrarMensaje(id) {
-        if (!confirm('¿Borrar este mensaje para todos?')) return;
+        borrando.add(id);
+        pintar(ultimosMensajes);
         try {
             await postForm(BASE + '/mensajes/' + id + '/borrar');
-            actualizar();
         } catch (e) {
-            alert(e.message);
+            borrando.delete(id);
+            pintar(ultimosMensajes);
+            alert(e.message || 'No se pudo borrar el mensaje.');
         }
     }
 

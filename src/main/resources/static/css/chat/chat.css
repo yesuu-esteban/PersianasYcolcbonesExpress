@@ -215,3 +215,15 @@ body.chat-body { background: #e5ddd5; overscroll-behavior: none; }
     padding: 8px 0;
     border-bottom: 1px solid #eee;
 }
+
+/* Confirmación para borrar un mensaje (dentro del mismo mensaje) */
+.confirmar-borrar { font-size: 0.75rem; color: #b02a37; margin-right: auto; }
+.confirmar-borrar button {
+    border: 0;
+    border-radius: 10px;
+    padding: 1px 9px;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+.confirmar-borrar .btn-si { background: #dc3545; color: #fff; }
+.confirmar-borrar .btn-no { background: #e9ecef; color: #333; }
