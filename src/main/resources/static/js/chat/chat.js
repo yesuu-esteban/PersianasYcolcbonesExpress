@@ -37,7 +37,7 @@
 
     async function pedirJson(url, opciones) {
         const r = await fetch(conToken(url), Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opciones || {}));
-        if (r.status === 403) { window.location.href = '/portal'; throw new Error('sin acceso'); }
+        if (r.status === 403) { window.location.href = conToken('/portal'); throw new Error('sin acceso'); }
         let datos = {};
         try { datos = await r.json(); } catch (e) { /* respuesta vacía */ }
         if (!r.ok) throw new Error(datos.error || ('Error ' + r.status));
@@ -244,7 +244,7 @@
             }
             marcarLeido(datos.mensajes || []);
         } catch (e) {
-            if (primeraVez) lista.replaceChildren(el('div', 'chat-vacio', 'No se pudieron cargar los mensajes. Reintentando…'));
+            if (primeraVez) lista.replaceChildren(el('div', 'chat-vacio', 'No se pudieron cargar los mensajes (' + (e.message || e) + '). Reintentando…'));
         }
         temporizador = setTimeout(actualizar, document.hidden ? 25000 : 4000);
     }

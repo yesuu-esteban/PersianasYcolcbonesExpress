@@ -25,6 +25,8 @@ import java.util.Map;
 @RequestMapping("/chat-cotizaciones")
 public class ChatCotizacionesControlador {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ChatCotizacionesControlador.class);
+
     private final ChatCotizacionesServicio chat;
     private final WebPushServicio webPush;
 
@@ -40,13 +42,24 @@ public class ChatCotizacionesControlador {
     @GetMapping
     public String chat(Model model) {
         String yo = usuarioActual();
-        if (!chat.esIntegrante(yo)) return "redirect:/portal";
+        if (!chat.esIntegrante(yo)) {
+            log.warn("[Chat] {} intentó entrar pero no está en el chat.", yo);
+            return "redirect:/portal";
+        }
         boolean admin = chat.esAdministrador(yo);
         model.addAttribute("yo", yo);
         model.addAttribute("esAdministrador", admin);
-        model.addAttribute("integrantes", chat.integrantesParaMostrar());
-        model.addAttribute("usuariosParaAgregar", admin ? chat.usuariosParaAgregar() : List.of());
         model.addAttribute("puedeVerCalendario", CotizacionControlador.puedeEntrar());
+        // Si algo de la lista de integrantes falla, el chat abre igual y el error queda en la terminal
+        try {
+            model.addAttribute("integrantes", chat.integrantesParaMostrar());
+            model.addAttribute("usuariosParaAgregar", admin ? chat.usuariosParaAgregar() : List.of());
+        } catch (Exception e) {
+            log.error("[Chat] Error armando la lista de integrantes", e);
+            model.addAttribute("integrantes", List.of());
+            model.addAttribute("usuariosParaAgregar", List.of());
+            model.addAttribute("error", "No se pudo cargar la lista de integrantes: " + e.getMessage());
+        }
         return "chat/cotizaciones";
     }
 
@@ -57,7 +70,12 @@ public class ChatCotizacionesControlador {
         String yo = usuarioActual();
         if (!chat.esIntegrante(yo)) return ResponseEntity.status(403).build();
         Map<String, Object> r = new LinkedHashMap<>();
-        r.put("mensajes", chat.listar(yo));
+        try {
+            r.put("mensajes", chat.listar(yo));
+        } catch (Exception e) {
+            log.error("[Chat] Error leyendo los mensajes", e);
+            return ResponseEntity.status(500).body(Map.of("error", "No se pudieron leer los mensajes: " + e.getMessage()));
+        }
         return ResponseEntity.ok(r);
     }
 
