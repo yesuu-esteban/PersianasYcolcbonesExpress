@@ -205,6 +205,9 @@
                                 <strong>Config:</strong> Sin polea (tapas + bastón)<br>
                                 <strong>Abre hacia:</strong> <span th:text="${p.ladoApertura}"></span>
                             </th:block>
+                            <br><strong>Precio de Venta:</strong>
+                            <span th:if="${p.precioVenta > 0}" th:text="'$' + ${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'NONE')}"></span>
+                            <span th:unless="${p.precioVenta > 0}" class="text-danger">sin precio (Precios de venta → Riel)</span>
                         </div>
                     </td>
                 </tr>

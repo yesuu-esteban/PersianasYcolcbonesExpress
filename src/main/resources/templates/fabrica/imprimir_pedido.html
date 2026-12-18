@@ -40,6 +40,16 @@
                       th:text="${pedido.usaPolea} ? 'CON POLEA' : 'SIN POLEA'"></span>
             </p>
             <p><strong>Abre hacia:</strong> <span th:text="${pedido.ladoApertura}"></span></p>
+
+            <div class="costo-fabrica-box" th:if="${pedido.precioVenta > 0}">
+                💲 Precio de Venta: $<span th:text="${#numbers.formatDecimal(pedido.precioVenta, 1, 'POINT', 0, 'NONE')}"></span>
+                <span style="display:block;font-size:0.62rem;font-weight:400;"
+                      th:text="${#numbers.formatDecimal(pedido.ancho, 1, 2)} + ' m × $' + ${#numbers.formatDecimal(pedido.precioRielMetro, 1, 'POINT', 0, 'NONE')} + ' por metro (' + (${pedido.usaPolea} ? 'con polea' : 'con bastón') + ')'"></span>
+            </div>
+            <div class="costo-fabrica-box" style="background:#fff3cd;border-left-color:#dc9b00;color:#5c4300;"
+                 th:unless="${pedido.precioVenta > 0}">
+                💲 Precio de Venta: sin precio. Ponlo en Precios de venta → 🪟 Riel de onda serena.
+            </div>
         </div>
 
         <!-- 2: Corte de riel -->
