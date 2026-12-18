@@ -40,7 +40,7 @@ public class ChatCotizacionesControlador {
     // ═══════════════════════════════════════════════════════════════
 
     @GetMapping
-    public String chat(Model model) {
+    public String chat(@RequestParam(name = "integrantes", required = false) String abrirIntegrantes, Model model) {
         String yo = usuarioActual();
         if (!chat.esIntegrante(yo)) {
             log.warn("[Chat] {} intentó entrar pero no está en el chat.", yo);
@@ -50,6 +50,7 @@ public class ChatCotizacionesControlador {
         model.addAttribute("yo", yo);
         model.addAttribute("esAdministrador", admin);
         model.addAttribute("puedeVerCalendario", CotizacionControlador.puedeEntrar());
+        model.addAttribute("abrirIntegrantes", abrirIntegrantes != null);
         // Si algo de la lista de integrantes falla, el chat abre igual y el error queda en la terminal
         try {
             model.addAttribute("integrantes", chat.integrantesParaMostrar());
