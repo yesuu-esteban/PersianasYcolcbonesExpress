@@ -39,7 +39,8 @@ import java.util.Set;
  *    si cambian la hora se reordena y si agregan una de último momento aparece en su lugar.
  *  - Si agregan o mueven una cita en un día que ya se publicó, sale además un aviso en el chat.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
- *  - Integrantes: los que agregue Fabián. Fabián (y admin2 mientras se prueba) siempre están.
+ *  - Integrantes: los que agregue Fabián. Siempre están los que usan el calendario
+ *    (Fabián, Yuli y admin2 mientras se prueba).
  */
 @Service
 public class ChatCotizacionesServicio {
@@ -78,22 +79,30 @@ public class ChatCotizacionesServicio {
     // INTEGRANTES
     // ═══════════════════════════════════════════════════════════════
 
-    /** Fabián (y admin2 mientras se prueba): siempre están y son los que agregan o quitan gente. */
+    /** Fabián (y admin2 mientras se prueba): agregan o quitan gente y pueden borrar cualquier mensaje. */
     public boolean esAdministrador(String usuario) {
-        return usuario != null && CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario));
+        return usuario != null && CotizacionControlador.ADMINISTRADORES_CHAT.contains(normal(usuario));
+    }
+
+    /** Los que usan el calendario (Fabián, Yuli…) están siempre en el chat: no se pueden quitar. */
+    public boolean esFijo(String usuario) {
+        return usuario != null && (esAdministrador(usuario)
+                || CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario)));
     }
 
     public boolean esIntegrante(String usuario) {
         if (usuario == null || usuario.isBlank()) return false;
         Optional<Usuario> u = usuarioRepository.findByUsernameIgnoreCase(usuario.trim());
         if (u.isPresent() && !u.get().isActivo()) return false;
-        return esAdministrador(usuario) || integranteRepository.findByUsernameIgnoreCase(usuario.trim()).isPresent();
+        return esFijo(usuario) || integranteRepository.findByUsernameIgnoreCase(usuario.trim()).isPresent();
     }
 
     /** Usuarios (en minúscula) que están en el chat ahora mismo. */
     public List<String> integrantes() {
         Set<String> lista = new LinkedHashSet<>();
-        for (String a : CotizacionControlador.USUARIOS_PERMITIDOS) {
+        Set<String> fijos = new java.util.TreeSet<>(CotizacionControlador.ADMINISTRADORES_CHAT);
+        fijos.addAll(CotizacionControlador.USUARIOS_PERMITIDOS);
+        for (String a : fijos) {
             if (usuarioRepository.findByUsernameIgnoreCase(a).isPresent()) lista.add(a);
         }
         for (IntegranteChat i : integranteRepository.findAllByOrderByUsernameAsc()) lista.add(normal(i.getUsername()));
@@ -108,7 +117,7 @@ public class ChatCotizacionesServicio {
     public List<Persona> integrantesParaMostrar() {
         List<Persona> r = new ArrayList<>();
         for (String u : integrantes()) {
-            r.add(new Persona(u, nombreDe(u), esAdministrador(u), webPush.tieneSuscripcion(u)));
+            r.add(new Persona(u, nombreDe(u), esAdministrador(u), esFijo(u), webPush.tieneSuscripcion(u)));
         }
         return r;
     }
@@ -119,7 +128,7 @@ public class ChatCotizacionesServicio {
         List<Persona> r = new ArrayList<>();
         for (Usuario u : usuarioRepository.findAllByOrderByUsernameAsc()) {
             if (!u.isActivo() || u.getUsername() == null || ya.contains(normal(u.getUsername()))) continue;
-            r.add(new Persona(normal(u.getUsername()), nombreDe(u.getUsername()), false, false));
+            r.add(new Persona(normal(u.getUsername()), nombreDe(u.getUsername()), false, false, false));
         }
         return r;
     }
@@ -138,7 +147,9 @@ public class ChatCotizacionesServicio {
     }
 
     public void quitar(String usuario) {
-        if (esAdministrador(usuario)) throw new IllegalArgumentException("A Fabián no se le puede sacar del chat.");
+        if (esFijo(usuario)) {
+            throw new IllegalArgumentException("Los que manejan el calendario (Fabián, Yuli) siempre están en el chat.");
+        }
         integranteRepository.findByUsernameIgnoreCase(usuario == null ? "" : usuario.trim())
                 .ifPresent(integranteRepository::delete);
     }
@@ -417,18 +428,22 @@ public class ChatCotizacionesServicio {
         private final String usuario;
         private final String nombre;
         private final boolean administrador;
+        private final boolean fijo;
         private final boolean conNotificaciones;
 
-        public Persona(String usuario, String nombre, boolean administrador, boolean conNotificaciones) {
+        public Persona(String usuario, String nombre, boolean administrador, boolean fijo, boolean conNotificaciones) {
             this.usuario = usuario;
             this.nombre = nombre;
             this.administrador = administrador;
+            this.fijo = fijo;
             this.conNotificaciones = conNotificaciones;
         }
 
         public String getUsuario() { return usuario; }
         public String getNombre() { return nombre; }
         public boolean isAdministrador() { return administrador; }
+        /** Está siempre (usa el calendario): no sale el botón "Quitar". */
+        public boolean isFijo() { return fijo; }
         public boolean isConNotificaciones() { return conNotificaciones; }
     }
 

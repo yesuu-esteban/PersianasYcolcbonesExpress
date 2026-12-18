@@ -8,6 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="/css/inicio/portal.css?v=3">
+    <link rel="manifest" href="/images/app/manifest.json">
+    <link rel="apple-touch-icon" href="/images/app/icono-192.png">
     <link rel="stylesheet" href="/css/tienda-admin/avisos.css">
 </head>
 <body>
@@ -121,14 +123,26 @@
                 </div>
             </a>
 
-            <!-- CALENDARIO DE COTIZACIONES: SOLO lo ve Fabián (ADMIN). "admin2" es SOLO PARA PROBAR: bórralo después -->
+            <!-- CALENDARIO DE COTIZACIONES: lo ven Fabián y Yuli (recepcionista). "admin2" es SOLO PARA PROBAR: bórralo después -->
             <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('ADMIN') and (authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('admin2'))">
+               sec:authorize="authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('yuli') or authentication.name.equalsIgnoreCase('admin2')">
                 <div class="module-content">
                     <span class="module-category">Agenda</span>
                     <h2>Calendario de Cotizaciones</h2>
                     <p>Agenda las visitas para cotizar (lunes a sábado, 8:30 am a 6:00 pm, 30 minutos cada una) y mándalas al grupo de WhatsApp.</p>
                     <span class="module-action">Acceder al módulo &rarr;</span>
+                </div>
+            </a>
+
+            <!-- CHAT DE COTIZACIONES: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->
+            <a class="module-card" href="/chat-cotizaciones" id="tarjetaChatCotizaciones" style="display:none">
+                <div class="module-content">
+                    <span class="module-category">Equipo
+                        <span id="chatNoLeidos" style="display:none;background:#25d366;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700;"></span>
+                    </span>
+                    <h2>Chat de Cotizaciones</h2>
+                    <p>El grupo del equipo: a la medianoche llegan las cotizaciones del día, en orden y siempre al día.</p>
+                    <span class="module-action">Abrir el chat &rarr;</span>
                 </div>
             </a>
 
@@ -163,6 +177,7 @@
 
     <script src="/js/inicio/portal_fondo.js?v=3"></script>
     <script src="/js/tienda-admin/avisos.js"></script>
+    <script src="/js/chat/portal_chat.js?v=1"></script>
     <script src="/js/token-nav.js"></script>
 </body>
 </html>

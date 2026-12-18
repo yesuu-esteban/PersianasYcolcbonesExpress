@@ -35,20 +35,26 @@ import java.time.temporal.TemporalAdjusters;
  *
  *  - Horario: lunes a sábado, de 8:30 am a 6:00 pm, en espacios de 30 minutos
  *    (el primero 8:30 y el último 5:30). Un cliente por espacio.
- *  - SOLO lo usa el administrador Fabián (usuario "Fabian"). Los demás vuelven al portal.
+ *  - Lo usan Fabián y Yuli (la recepcionista, rol TIENDA): ella agenda y ve la agenda.
+ *    Los demás vuelven al portal. El acceso es por USUARIO, no por rol.
  *  - Al guardar una cita sale el botón para mandarla al grupo de WhatsApp con el
  *    mensaje ya escrito (WhatsApp no deja que un programa escriba solo en un grupo).
  */
 @Controller
 @RequestMapping("/cotizaciones")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("isAuthenticated()")   // quién entra lo decide USUARIOS_PERMITIDOS (abajo)
 public class CotizacionControlador {
 
     /**
-     * Usuarios que pueden entrar (en minúscula).
-     * "admin2" está SOLO PARA PROBAR: cuando ya funcione, bórralo de aquí y de portal.html.
+     * Usuarios que pueden usar el calendario (en minúscula). También quedan fijos en el chat de cotizaciones.
+     *  - fabian: el administrador.
+     *  - yuli:   la recepcionista (rol TIENDA): agenda y ve la agenda.
+     *  - admin2: SOLO PARA PROBAR. Cuando ya funcione, bórralo de aquí, de ADMINISTRADORES_CHAT y de portal.html.
      */
-    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "admin2");
+    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "yuli", "admin2");
+
+    /** Los que agregan o quitan gente del chat de cotizaciones ("admin2" solo para probar). */
+    public static final Set<String> ADMINISTRADORES_CHAT = Set.of("fabian", "admin2");
 
     public static final LocalTime PRIMERA_HORA = LocalTime.of(8, 30);
     public static final LocalTime ULTIMA_HORA = LocalTime.of(17, 30);

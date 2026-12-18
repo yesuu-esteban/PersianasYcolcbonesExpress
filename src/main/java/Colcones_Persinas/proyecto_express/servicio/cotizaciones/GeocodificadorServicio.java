@@ -1,4 +1,4 @@
-package Colcones_Persinas.proyecto_express.servicio;
+package Colcones_Persinas.proyecto_express.servicio.cotizaciones;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

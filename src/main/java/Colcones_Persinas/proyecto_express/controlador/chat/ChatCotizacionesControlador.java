@@ -1,5 +1,6 @@
 package Colcones_Persinas.proyecto_express.controlador.chat;
 
+import Colcones_Persinas.proyecto_express.controlador.cotizaciones.CotizacionControlador;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
 import Colcones_Persinas.proyecto_express.servicio.chat.WebPushServicio;
 
@@ -45,7 +46,7 @@ public class ChatCotizacionesControlador {
         model.addAttribute("esAdministrador", admin);
         model.addAttribute("integrantes", chat.integrantesParaMostrar());
         model.addAttribute("usuariosParaAgregar", admin ? chat.usuariosParaAgregar() : List.of());
-        model.addAttribute("puedeVerCalendario", admin);
+        model.addAttribute("puedeVerCalendario", CotizacionControlador.puedeEntrar());
         return "chat/cotizaciones";
     }
 
