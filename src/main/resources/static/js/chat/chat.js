@@ -139,6 +139,7 @@
             info.appendChild(d);
         }
         if (c.asesor) info.appendChild(el('div', 'dato', '👤 Asesor: ' + c.asesor));
+        if (c.vendedor) info.appendChild(el('div', 'dato', '🤝 Vendedor: ' + c.vendedor));
         if (c.notas) info.appendChild(el('div', 'notas', '📝 ' + c.notas));
         fila.appendChild(info);
         return fila;

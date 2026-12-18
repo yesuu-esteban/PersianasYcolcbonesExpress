@@ -46,19 +46,19 @@
                            th:value="${cita.nombreCliente}" placeholder="Nombre y apellido">
                 </div>
                 <div class="col-sm-5">
-                    <label class="form-label fw-semibold" for="campoCelular">Celular</label>
-                    <input type="tel" name="celular" id="campoCelular" class="form-control" maxlength="40"
+                    <label class="form-label fw-semibold" for="campoCelular">Celular *</label>
+                    <input type="tel" name="celular" id="campoCelular" class="form-control" required maxlength="40"
                            th:value="${cita.celular}" placeholder="300 000 0000">
                 </div>
 
                 <div class="col-sm-7">
-                    <label class="form-label fw-semibold" for="campoDireccion">Dirección</label>
-                    <input type="text" name="direccion" id="campoDireccion" class="form-control" maxlength="200"
+                    <label class="form-label fw-semibold" for="campoDireccion">Dirección *</label>
+                    <input type="text" name="direccion" id="campoDireccion" class="form-control" required maxlength="200"
                            th:value="${cita.direccion}" placeholder="Calle, carrera, número, apto…">
                 </div>
                 <div class="col-sm-5">
-                    <label class="form-label fw-semibold" for="campoBarrio">Barrio / ciudad</label>
-                    <input type="text" name="barrio" id="campoBarrio" class="form-control" maxlength="150"
+                    <label class="form-label fw-semibold" for="campoBarrio">Barrio / ciudad *</label>
+                    <input type="text" name="barrio" id="campoBarrio" class="form-control" required maxlength="150"
                            th:value="${cita.barrio}" placeholder="Barrio, conjunto o municipio">
                 </div>
 
@@ -70,13 +70,18 @@
                 </div>
 
                 <div class="col-sm-6">
-                    <label class="form-label fw-semibold" for="campoAsesor">Asesor</label>
-                    <input type="text" name="asesor" id="campoAsesor" class="form-control" maxlength="100"
+                    <label class="form-label fw-semibold" for="campoAsesor">Asesor *</label>
+                    <input type="text" name="asesor" id="campoAsesor" class="form-control" required maxlength="100"
                            th:value="${cita.asesor}" placeholder="Quién va a cotizar">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoVendedor">Vendedor *</label>
+                    <input type="text" name="vendedor" id="campoVendedor" class="form-control" required maxlength="100"
+                           th:value="${cita.vendedor}" placeholder="Quién atiende al cliente">
                 </div>
 
                 <div class="col-12">
-                    <label class="form-label fw-semibold" for="campoNotas">Notas / observaciones</label>
+                    <label class="form-label fw-semibold" for="campoNotas">Notas / observaciones <small class="text-muted fw-normal">(opcional)</small></label>
                     <textarea name="notas" id="campoNotas" class="form-control" rows="3" maxlength="1000"
                               th:text="${cita.notas}" placeholder="Qué quiere cotizar, cuántas ventanas, cómo llegar…"></textarea>
                 </div>

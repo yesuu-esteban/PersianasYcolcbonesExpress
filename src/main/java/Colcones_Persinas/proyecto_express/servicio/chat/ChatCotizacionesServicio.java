@@ -448,10 +448,10 @@ public class ChatCotizacionesServicio {
     }
 
     public record CitaVista(int id, String hora, String horaFin, String cliente, String celular, String direccion,
-                            String barrio, String asesor, String notas, String urlMapa) {
+                            String barrio, String asesor, String vendedor, String notas, String urlMapa) {
         static CitaVista de(CitaCotizacion c) {
             return new CitaVista(c.getId(), c.getHoraTexto(), c.getHoraFinTexto(), nz(c.getNombreCliente()),
-                    nz(c.getCelular()), nz(c.getDireccion()), nz(c.getBarrio()), nz(c.getAsesor()), nz(c.getNotas()),
+                    nz(c.getCelular()), nz(c.getDireccion()), nz(c.getBarrio()), nz(c.getAsesor()), nz(c.getVendedor()), nz(c.getNotas()),
                     nz(c.getUrlMapa()));
         }
 

@@ -59,6 +59,10 @@ public class CitaCotizacion {
     @Column(length = 100)
     private String asesor = "";
 
+    /** Vendedor que consiguió o atiende al cliente. (Las citas viejas lo tienen vacío.) */
+    @Column(length = 100)
+    private String vendedor = "";
+
     /**
      * Ubicación exacta (opcional): el link que manda el cliente (Google Maps, WhatsApp)
      * o coordenadas "4.5338, -75.6811". Si está vacía se usa la dirección.
@@ -211,6 +215,7 @@ public class CitaCotizacion {
         }
         if (isTieneUbicacion() && !getUrlMapa().isEmpty()) sb.append("🗺 Ubicación: ").append(getUrlMapa()).append("\n");
         if (!vacio(asesor)) sb.append("🧑‍💼 Asesor: ").append(asesor.trim()).append("\n");
+        if (!vacio(vendedor)) sb.append("🤝 Vendedor: ").append(vendedor.trim()).append("\n");
         if (!vacio(notas)) sb.append("📝 Notas: ").append(notas.trim()).append("\n");
         return sb.toString().trim();
     }

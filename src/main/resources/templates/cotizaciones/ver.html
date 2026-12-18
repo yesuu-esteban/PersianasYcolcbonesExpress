@@ -38,6 +38,8 @@
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.barrio)} ? '—' : ${cita.barrio}">—</dd>
                 <dt class="col-sm-4">🧑‍💼 Asesor</dt>
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.asesor)} ? '—' : ${cita.asesor}">—</dd>
+                <dt class="col-sm-4">🤝 Vendedor</dt>
+                <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.vendedor)} ? '—' : ${cita.vendedor}">—</dd>
                 <dt class="col-sm-4">📝 Notas</dt>
                 <dd class="col-sm-8" style="white-space:pre-wrap" th:text="${#strings.isEmpty(cita.notas)} ? '—' : ${cita.notas}">—</dd>
             </dl>

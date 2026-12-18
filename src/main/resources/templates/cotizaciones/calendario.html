@@ -18,6 +18,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="/portal" class="btn btn-outline-secondary no-token">← Portal</a>
+            <a href="/chat-cotizaciones" class="btn btn-success no-token">💬 Chat</a>
             <a href="/cotizaciones/nueva" class="btn btn-primary no-token">+ Nueva cotización</a>
         </div>
     </div>
@@ -66,7 +67,7 @@
                     <td class="col-hora" th:text="${f.horaTexto}">8:30 am</td>
                     <td th:each="c : ${f.celdas}" th:classappend="${c.pasada} ? 'pasada'">
                         <a th:if="${c.cita != null}" th:href="${c.urlVer}" class="cita no-token"
-                           th:title="${c.cita.nombreCliente + ' · ' + c.cita.celular + (#strings.isEmpty(c.cita.asesor) ? '' : ' · Asesor: ' + c.cita.asesor)}">
+                           th:title="${c.cita.nombreCliente + ' · ' + c.cita.celular + (#strings.isEmpty(c.cita.asesor) ? '' : ' · Asesor: ' + c.cita.asesor) + (#strings.isEmpty(c.cita.vendedor) ? '' : ' · Vendedor: ' + c.cita.vendedor)}">
                             <span class="cita-nombre" th:text="${c.cita.nombreCliente}">Cliente</span>
                             <span class="cita-detalle" th:text="${c.cita.barrio}">Barrio</span>
                         </a>

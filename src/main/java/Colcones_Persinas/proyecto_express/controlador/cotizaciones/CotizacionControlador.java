@@ -184,6 +184,7 @@ public class CotizacionControlador {
                           @RequestParam(required = false) String barrio,
                           @RequestParam(required = false) String notas,
                           @RequestParam(required = false) String asesor,
+                          @RequestParam(required = false) String vendedor,
                           @RequestParam(required = false) String ubicacion,
                           RedirectAttributes ra) {
         if (!puedeEntrar()) return SIN_ACCESO;
@@ -211,8 +212,16 @@ public class CotizacionControlador {
             ra.addFlashAttribute("error", "La hora debe ser entre 8:30 am y 5:30 pm, cada 30 minutos.");
             return volver;
         }
-        if (nombreCliente == null || nombreCliente.isBlank()) {
-            ra.addFlashAttribute("error", "Escribe el nombre del cliente.");
+        // Obligatorios: todo menos "Ubicación exacta" y "Notas"
+        List<String> faltan = new ArrayList<>();
+        if (estaVacio(nombreCliente)) faltan.add("nombre del cliente");
+        if (estaVacio(celular)) faltan.add("celular");
+        if (estaVacio(direccion)) faltan.add("dirección");
+        if (estaVacio(barrio)) faltan.add("barrio / ciudad");
+        if (estaVacio(asesor)) faltan.add("asesor");
+        if (estaVacio(vendedor)) faltan.add("vendedor");
+        if (!faltan.isEmpty()) {
+            ra.addFlashAttribute("error", "Falta llenar: " + String.join(", ", faltan) + ".");
             return volver;
         }
         Optional<CitaCotizacion> ocupada = citaRepository.findByFechaAndHora(f, h);
@@ -232,6 +241,7 @@ public class CotizacionControlador {
         c.setBarrio(recortar(barrio, 150));
         c.setNotas(recortar(notas, 1000));
         c.setAsesor(recortar(asesor, 100));
+        c.setVendedor(recortar(vendedor, 100));
         c.setUbicacion(recortar(ubicacion, 400));
         if (nueva) c.setCreadoPor(usuarioActual());
         ubicarEnMapa(c);   // pone el punto en el mapa con la dirección (lo más cerca posible)
@@ -358,6 +368,10 @@ public class CotizacionControlador {
     private static LocalTime parsearHora(String s) {
         if (s == null || s.isBlank()) return null;
         try { return LocalTime.parse(s.trim()); } catch (Exception e) { return null; }
+    }
+
+    private static boolean estaVacio(String s) {
+        return s == null || s.isBlank();
     }
 
     private static String recortar(String s, int max) {
