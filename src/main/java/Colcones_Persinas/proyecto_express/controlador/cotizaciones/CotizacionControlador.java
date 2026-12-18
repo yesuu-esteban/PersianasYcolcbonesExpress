@@ -1,8 +1,9 @@
-package Colcones_Persinas.proyecto_express.controlador;
+package Colcones_Persinas.proyecto_express.controlador.cotizaciones;
 
-import Colcones_Persinas.proyecto_express.modelo.CitaCotizacion;
-import Colcones_Persinas.proyecto_express.repository.CitaCotizacionRepository;
-import Colcones_Persinas.proyecto_express.servicio.GeocodificadorServicio;
+import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
+import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
+import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
+import Colcones_Persinas.proyecto_express.servicio.cotizaciones.GeocodificadorServicio;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -57,10 +58,13 @@ public class CotizacionControlador {
 
     private final CitaCotizacionRepository citaRepository;
     private final GeocodificadorServicio geocodificador;
+    private final ChatCotizacionesServicio chat;
 
-    public CotizacionControlador(CitaCotizacionRepository citaRepository, GeocodificadorServicio geocodificador) {
+    public CotizacionControlador(CitaCotizacionRepository citaRepository, GeocodificadorServicio geocodificador,
+                                 ChatCotizacionesServicio chat) {
         this.citaRepository = citaRepository;
         this.geocodificador = geocodificador;
+        this.chat = chat;
     }
 
     /**
@@ -212,6 +216,8 @@ public class CotizacionControlador {
             return volver;
         }
 
+        LocalDate fechaAntes = c.getFecha();   // para avisar en el chat si cambió de día u hora
+        LocalTime horaAntes = c.getHora();
         c.setFecha(f);
         c.setHora(h);
         c.setNombreCliente(recortar(nombreCliente, 150));
@@ -230,6 +236,7 @@ public class CotizacionControlador {
             ra.addFlashAttribute("error", "No se pudo guardar: ese espacio acaba de ocuparse. Escoge otra hora.");
             return volver;
         }
+        chat.citaGuardada(c, nueva, fechaAntes, horaAntes);   // chat de cotizaciones (si el día ya se publicó)
 
         ra.addFlashAttribute("mensaje", nueva
                 ? "Cotización agendada. Ahora mándala al grupo de WhatsApp con el botón verde."
@@ -270,6 +277,7 @@ public class CotizacionControlador {
             return "redirect:/cotizaciones";
         }
         LocalDate lunes = c.get().getFecha().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        chat.citaEliminada(c.get());   // se quita del chat de cotizaciones
         citaRepository.deleteById(id);
         ra.addFlashAttribute("mensaje", "Cita de " + c.get().getNombreCliente() + " eliminada. El espacio quedó libre.");
         return "redirect:/cotizaciones?semana=" + lunes;

@@ -81,6 +81,14 @@ public class Pedido {
     @Column(name = "precio_venta_m2")
     private Double precioVentaM2;
 
+    /**
+     * Solo riel de onda serena: valor por metro de ancho con que se vendió (sale de
+     * "Precios de venta" → Riel con polea / con bastón). Se guarda al crearlo para que
+     * los pedidos viejos conserven su precio si después se cambia el estándar.
+     */
+    @Column(name = "precio_riel_metro")
+    private Double precioRielMetro;
+
     /** Solo venta directa: total vendido (suma de sus líneas con precio). */
     @Column(name = "total_venta")
     private Double totalVenta;
@@ -412,7 +420,10 @@ public class Pedido {
     @Transient
     public double getPrecioVenta() {
         if (isVentaDirecta()) return this.totalVenta != null ? this.totalVenta : 0.0;
-        if (isRielOndaSerena()) return 0.0;
+        if (isRielOndaSerena()) {
+            if (this.precioRielMetro == null || this.precioRielMetro <= 0) return 0.0;
+            return Math.round(this.ancho * this.precioRielMetro);
+        }
 
         double metrosCuadrados = this.ancho * this.altura;
         double anchoComercial = getAnchoComercialUsado();

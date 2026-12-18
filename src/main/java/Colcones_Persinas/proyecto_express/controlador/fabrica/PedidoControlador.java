@@ -165,6 +165,9 @@ public class PedidoControlador {
                     ? pedidosFiltrados.subList(desdeIdx, hastaIdx)
                     : new ArrayList<>();
 
+            for (Pedido pr : pedidosPagina) {
+                if (ponerPrecioRiel(pr, false)) pedidoRepository.save(pr);   // rieles viejos sin precio
+            }
             model.addAttribute("pedidos",         pedidosPagina);
             model.addAttribute("estadoActivo",    estadoFiltro);
             model.addAttribute("desde",           desde != null ? desde : "");
@@ -591,6 +594,20 @@ public class PedidoControlador {
         return "redirect:/taller/imprimir/" + pedido.getId();
     }
 
+    /**
+     * Precio del riel: valor por metro de ancho de "Precios de venta" (con polea o con bastón).
+     * Devuelve true si cambió (para guardar). Si todavía no hay precio puesto, no toca nada.
+     */
+    private boolean ponerPrecioRiel(Pedido p, boolean aunqueYaTenga) {
+        if (!p.isRielOndaSerena()) return false;
+        if (!aunqueYaTenga && p.getPrecioRielMetro() != null && p.getPrecioRielMetro() > 0) return false;
+        Double v = precioVentaServicio.valor(PrecioVentaServicio.claveRiel(Boolean.TRUE.equals(p.getUsaPolea())));
+        if (v == null || v <= 0) return false;
+        if (v.equals(p.getPrecioRielMetro())) return false;
+        p.setPrecioRielMetro(v);
+        return true;
+    }
+
     /** Vista previa de la venta directa: qué se corta de dónde y cómo queda el inventario. No descuenta nada. */
     @PostMapping("/previsualizar-venta-directa")
     @ResponseBody
@@ -873,6 +890,7 @@ public class PedidoControlador {
                 p.calcularEstadoGeneral();
                 p.setBastonElegido(bastonElegido);
                 p.setLadoApertura(ladoApertura);
+                ponerPrecioRiel(p, true);   // precio por metro de ancho (Precios de venta)
                 pedidosDelLote.add(p);
             }
         }
@@ -1103,6 +1121,7 @@ public class PedidoControlador {
         pedido.calcularFichaTecnica();
         pedido.setBastonElegido(bastonElegido);
         pedido.setLadoApertura(ladoApertura);
+        ponerPrecioRiel(pedido, true);   // al editar toma el precio actual (puede cambiar polea ↔ bastón)
 
         List<InventarioServicio.PlanPedido> planes;
         try {
@@ -1242,6 +1261,8 @@ public class PedidoControlador {
     @GetMapping("/imprimir/{id}")
     public String imprimirPedido(@PathVariable("id") int id, Model model) {
         Pedido p = pedidoRepository.findById(id).orElseThrow();
+        // Rieles guardados antes de tener precio: toman el precio de venta actual
+        if (ponerPrecioRiel(p, false)) pedidoRepository.save(p);
         p.calcularFichaTecnica();
         model.addAttribute("pedido", p);
         model.addAttribute("nombresAmigables", construirNombresAmigables());

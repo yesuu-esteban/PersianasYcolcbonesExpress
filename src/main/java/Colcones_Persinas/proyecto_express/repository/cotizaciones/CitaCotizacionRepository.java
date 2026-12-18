@@ -1,7 +1,8 @@
-package Colcones_Persinas.proyecto_express.repository;
+package Colcones_Persinas.proyecto_express.repository.cotizaciones;
 
-import Colcones_Persinas.proyecto_express.modelo.CitaCotizacion;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

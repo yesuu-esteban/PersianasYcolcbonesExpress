@@ -1,4 +1,4 @@
-package Colcones_Persinas.proyecto_express.modelo;
+package Colcones_Persinas.proyecto_express.modelo.cotizaciones;
 
 import jakarta.persistence.*;
 import lombok.Getter;
