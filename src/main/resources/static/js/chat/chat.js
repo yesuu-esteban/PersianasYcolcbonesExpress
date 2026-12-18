@@ -375,7 +375,7 @@
         });
     }
 
-    /** Pide permiso (si hace falta), suscribe este aparato y lo guarda en el servidor. */
+    /** Pide permiso (si hace falta), suscribe este dispositivo y lo guarda en el servidor. */
     async function activarNotificaciones(pedirPermiso) {
         if (!soportaPush()) {
             if (pedirPermiso) alert(textoAyuda());
@@ -437,7 +437,7 @@
             if (activa) estadoNotif.textContent = '✅ Activadas: te llegan los mensajes nuevos aunque el programa esté cerrado.';
             else if (permiso === 'denied') estadoNotif.textContent = '⛔ Bloqueadas en este navegador. Permítelas en el candado 🔒 de la dirección.';
             else if (permiso === 'no') estadoNotif.textContent = textoAyuda();
-            else estadoNotif.textContent = 'Desactivadas en este aparato.';
+            else estadoNotif.textContent = 'Desactivadas en este dispositivo.';
         }
     }
 
