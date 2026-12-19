@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * Chat de cotizaciones. Rutas "/chat-cotizaciones/**".
- * Solo entran los integrantes (Fabián los agrega desde el botón 👥 del chat).
+ * Solo entran los integrantes (los administradores los agregan desde el botón 👥 del chat).
  * Los mensajes se actualizan solos cada pocos segundos y llegan notificaciones al celular.
  */
 @Controller
@@ -50,6 +50,15 @@ public class ChatCotizacionesControlador {
         model.addAttribute("yo", yo);
         model.addAttribute("esAdministrador", admin);
         model.addAttribute("puedeVerCalendario", CotizacionControlador.puedeEntrar());
+        // La pantalla (templates/chat/sala.html) es la misma del chat de almacén: aquí van sus datos
+        model.addAttribute("salaNombre", "Chat de cotizaciones");
+        model.addAttribute("salaTitulo", "💬 Cotizaciones");
+        model.addAttribute("salaBase", "/chat-cotizaciones");
+        model.addAttribute("calendarioUrl", CotizacionControlador.puedeEntrar() ? "/cotizaciones" : null);
+        model.addAttribute("salaVacio", "Todavía no hay mensajes. A la medianoche llegan aquí las cotizaciones del día.");
+        model.addAttribute("salaAgendaVacia", "No hay cotizaciones agendadas para este día.");
+        model.addAttribute("salaUnidad", "cita");
+        model.addAttribute("salaUnidades", "citas");
         model.addAttribute("abrirIntegrantes", abrirIntegrantes != null);
         // Si algo de la lista de integrantes falla, el chat abre igual y el error queda en la terminal
         try {
@@ -61,7 +70,7 @@ public class ChatCotizacionesControlador {
             model.addAttribute("usuariosParaAgregar", List.of());
             model.addAttribute("error", "No se pudo cargar la lista de integrantes: " + e.getMessage());
         }
-        return "chat/cotizaciones";
+        return "chat/sala";
     }
 
     /** Todos los mensajes (la pantalla lo pide cada pocos segundos). */
@@ -162,7 +171,7 @@ public class ChatCotizacionesControlador {
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // INTEGRANTES (solo Fabián)
+    // INTEGRANTES Y ROLES (solo administradores del grupo)
     // ═══════════════════════════════════════════════════════════════
 
     @PostMapping("/integrantes/agregar")
@@ -172,6 +181,20 @@ public class ChatCotizacionesControlador {
         try {
             chat.agregar(usuario, yo);
             ra.addFlashAttribute("mensaje", chat.nombreDe(usuario) + " ya está en el chat.");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/chat-cotizaciones?integrantes=1";
+    }
+
+    /** Nombrar (admin=true) o quitar (admin=false) a alguien como administrador del grupo. */
+    @PostMapping("/integrantes/rol")
+    public String cambiarRol(@RequestParam String usuario, @RequestParam boolean admin, RedirectAttributes ra) {
+        String yo = usuarioActual();
+        try {
+            chat.cambiarAdministrador(usuario, admin, yo);
+            ra.addFlashAttribute("mensaje", chat.nombreDe(usuario) + (admin ? " ahora es administrador del grupo."
+                                                                            : " ya no es administrador del grupo."));
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

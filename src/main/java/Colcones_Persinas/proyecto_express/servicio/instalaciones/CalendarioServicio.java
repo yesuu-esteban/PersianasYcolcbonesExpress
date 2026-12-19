@@ -7,6 +7,7 @@ import Colcones_Persinas.proyecto_express.modelo.usuarios.Usuario;
 import Colcones_Persinas.proyecto_express.repository.almacen.PedidoTiendaRepository;
 import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
 import Colcones_Persinas.proyecto_express.repository.usuarios.UsuarioRepository;
+import Colcones_Persinas.proyecto_express.servicio.chat.ChatAlmacenServicio;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,11 @@ import java.util.stream.Collectors;
  *  - Un pedido "En Bodega" solo puede tener una instalación activa a la vez.
  *  - Al terminar una instalación ligada a un pedido, el pedido pasa a "Instalado"
  *    (y vuelve a "En Bodega" si el jefe la des-termina o la elimina).
+ *
+ * CHAT DE ALMACÉN
+ *  - Todo lo que se programa, reprograma, termina, cancela o borra aquí se avisa en el
+ *    chat de almacén (ChatAlmacenServicio). El aviso sale DESPUÉS de guardar: si el
+ *    guardado falla no sale nada, y si el chat falla el calendario guarda igual.
  */
 @Service
 public class CalendarioServicio {
@@ -51,13 +57,16 @@ public class CalendarioServicio {
     private final TareaCalendarioRepository tareaRepository;
     private final PedidoTiendaRepository pedidoTiendaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ChatAlmacenServicio chatAlmacen;
 
     public CalendarioServicio(TareaCalendarioRepository tareaRepository,
                               PedidoTiendaRepository pedidoTiendaRepository,
-                              UsuarioRepository usuarioRepository) {
+                              UsuarioRepository usuarioRepository,
+                              ChatAlmacenServicio chatAlmacen) {
         this.tareaRepository = tareaRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.chatAlmacen = chatAlmacen;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -130,6 +139,7 @@ public class CalendarioServicio {
         final TareaCalendario t = esNueva ? new TareaCalendario() : tareaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Esa tarea ya no existe."));
         if (!esNueva) exigirTareaDelJefe(t);
+        final ChatAlmacenServicio.Antes antes = ChatAlmacenServicio.antesDe(t);   // para el chat de almacén
 
         String estadoAnterior = esNueva ? null : t.getEstado();
         PedidoTienda pedidoAnterior = esNueva ? null : t.getPedidoTienda();
@@ -175,7 +185,9 @@ public class CalendarioServicio {
             t.setCreadoPor(nvl(usuarioActual));
         }
         aplicarCambioDeEstado(t, estadoAnterior, estado, pedidoAnterior, null);
-        return tareaRepository.save(t);
+        TareaCalendario guardada = tareaRepository.save(t);
+        chatAlmacen.tareaGuardada(guardada, antes);   // aviso en el chat de almacén
+        return guardada;
     }
 
     @Transactional
@@ -183,6 +195,7 @@ public class CalendarioServicio {
         TareaCalendario t = tareaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Esa tarea ya no existe."));
         exigirTareaDelJefe(t);
+        chatAlmacen.tareaEliminada(t);   // se quita del chat de almacén (antes de pasarla a cancelada)
         aplicarCambioDeEstado(t, t.getEstado(), TareaCalendario.CANCELADA, t.getPedidoTienda(), null);
         tareaRepository.delete(t);
     }
@@ -212,11 +225,13 @@ public class CalendarioServicio {
                 t.setFechaCompletada(ahora);
                 t.setCompletadaPor(nvl(usuario));
                 tareaRepository.save(t);
+                chatAlmacen.tareaTerminada(t.getId());   // ✅ en el chat de almacén
             } else if (!pedidoTerminado && TareaCalendario.COMPLETADA.equals(t.getEstado())) {
                 t.setEstado(TareaCalendario.PROGRAMADA);
                 t.setFechaCompletada(null);
                 t.setCompletadaPor("");
                 tareaRepository.save(t);
+                chatAlmacen.tareaDesterminada(t.getId());
             }
         }
     }
@@ -314,6 +329,7 @@ public class CalendarioServicio {
         if (!esNueva && TareaCalendario.COMPLETADA.equals(t.getEstado())) {
             throw new IllegalArgumentException("Esta tarea ya está terminada; no se puede modificar.");
         }
+        final ChatAlmacenServicio.Antes antes = ChatAlmacenServicio.antesDe(t);   // para el chat de almacén
 
         String tipo = validarTipo(f.getTipo());
         LocalDateTime fecha = exigirFecha(f.getFechaProgramada());
@@ -337,7 +353,9 @@ public class CalendarioServicio {
             t.setEstado(TareaCalendario.PROGRAMADA);
             t.setCreadoPor(yo.getUsername());
         }
-        return tareaRepository.save(t);
+        TareaCalendario guardada = tareaRepository.save(t);
+        chatAlmacen.tareaGuardada(guardada, antes);   // aviso en el chat de almacén
+        return guardada;
     }
 
     @Transactional
@@ -346,6 +364,7 @@ public class CalendarioServicio {
         if (TareaCalendario.COMPLETADA.equals(t.getEstado())) {
             throw new IllegalArgumentException("Esta tarea ya está terminada. Si hay que borrarla, pídeselo al jefe.");
         }
+        chatAlmacen.tareaEliminada(t);   // se quita del chat de almacén
         tareaRepository.delete(t);
         // Si era una instalación de un pedido, el pedido vuelve solo a "Instalaciones pendientes".
     }
@@ -370,6 +389,7 @@ public class CalendarioServicio {
         t.setObservacionesInstalador(nvl(observaciones).trim());
         aplicarCambioDeEstado(t, t.getEstado(), TareaCalendario.COMPLETADA, t.getPedidoTienda(), username);
         tareaRepository.save(t);
+        chatAlmacen.tareaTerminada(t.getId());   // ✅ en el chat de almacén
     }
 
     // ═══════════════════════════════════════════════════════════════

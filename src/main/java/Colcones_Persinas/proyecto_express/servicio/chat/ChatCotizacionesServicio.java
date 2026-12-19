@@ -39,8 +39,11 @@ import java.util.Set;
  *    si cambian la hora se reordena y si agregan una de último momento aparece en su lugar.
  *  - Si agregan o mueven una cita en un día que ya se publicó, sale además un aviso en el chat.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
- *  - Integrantes: los que agregue Fabián. Siempre están los que usan el calendario
+ *  - Integrantes: los que agreguen los administradores. Siempre están los que usan el calendario
  *    (Fabián, Yuli y admin2 mientras se prueba).
+ *  - Roles: ADMINISTRADOR (agrega y quita gente, borra mensajes de cualquiera, nombra o quita
+ *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián (y admin2) son
+ *    administradores siempre; a los demás los nombra un administrador con el botón 👥.
  */
 @Service
 public class ChatCotizacionesServicio {
@@ -79,15 +82,33 @@ public class ChatCotizacionesServicio {
     // INTEGRANTES
     // ═══════════════════════════════════════════════════════════════
 
-    /** Fabián (y admin2 mientras se prueba): agregan o quitan gente y pueden borrar cualquier mensaje. */
-    public boolean esAdministrador(String usuario) {
+    /** Fabián (y admin2 mientras se prueba): administradores siempre, nadie les quita el rol. */
+    public boolean esAdminFijo(String usuario) {
         return usuario != null && CotizacionControlador.ADMINISTRADORES_CHAT.contains(normal(usuario));
+    }
+
+    /** Administrador del grupo: el fijo, o alguien a quien un administrador nombró. */
+    public boolean esAdministrador(String usuario) {
+        if (usuario == null || usuario.isBlank()) return false;
+        if (esAdminFijo(usuario)) return true;
+        return integranteRepository.findByUsernameIgnoreCase(usuario.trim())
+                .map(i -> Boolean.TRUE.equals(i.getAdministrador())).orElse(false);
     }
 
     /** Los que usan el calendario (Fabián, Yuli…) están siempre en el chat: no se pueden quitar. */
     public boolean esFijo(String usuario) {
-        return usuario != null && (esAdministrador(usuario)
+        return usuario != null && (esAdminFijo(usuario)
                 || CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario)));
+    }
+
+    /** Un administrador nombra (true) o quita (false) a otro integrante como administrador. */
+    public void cambiarAdministrador(String usuario, boolean admin, String quien) {
+        if (!esAdministrador(quien)) throw new IllegalArgumentException("Solo un administrador puede cambiar los roles.");
+        if (!esIntegrante(usuario)) throw new IllegalArgumentException("Esa persona no está en el chat.");
+        if (esAdminFijo(usuario)) throw new IllegalArgumentException("A Fabián no se le puede quitar el rol de administrador.");
+        IntegranteChat i = filaDe(usuario);
+        i.setAdministrador(admin);
+        integranteRepository.save(i);
     }
 
     public boolean esIntegrante(String usuario) {
@@ -117,7 +138,7 @@ public class ChatCotizacionesServicio {
     public List<Persona> integrantesParaMostrar() {
         List<Persona> r = new ArrayList<>();
         for (String u : integrantes()) {
-            r.add(new Persona(u, nombreDe(u), esAdministrador(u), esFijo(u), webPush.tieneSuscripcion(u)));
+            r.add(new Persona(u, nombreDe(u), esAdministrador(u), esFijo(u), esAdminFijo(u), webPush.tieneSuscripcion(u)));
         }
         return r;
     }
@@ -128,7 +149,7 @@ public class ChatCotizacionesServicio {
         List<Persona> r = new ArrayList<>();
         for (Usuario u : usuarioRepository.findAllByOrderByUsernameAsc()) {
             if (!u.isActivo() || u.getUsername() == null || ya.contains(normal(u.getUsername()))) continue;
-            r.add(new Persona(normal(u.getUsername()), nombreDe(u.getUsername()), false, false, false));
+            r.add(new Persona(normal(u.getUsername()), nombreDe(u.getUsername()), false, false, false, false));
         }
         return r;
     }
@@ -148,7 +169,7 @@ public class ChatCotizacionesServicio {
 
     public void quitar(String usuario) {
         if (esFijo(usuario)) {
-            throw new IllegalArgumentException("Los que manejan el calendario (Fabián, Yuli) siempre están en el chat.");
+            throw new IllegalArgumentException("Fabián y los que manejan el calendario (Yuli) siempre están en el chat.");
         }
         integranteRepository.findByUsernameIgnoreCase(usuario == null ? "" : usuario.trim())
                 .ifPresent(integranteRepository::delete);
@@ -217,7 +238,7 @@ public class ChatCotizacionesServicio {
         return m;
     }
 
-    /** Borra un mensaje escrito: lo puede borrar quien lo escribió o Fabián. */
+    /** Borra un mensaje escrito: lo puede borrar quien lo escribió o un administrador. */
     public void borrarMensaje(long id, String usuario) {
         MensajeChat m = mensajeRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Ese mensaje ya no existe."));
@@ -429,21 +450,26 @@ public class ChatCotizacionesServicio {
         private final String nombre;
         private final boolean administrador;
         private final boolean fijo;
+        private final boolean adminFijo;
         private final boolean conNotificaciones;
 
-        public Persona(String usuario, String nombre, boolean administrador, boolean fijo, boolean conNotificaciones) {
+        public Persona(String usuario, String nombre, boolean administrador, boolean fijo, boolean adminFijo,
+                       boolean conNotificaciones) {
             this.usuario = usuario;
             this.nombre = nombre;
             this.administrador = administrador;
             this.fijo = fijo;
+            this.adminFijo = adminFijo;
             this.conNotificaciones = conNotificaciones;
         }
 
         public String getUsuario() { return usuario; }
         public String getNombre() { return nombre; }
         public boolean isAdministrador() { return administrador; }
-        /** Está siempre (usa el calendario): no sale el botón "Quitar". */
+        /** Está siempre (usa el calendario o es Fabián): no sale el botón "Quitar". */
         public boolean isFijo() { return fijo; }
+        /** Administrador puesto en el código (Fabián): no se le puede quitar el rol. */
+        public boolean isAdminFijo() { return adminFijo; }
         public boolean isConNotificaciones() { return conNotificaciones; }
     }
 

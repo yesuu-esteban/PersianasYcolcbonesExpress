@@ -1,4 +1,5 @@
-/* Chat de cotizaciones — pantalla: templates/chat/cotizaciones.html
+/* Chats de cotizaciones y de almacén — pantalla: templates/chat/sala.html
+ *  La plantilla dice cuál chat es (window.chatBase: /chat-cotizaciones o /chat-almacen) y sus textos.
  *
  *  - Pide los mensajes cada 4 segundos (cada 25 si la pantalla está en segundo plano).
  *  - La agenda del día la manda el programa a la medianoche; las citas se leen del calendario,
@@ -8,7 +9,11 @@
 (function () {
     'use strict';
 
-    const BASE = '/chat-cotizaciones';
+    const BASE = window.chatBase || '/chat-cotizaciones';
+    const TEXTO_VACIO = window.chatVacio || 'Todavía no hay mensajes.';
+    const TEXTO_AGENDA_VACIA = window.chatAgendaVacia || 'No hay nada agendado para este día.';
+    const UNIDAD = window.chatUnidad || 'cita';
+    const UNIDADES = window.chatUnidades || 'citas';
     const SW_URL = '/js/chat/sw.js';
     const SW_SCOPE = '/js/chat/';
     const COLORES = ['#1f7aec', '#d6336c', '#2b8a3e', '#e8590c', '#7048e8', '#0c8599', '#a61e4d', '#5c940d'];
@@ -119,7 +124,10 @@
         fila.appendChild(hora);
 
         const info = el('div');
+        if (c.tipo) info.appendChild(el('div', 'tipo-tarea', c.tipo + (c.pedido ? ' · pedido ' + c.pedido : '')));
         info.appendChild(el('div', 'cliente', c.cliente));
+        if (c.fecha) info.appendChild(el('div', 'dato fecha-tarea', '📅 ' + c.fecha + ', ' + c.hora + ' – ' + c.horaFin));
+        if (c.instaladores) info.appendChild(el('div', 'dato', '🔧 ' + c.instaladores));
         if (c.celular) {
             const d = el('div', 'dato', '📞 ');
             const a = el('a', 'no-token', c.celular);
@@ -140,7 +148,10 @@
         }
         if (c.asesor) info.appendChild(el('div', 'dato', '👤 Asesor: ' + c.asesor));
         if (c.vendedor) info.appendChild(el('div', 'dato', '🤝 Vendedor: ' + c.vendedor));
+        if (c.productos) info.appendChild(el('div', 'dato', '📦 ' + c.productos));
         if (c.notas) info.appendChild(el('div', 'notas', '📝 ' + c.notas));
+        if (c.observaciones) info.appendChild(el('div', 'notas', '💬 ' + c.observaciones));
+        if (c.estado) info.appendChild(el('span', 'estado-tarea', c.estado));
         fila.appendChild(info);
         return fila;
     }
@@ -151,9 +162,9 @@
         t.appendChild(el('div', 'titulo', m.texto));
         const n = (m.citas || []).length;
         if (n === 0) {
-            t.appendChild(el('div', 'agenda-vacia', 'No hay cotizaciones agendadas para este día.'));
+            t.appendChild(el('div', 'agenda-vacia', TEXTO_AGENDA_VACIA));
         } else {
-            t.appendChild(el('div', 'resumen', n === 1 ? '1 cita' : n + ' citas, en orden de hora'));
+            t.appendChild(el('div', 'resumen', n === 1 ? '1 ' + UNIDAD : n + ' ' + UNIDADES + ', en orden de hora'));
             m.citas.forEach(c => t.appendChild(pintarCita(c)));
         }
         t.appendChild(el('div', 'pie-hora', m.hora));
@@ -211,8 +222,7 @@
         lista.replaceChildren();
 
         if (!mensajes.length) {
-            lista.appendChild(el('div', 'chat-vacio',
-                'Todavía no hay mensajes. A la medianoche llegan aquí las cotizaciones del día.'));
+            lista.appendChild(el('div', 'chat-vacio', TEXTO_VACIO));
         }
         let diaAnterior = '';
         mensajes.filter(m => !borrando.has(m.id)).forEach(m => {
@@ -344,7 +354,13 @@
     document.getElementById('btnIntegrantes').addEventListener('click', abrirPanel);
     document.getElementById('btnCerrarIntegrantes').addEventListener('click', () => panel.close ? panel.close() : panel.removeAttribute('open'));
     document.querySelectorAll('.form-quitar').forEach(f => f.addEventListener('submit', (e) => {
-        if (!confirm('¿Sacar a ' + f.dataset.nombre + ' del chat de cotizaciones?')) e.preventDefault();
+        if (!confirm('¿Sacar a ' + f.dataset.nombre + ' de este chat?')) e.preventDefault();
+    }));
+    document.querySelectorAll('.form-rol').forEach(f => f.addEventListener('submit', (e) => {
+        const pregunta = f.dataset.admin === 'si'
+            ? '¿Quitarle a ' + f.dataset.nombre + ' el rol de administrador?'
+            : '¿Hacer a ' + f.dataset.nombre + ' administrador del grupo? Podrá agregar y sacar gente y borrar mensajes de otros.';
+        if (!confirm(pregunta)) e.preventDefault();
     }));
     if (panel.dataset.abrir === 'si') abrirPanel();
 

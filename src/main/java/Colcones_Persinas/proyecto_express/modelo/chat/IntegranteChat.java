@@ -30,4 +30,11 @@ public class IntegranteChat {
     /** Último mensaje que vio (para el número de "sin leer"). */
     @Column(name = "ultimo_leido_id")
     private Long ultimoLeidoId;
+
+    /**
+     * true = administrador del grupo: agrega y quita gente, borra mensajes de otros y
+     * nombra o quita administradores. Vacío/false = usuario normal (escribe y borra solo lo suyo).
+     */
+    @Column(name = "administrador")
+    private Boolean administrador;
 }

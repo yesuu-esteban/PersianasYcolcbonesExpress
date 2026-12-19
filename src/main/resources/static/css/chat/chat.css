@@ -132,7 +132,7 @@ body.chat-body { background: #e5ddd5; overscroll-behavior: none; }
 
 .cita {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 86px 1fr;
     gap: 8px;
     padding: 8px 12px;
     border-top: 1px solid #eef0f2;
@@ -227,3 +227,32 @@ body.chat-body { background: #e5ddd5; overscroll-behavior: none; }
 }
 .confirmar-borrar .btn-si { background: #dc3545; color: #fff; }
 .confirmar-borrar .btn-no { background: #e9ecef; color: #333; }
+
+/* Chat de almacén: tipo de trabajo, fecha y estado dentro de cada tarea */
+.cita .tipo-tarea { font-size: 0.72rem; font-weight: 700; color: #0a3d91; text-transform: uppercase; letter-spacing: 0.3px; }
+.cita .fecha-tarea { font-weight: 600; }
+.cita .estado-tarea {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: #e9ecef;
+    color: #495057;
+    border-radius: 10px;
+    padding: 1px 8px;
+}
+
+/* Roles dentro del grupo */
+.badge-rol {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 1px 8px;
+    background: #e9ecef;
+    color: #495057;
+    vertical-align: 1px;
+}
+.badge-rol.badge-admin { background: #d1f2e4; color: #0f6b44; }
+.acciones-integrante { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

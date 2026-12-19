@@ -146,6 +146,18 @@
                 </div>
             </a>
 
+            <!-- CHAT DE ALMACÉN: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->
+            <a class="module-card" href="/chat-almacen" id="tarjetaChatAlmacen" style="display:none">
+                <div class="module-content">
+                    <span class="module-category">Equipo
+                        <span id="chatAlmacenNoLeidos" style="display:none;background:#25d366;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700;"></span>
+                    </span>
+                    <h2>Chat de Almacén</h2>
+                    <p>El grupo del almacén: llega todo lo que se programa en el calendario, y a las 7 pm lo de mañana.</p>
+                    <span class="module-action">Abrir el chat &rarr;</span>
+                </div>
+            </a>
+
             <!-- CONTABILIDAD: ingresos, egresos, saldos de las cuentas, por cobrar y por pagar -->
             <a class="module-card" th:href="@{/contabilidad}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
                 <div class="module-content">
@@ -177,7 +189,7 @@
 
     <script src="/js/inicio/portal_fondo.js?v=3"></script>
     <script src="/js/tienda-admin/avisos.js"></script>
-    <script src="/js/chat/portal_chat.js?v=1"></script>
+    <script src="/js/chat/portal_chat.js?v=2"></script>
     <script src="/js/token-nav.js"></script>
 </body>
 </html>
