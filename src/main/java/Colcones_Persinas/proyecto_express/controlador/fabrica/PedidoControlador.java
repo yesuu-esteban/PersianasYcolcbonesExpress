@@ -1938,10 +1938,17 @@ public class PedidoControlador {
         List<Pedido> persianas = new ArrayList<>();
         List<Pedido> rieles = new ArrayList<>();
         List<Map<String, Object>> ventas = new ArrayList<>();
-        List<MaterialUsado> extras = new ArrayList<>();
+        // Insumos adicionales de la orden (de todos sus productos, menos la venta directa, cuyas
+        // líneas "otro" también se anotan como extra), sumados por insumo para poder editarlos
+        Map<String, InventarioServicio.ExtraExistente> extras = new java.util.LinkedHashMap<>();
         for (Pedido p : items) {
-            for (MaterialUsado m : inventarioServicio.getHistorialDePedido(p.getId())) {
-                if (InventarioServicio.esExtra(m)) extras.add(m);
+            if (!p.isVentaDirecta()) {
+                for (InventarioServicio.ExtraExistente e : inventarioServicio.extrasParaEditar(p.getId())) {
+                    String clave = e.insumoId != null ? "INS#" + e.insumoId : "NOM#" + p.getId() + "#" + extras.size();
+                    InventarioServicio.ExtraExistente ya = extras.get(clave);
+                    if (ya == null) extras.put(clave, e);
+                    else ya.cantidad = Math.round((ya.cantidad + e.cantidad) * 1000.0) / 1000.0;
+                }
             }
             if (p.isVentaDirecta()) {
                 Map<String, Object> v = new HashMap<>();
@@ -1976,6 +1983,11 @@ public class PedidoControlador {
             f.put("colorCadenilla", p.getColorCadenilla() != null ? p.getColorCadenilla() : "auto");
             f.put("enrollado", Boolean.TRUE.equals(p.getEnrolladoContrario()));
             f.put("soportes", p.getSoportesUnionIntermedio() != null ? p.getSoportesUnionIntermedio() : 0);
+            f.put("tipoTubo", p.getTuboManualElegido() != null ? p.getTuboManualElegido() : "auto");
+            f.put("tipoControl", p.getControlManualElegido() != null && !p.getControlManualElegido().isBlank()
+                    ? p.getControlManualElegido() : "auto");
+            f.put("tuboActual", p.getTuboRecomendado());
+            f.put("controlActual", p.getTipoControl());
             f.put("precioM2", p.getPrecioVentaM2());
             f.put("precio", p.getPrecioVenta());
             f.put("estado", p.getEstado());
@@ -2003,9 +2015,15 @@ public class PedidoControlador {
         model.addAttribute("filasPersianas", filasPersianas);
         model.addAttribute("filasRieles", filasRieles);
         model.addAttribute("ventas", ventas);
-        model.addAttribute("extras", extras);
+        model.addAttribute("extrasExistentes", new ArrayList<>(extras.values()));
         model.addAttribute("listaColores", colores);
         model.addAttribute("preciosVenta", precioVentaServicio.mapa());
+        // Para la selección manual de material y los insumos adicionales (igual que en "Registrar pedido")
+        model.addAttribute("rollosDisponibles",  inventarioServicio.getTodosLosRollos());
+        model.addAttribute("piezasDisponibles",  inventarioServicio.getTodasLasPiezas());
+        model.addAttribute("retazosDisponibles", inventarioServicio.getTodosLosRetazos());
+        model.addAttribute("catalogoInsumos",    insumoRepository.findAllByOrderByNombreAsc());
+        model.addAttribute("opcionesControl",    opcionesControl());
         return "fabrica/editar_orden";
     }
 
@@ -2030,6 +2048,8 @@ public class PedidoControlador {
                                       @RequestParam(required = false, defaultValue = "false") boolean hacerDescuento,
                                       @RequestParam(required = false) String descuentoTipo,
                                       @RequestParam(required = false) String descuentoValor,
+                                      @RequestParam(required = false, defaultValue = "false") boolean editarExtras,
+                                      @RequestParam Map<String, String> allParams,
                                       HttpServletRequest request,
                                       RedirectAttributes redirectAttributes) {
         String volver = "redirect:/taller/editar-orden/" + ordenId;
@@ -2079,6 +2099,8 @@ public class PedidoControlador {
         List<Pedido> quitar = new ArrayList<>();
         List<Pedido> recalcular = new ArrayList<>();   // existentes cuyo material cambia
         List<Pedido> nuevos = new ArrayList<>();
+        // Selección manual de material de cada persiana que se vuelve a calcular (rollo, retazo, piezas)
+        Map<Pedido, InventarioServicio.SeleccionManual> seleccionPorPedido = new java.util.IdentityHashMap<>();
         try {
             // ── Persianas (una fila por persiana; pId vacío = nueva) ──
             List<String> pId = textos(request, "pId");
@@ -2094,9 +2116,19 @@ public class PedidoControlador {
             List<String> pEnrollado = textos(request, "pEnrollado");
             List<String> pSoportes = textos(request, "pSoportes");
             List<String> pQuitar = textos(request, "pQuitar");
+            List<String> pTipoTubo = textos(request, "pTipoTubo");
+            List<String> pTipoControl = textos(request, "pTipoControl");
+            List<String> pRetazo = textos(request, "pRetazo");
+            List<String> pRollo = textos(request, "pRollo");
+            List<String> pPiezaTubo = textos(request, "pPiezaTubo");
+            List<String> pPiezaCabezal = textos(request, "pPiezaCabezal");
+            List<String> pPiezaPerfil = textos(request, "pPiezaPerfil");
+            List<String> pPiezaCadenilla = textos(request, "pPiezaCadenilla");
+            List<String> pPiezaPitillo = textos(request, "pPiezaPitillo");
             int n = pId.size();
             for (List<String> l : List.of(pDesc, pAncho, pAlto, pColor, pMando, pCabezal, pPitillo, pPerfil,
-                    pCadenilla, pEnrollado, pSoportes, pQuitar)) {
+                    pCadenilla, pEnrollado, pSoportes, pQuitar, pTipoTubo, pTipoControl, pRetazo, pRollo,
+                    pPiezaTubo, pPiezaCabezal, pPiezaPerfil, pPiezaCadenilla, pPiezaPitillo)) {
                 if (l.size() != n) throw new ErrorFormulario("Error al leer las persianas del formulario. Recarga la página e intenta de nuevo.");
             }
             for (int i = 0; i < n; i++) {
@@ -2118,6 +2150,19 @@ public class PedidoControlador {
                 String perfil = Pedido.normalizarColor(pPerfil.get(i), Pedido.COLORES_PERFIL);
                 String cadenilla = Pedido.normalizarColor(pCadenilla.get(i), Pedido.COLORES_CADENILLA);
                 int soportes = limitarSoportesUnion((int) Math.round(numero(pSoportes.get(i))));
+                String tipoTubo = normalizarTuboManual(pTipoTubo.get(i));
+                String tipoControl = normalizarTuboManual(pTipoControl.get(i));
+                InventarioServicio.SeleccionManual sel = new InventarioServicio.SeleccionManual();
+                sel.retazoTelaId   = parsearIdManual(pRetazo.get(i));
+                sel.rolloTelaId    = sel.retazoTelaId != null ? null : parsearIdManual(pRollo.get(i));
+                sel.piezaTuboId    = parsearIdManual(pPiezaTubo.get(i));
+                sel.piezaCabezalId = cabezal ? parsearIdManual(pPiezaCabezal.get(i)) : null;
+                sel.piezaPesaId    = parsearIdManual(pPiezaPerfil.get(i));
+                sel.piezaCuerdaId  = parsearIdManual(pPiezaCadenilla.get(i));
+                sel.piezaPitilloId = pitillo ? parsearIdManual(pPiezaPitillo.get(i)) : null;
+                boolean hayManual = sel.retazoTelaId != null || sel.rolloTelaId != null || sel.piezaTuboId != null
+                        || sel.piezaCabezalId != null || sel.piezaPesaId != null || sel.piezaCuerdaId != null
+                        || sel.piezaPitilloId != null;
                 boolean nueva = p == null;
                 if (nueva) {
                     p = new Pedido();
@@ -2132,7 +2177,10 @@ public class PedidoControlador {
                         || Boolean.TRUE.equals(p.getUsaCabezal()) != cabezal
                         || Boolean.TRUE.equals(p.getUsaPitilloPesa()) != pitillo
                         || !mismoTexto(p.getColorPerfil(), perfil) || !mismoTexto(p.getColorCadenilla(), cadenilla)
-                        || (p.getSoportesUnionIntermedio() != null ? p.getSoportesUnionIntermedio() : 0) != soportes;
+                        || (p.getSoportesUnionIntermedio() != null ? p.getSoportesUnionIntermedio() : 0) != soportes
+                        || !mismoTexto(p.getTuboManualElegido(), tipoTubo)
+                        || !mismoTexto(p.getControlManualElegido(), tipoControl)
+                        || hayManual;   // se escogió a mano de qué rollo o pieza cortar
                 boolean cabezalAntes = Boolean.TRUE.equals(p.getUsaCabezal());
                 p.setDescripcion(pDesc.get(i));
                 p.setAncho(ancho);
@@ -2145,8 +2193,11 @@ public class PedidoControlador {
                 p.setColorCadenilla(cadenilla);
                 p.setEnrolladoContrario("true".equals(pEnrollado.get(i)));
                 p.setSoportesUnionIntermedio(soportes);
+                p.setTuboManualElegido(tipoTubo);
+                p.setControlManualElegido(tipoControl);
                 p.calcularFichaTecnica();
                 if (nueva) p.calcularEstadoGeneral();
+                seleccionPorPedido.put(p, sel);
                 if (nueva || cambioTipoVenta || cabezalAntes != cabezal
                         || Math.abs(p.getAnchoComercialUsado() - anchoRolloAntes) > 0.001) {
                     p.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(p.getAnchoComercialUsado(), cabezal, mayorista));
@@ -2255,12 +2306,22 @@ public class PedidoControlador {
                 if (p.isVentaDirecta()) ventaDirectaLineaRepository.deleteByPedidoId(p.getId());
                 pedidoRepository.deleteById(p.getId());
             }
-            // 2) Los que cambian: se devuelve su material (menos los extras) y se calcula de nuevo, junto con los nuevos
+            // 2) Insumos adicionales: si se editaron, se devuelven todos los de antes (se descuentan otra vez abajo)
+            List<InventarioServicio.ExtraInsumo> extrasNuevos = editarExtras ? leerExtrasComoLista(allParams) : null;
+            if (editarExtras) {
+                for (Pedido p : items) {
+                    if (!quitar.contains(p) && !p.isVentaDirecta()) inventarioServicio.revertirSoloExtras(p.getId());
+                }
+            }
+            // 3) Los que cambian: se devuelve su material (menos los extras) y se calcula de nuevo, junto con los nuevos,
+            //    respetando lo que se haya escogido a mano (rollo, retazo, piezas)
             for (Pedido p : recalcular) inventarioServicio.revertirMaterialSinExtras(p.getId());
             List<Pedido> aPlanear = new ArrayList<>(recalcular);
             aPlanear.addAll(nuevos);
+            List<InventarioServicio.SeleccionManual> selecciones = new ArrayList<>();
+            for (Pedido p : aPlanear) selecciones.add(seleccionPorPedido.get(p));   // null en los rieles
             List<InventarioServicio.PlanPedido> planes = aPlanear.isEmpty()
-                    ? new ArrayList<>() : inventarioServicio.planificarLote(aPlanear, null);
+                    ? new ArrayList<>() : inventarioServicio.planificarLote(aPlanear, selecciones);
             // 3) Guardar todo
             for (Pedido p : quedan) {
                 p.setNombreDecorador(decorador);
@@ -2269,6 +2330,13 @@ public class PedidoControlador {
                 pedidoRepository.save(p);
             }
             inventarioServicio.aplicarPlanes(planes);
+            // 4) Los insumos adicionales quedan anotados al primer producto que se fabrica
+            if (editarExtras) {
+                Pedido receptor = null;
+                for (Pedido p : quedan) if (!p.isVentaDirecta()) { receptor = p; break; }
+                if (receptor == null) receptor = quedan.get(0);
+                inventarioServicio.procesarExtras(receptor, extrasNuevos);
+            }
             ordenServicio.guardarDatos(datos);
         } catch (InventarioServicio.MaterialInsuficienteException e) {
             deshacerTransaccion();

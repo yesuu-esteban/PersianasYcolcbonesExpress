@@ -6,7 +6,7 @@
 
 <div th:fragment="seccion-contenido">
     <link rel="stylesheet" href="/css/fabrica/nuevo_pedido.css?v=4">
-    <link rel="stylesheet" href="/css/fabrica/editar_orden.css?v=1">
+    <link rel="stylesheet" href="/css/fabrica/editar_orden.css?v=2">
 
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
@@ -99,14 +99,16 @@
             </div>
         </section>
 
-        <!-- Insumos adicionales de la orden: se quedan como están -->
-        <section class="seccion-orden seccion-extras" th:unless="${#lists.isEmpty(extras)}">
+        <!-- ═══ INSUMOS ADICIONALES DEL PEDIDO (se pueden cambiar, quitar o agregar) ═══ -->
+        <section class="seccion-orden seccion-extras">
+            <input type="hidden" name="editarExtras" value="true">
             <p class="fw-bold mb-1">➕ Insumos adicionales del pedido</p>
-            <ul class="lista-venta mb-1">
-                <li th:each="e : ${extras}"
-                    th:text="${e.fuenteDescripcion != null and #strings.contains(e.fuenteDescripcion,'(')} ? ${#strings.substringBefore(e.fuenteDescripcion,'(')} : ${e.fuenteDescripcion}"></li>
-            </ul>
-            <small class="text-muted">Se quedan como están (no se devuelven ni se vuelven a descontar).</small>
+            <p class="text-muted mb-2" style="font-size:0.82rem;">
+                Material extra fuera del cálculo automático. Al guardar se devuelve lo de antes al inventario
+                y se descuenta otra vez lo que quede en esta lista.
+            </p>
+            <div id="contenedorExtras"></div>
+            <button type="button" class="btn btn-sm btn-outline-dark mt-1" id="btnAgregarExtra">+ Agregar insumo extra</button>
         </section>
 
         <!-- ═══ TOTAL Y DESCUENTO ═══ -->
@@ -159,8 +161,15 @@
     const listaColores    = /*[[${listaColores}]]*/ [];
     const preciosVenta    = /*[[${preciosVenta}]]*/ {};
     const eraMayorista    = /*[[${datos.esMayorista}]]*/ false;
+    // Selección manual de material e insumos adicionales
+    const rollosDisponibles  = /*[[${rollosDisponibles}]]*/ [];
+    const piezasDisponibles  = /*[[${piezasDisponibles}]]*/ [];
+    const retazosDisponibles = /*[[${retazosDisponibles}]]*/ [];
+    const catalogoInsumos    = /*[[${catalogoInsumos}]]*/ [];
+    const opcionesControl    = /*[[${opcionesControl}]]*/ [];
+    const extrasExistentes   = /*[[${extrasExistentes}]]*/ [];
 </script>
-<script src="/js/fabrica/editar_orden.js?v=1"></script>
+<script src="/js/fabrica/editar_orden.js?v=2"></script>
 </div>
 
 </div>

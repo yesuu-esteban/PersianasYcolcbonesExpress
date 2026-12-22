@@ -1,5 +1,7 @@
 /* Pantalla: templates/fabrica/editar_orden.html — editar TODO el pedido en un solo lado.
-   Usa lo que deja la plantilla: filasPersianas, filasRieles, listaColores, preciosVenta, eraMayorista.
+   Usa lo que deja la plantilla: filasPersianas, filasRieles, listaColores, preciosVenta, eraMayorista,
+   y para la selección manual y los insumos adicionales: rollosDisponibles, piezasDisponibles,
+   retazosDisponibles, catalogoInsumos, opcionesControl, extrasExistentes.
 
    Cada fila manda SIEMPRE los mismos campos (pId, pAncho… / rId, rAncho…), en el mismo orden, así
    el servidor las lee como listas del mismo largo. Las casillas (cabezal, pitillo, quitar…) van en
@@ -77,7 +79,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-bold mb-0">Color</label>
-                    <select name="pColor" class="form-select form-select-sm">${opciones(colores.map(c => [c, c]), f.color)}</select>
+                    <select name="pColor" class="form-select form-select-sm campo-color">${opciones(colores.map(c => [c, c]), f.color)}</select>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small fw-bold mb-0">Mando</label>
@@ -90,22 +92,253 @@
             </div>
             <div class="flags-row mt-1">
                 ${casilla('pCabezal', f.cabezal, '🪟 Cabezal', 'campo-cabezal')}
-                ${casilla('pPitillo', f.pitillo !== false, '🪡 Pitillo', '')}
+                ${casilla('pPitillo', f.pitillo !== false, '🪡 Pitillo', 'campo-pitillo')}
                 ${casilla('pEnrollado', f.enrollado, '🔄 Enrollado al contrario', '')}
                 <label class="d-inline-flex align-items-center gap-1 me-3">➖ Perfil
-                    <select name="pColorPerfil" class="form-select form-select-sm" style="width:auto">
+                    <select name="pColorPerfil" class="form-select form-select-sm campo-color-perfil" style="width:auto">
                         ${opciones([['auto', 'Automático'], ['Blanco', 'Blanco'], ['Ivory', 'Ivory'], ['Gris', 'Gris']], f.colorPerfil || 'auto')}
                     </select></label>
                 <label class="d-inline-flex align-items-center gap-1 me-3">⛓ Cadenilla
-                    <select name="pColorCadenilla" class="form-select form-select-sm" style="width:auto">
+                    <select name="pColorCadenilla" class="form-select form-select-sm campo-color-cadenilla" style="width:auto">
                         ${opciones([['auto', 'Automático'], ['Blanca', 'Blanca'], ['Negra', 'Negra'], ['Gris', 'Gris'], ['Ivory', 'Ivory']], f.colorCadenilla || 'auto')}
                     </select></label>
                 <label class="d-inline-flex align-items-center gap-1">🔗 Soporte unión
                     <input type="number" name="pSoportes" min="0" max="20" step="1" class="form-control form-control-sm" style="width:64px" value="${f.soportes || 0}"></label>
-                ${f.estado && !nueva ? `<span class="badge bg-secondary ms-auto">${esc(f.estado)}</span>` : ''}
+                <button type="button" class="toggle-manual ms-auto btn-manual">⚙ Selección manual de material</button>
             </div>
+            ${htmlManual(f)}
             <div class="aviso-quitada">Se quitará del pedido y su material vuelve al inventario. <button type="button" class="btn btn-link btn-sm p-0 btn-deshacer">Deshacer</button></div>
         </div>`;
+    }
+
+    // ═══ Selección manual de material (igual que en "Registrar pedido") ═══
+    // Todos los campos van siempre (con "auto" si no se escoge nada), así las listas quedan del mismo largo.
+
+    const COLORES_PERFIL = ['Blanco', 'Ivory', 'Gris'];
+    const COLORES_CADENILLA = ['Blanca', 'Negra', 'Gris', 'Ivory'];
+    const nombreInsumoDe = p => p.insumoNombre || (p.insumo && p.insumo.nombre) || '';
+
+    function opcionesRetazo(color, anchoNecesario, altoNecesario) {
+        const c = (color || '').toLowerCase();
+        const candidatos = (retazosDisponibles || []).filter(r => r.color && r.color.toLowerCase() === c
+            && r.ancho >= anchoNecesario - 0.001 && r.alto >= altoNecesario - 0.001);
+        let html = '<option value="auto">⚡ Automático (retazo si hay, si no rollo)</option>';
+        if (candidatos.length) {
+            html += '<optgroup label="✂ Retazos que sirven">';
+            candidatos.forEach(r => { html += `<option value="${r.id}">Retazo #${r.id} · ${esc(r.color)} ${r.ancho}m × ${Number(r.alto).toFixed(2)}m</option>`; });
+            html += '</optgroup>';
+        }
+        return html;
+    }
+
+    function opcionesRollo(color) {
+        const c = (color || '').toLowerCase();
+        const todos = (rollosDisponibles || []).filter(r => r.color && r.color.toLowerCase() === c && r.largoRestante > 0.001);
+        if (!todos.length) return '<option value="auto">– Sin rollos de ese color –</option>';
+        let html = '<option value="auto">⚡ Automático (rollo)</option>';
+        todos.forEach(r => { html += `<option value="${r.id}">Rollo #${r.id} · ${esc(r.color)} ${r.ancho}m · ${Number(r.largoRestante).toFixed(2)} m</option>`; });
+        return html;
+    }
+
+    function opcionesPieza(nombreInsumo) {
+        const piezas = (piezasDisponibles || []).filter(p => nombreInsumoDe(p).toLowerCase() === nombreInsumo.toLowerCase() && p.largoRestante > 0.001);
+        if (!piezas.length) return `<option value="auto">– Sin piezas de "${esc(nombreInsumo)}" –</option>`;
+        let html = '<option value="auto">⚡ Automático (sugerido)</option>';
+        piezas.forEach(p => { html += `<option value="${p.id}">Pieza #${p.id} · ${Number(p.largoRestante).toFixed(3)} m restantes</option>`; });
+        return html;
+    }
+
+    function opcionesPiezaPorColor(prefijo, colores, elegido) {
+        if (elegido && elegido !== 'auto') return opcionesPieza(prefijo + elegido);
+        let html = '<option value="auto">⚡ Automático (mismo color de la tela)</option>';
+        colores.forEach(c => {
+            const piezas = (piezasDisponibles || []).filter(p => nombreInsumoDe(p).toLowerCase() === (prefijo + c).toLowerCase() && p.largoRestante > 0.001);
+            if (!piezas.length) return;
+            html += `<optgroup label="${c}">`;
+            piezas.forEach(p => { html += `<option value="${p.id}">Pieza #${p.id} · ${c} · ${Number(p.largoRestante).toFixed(3)} m</option>`; });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+
+    function htmlManual(f) {
+        const controles = (opcionesControl || []).map(c => [c,
+            c === 'Control R24' ? 'Control R24 (paquete completo)' : (c === 'Mecanismo R8 A' ? 'Mecanismo R8 A (solo tubo R8)' : c)]);
+        const actual = f.id ? `<div class="small text-muted mb-2">Ahora lleva: <strong>Tubo ${esc(f.tuboActual || '')}</strong> · <strong>${esc(f.controlActual || '')}</strong>.
+            Si escoges algo aquí, al guardar se devuelve el material de antes y se corta de lo que escojas.</div>` : '';
+        return `
+        <div class="seccion-manual" style="display:none;">
+            ${actual}
+            <div class="row g-2">
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">🧵 Tela (retazo o rollo)</label>
+                    <select name="pRetazo" class="form-select form-select-sm sel-retazo"><option value="auto">⚡ Automático</option></select>
+                    <select name="pRollo" class="form-select form-select-sm mt-1 sel-rollo"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">📏 Tipo de tubo</label>
+                    <select name="pTipoTubo" class="form-select form-select-sm sel-tipo-tubo">
+                        ${opciones([['auto', '⚡ Automático (según medida)'], ['R8', 'Tubo R8'], ['R16', 'Tubo R16'], ['R24', 'Tubo R24']], f.tipoTubo || 'auto')}
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">🎛 Tipo de control</label>
+                    <select name="pTipoControl" class="form-select form-select-sm sel-tipo-control">
+                        ${opciones([['auto', '⚡ Automático (según medida)']].concat(controles), f.tipoControl || 'auto')}
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">🔩 Pieza de tubo</label>
+                    <select name="pPiezaTubo" class="form-select form-select-sm sel-tubo"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-md-6 col-lg-4 caja-cabezal-manual">
+                    <label class="form-label small mb-0">🪟 Pieza de cabezal</label>
+                    <select name="pPiezaCabezal" class="form-select form-select-sm sel-cabezal"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">➖ Pieza de perfil plano</label>
+                    <select name="pPiezaPerfil" class="form-select form-select-sm sel-perfil"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <label class="form-label small mb-0">⛓ Pieza de cadenilla</label>
+                    <select name="pPiezaCadenilla" class="form-select form-select-sm sel-cadenilla"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-md-6 col-lg-4 caja-pitillo-manual">
+                    <label class="form-label small mb-0">🪡 Pieza de pitillo</label>
+                    <select name="pPiezaPitillo" class="form-select form-select-sm sel-pitillo"><option value="auto">⚡ Automático</option></select>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    /** Vuelve a llenar las listas de la selección manual (sin perder lo que ya se escogió, si sigue sirviendo). */
+    function actualizarManual(fila) {
+        if (!fila.classList.contains('fila-persiana')) return;
+        const color = fila.querySelector('.campo-color').value;
+        const ancho = num(fila.querySelector('.campo-ancho').value), alto = num(fila.querySelector('.campo-alto').value);
+        const cabezal = fila.querySelector('.campo-cabezal').checked;
+        const pitillo = fila.querySelector('.campo-pitillo').checked;
+        const tipoTubo = fila.querySelector('.sel-tipo-tubo').value;
+        const nombreTubo = tipoTubo && tipoTubo !== 'auto' ? 'Tubo ' + tipoTubo : ((ancho > 2.50 || alto > 2.50) ? 'Tubo R24' : 'Tubo R16');
+        const llenar = (sel, html) => {
+            const s = fila.querySelector(sel);
+            const antes = s.value;
+            s.innerHTML = html;
+            if ([...s.options].some(o => o.value === antes)) s.value = antes;
+        };
+        llenar('.sel-retazo', opcionesRetazo(color, ancho > 0 ? ancho - (cabezal ? 0.035 : 0.03) : 0, alto > 0 ? alto + 0.20 : 0));
+        llenar('.sel-rollo', opcionesRollo(color));
+        llenar('.sel-tubo', opcionesPieza(nombreTubo));
+        llenar('.sel-cabezal', cabezal ? opcionesPieza('Cabezal') : '<option value="auto">⚡ Automático</option>');
+        llenar('.sel-perfil', opcionesPiezaPorColor('Perfil Plano ', COLORES_PERFIL, fila.querySelector('.campo-color-perfil').value));
+        llenar('.sel-cadenilla', opcionesPiezaPorColor('Cadenilla de Enrollable ', COLORES_CADENILLA, fila.querySelector('.campo-color-cadenilla').value));
+        llenar('.sel-pitillo', pitillo ? opcionesPieza('Pitillo') : '<option value="auto">⚡ Automático</option>');
+        fila.querySelector('.caja-cabezal-manual').style.display = cabezal ? '' : 'none';
+        fila.querySelector('.caja-pitillo-manual').style.display = pitillo ? '' : 'none';
+        aplicarReglaR8(fila.querySelector('.sel-tipo-tubo'), fila.querySelector('.sel-tipo-control'));
+    }
+
+    /** Con tubo R8 solo va el "Mecanismo R8 A", y el Mecanismo R8 A solo va con tubo R8. */
+    function aplicarReglaR8(selTubo, selControl) {
+        const esR8 = selTubo.value === 'R8';
+        [...selControl.options].forEach(o => {
+            const esMecanismo = o.value === 'Mecanismo R8 A';
+            o.disabled = esR8 ? !esMecanismo : esMecanismo;
+        });
+        if (esR8) selControl.value = 'Mecanismo R8 A';
+        else if (selControl.value === 'Mecanismo R8 A') selControl.value = 'auto';
+    }
+
+    function engancharManual(fila) {
+        const panel = fila.querySelector('.seccion-manual');
+        if (!panel) return;
+        const btn = fila.querySelector('.btn-manual');
+        btn.addEventListener('click', () => {
+            const abierto = panel.style.display !== 'none';
+            panel.style.display = abierto ? 'none' : '';
+            btn.textContent = abierto ? '⚙ Selección manual de material' : '✕ Cerrar selección manual';
+        });
+        let t = null;
+        const refrescar = () => { clearTimeout(t); t = setTimeout(() => actualizarManual(fila), 250); };
+        ['.campo-ancho', '.campo-alto'].forEach(s => fila.querySelector(s).addEventListener('input', refrescar));
+        ['.campo-color', '.campo-cabezal', '.campo-pitillo', '.campo-color-perfil', '.campo-color-cadenilla', '.sel-tipo-tubo']
+            .forEach(s => fila.querySelector(s).addEventListener('change', () => actualizarManual(fila)));
+        // Retazo y rollo: se escoge uno u otro
+        fila.querySelector('.sel-retazo').addEventListener('change', e => { if (e.target.value !== 'auto') fila.querySelector('.sel-rollo').value = 'auto'; });
+        fila.querySelector('.sel-rollo').addEventListener('change', e => { if (e.target.value !== 'auto') fila.querySelector('.sel-retazo').value = 'auto'; });
+        actualizarManual(fila);
+    }
+
+    // ═══ Insumos adicionales del pedido ═══
+
+    let extraIndex = 0;
+
+    function opcionesCatalogo() {
+        let html = '<option value="libre">✏ Insumo fuera del catálogo (texto libre)</option>';
+        (catalogoInsumos || []).forEach(ins => {
+            html += `<option value="${ins.id}">${esc(ins.nombre)}${ins.tieneMedida ? ' (por medida)' : ' (por unidad)'}</option>`;
+        });
+        return html;
+    }
+
+    function agregarExtra(valor, nombreLibre, cantidad) {
+        const cont = document.getElementById('contenedorExtras');
+        const i = extraIndex++;
+        cont.insertAdjacentHTML('beforeend', `
+        <div class="fila-extra-edicion">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <select name="extraInsumoId[${i}]" class="form-select form-select-sm sel-extra">${opcionesCatalogo()}</select>
+                </div>
+                <div class="col-md-3 caja-libre" style="display:none;">
+                    <input type="text" name="extraNombreLibre[${i}]" class="form-control form-control-sm" placeholder="Nombre del insumo">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="0.01" min="0" name="extraCantidad[${i}]" class="form-control form-control-sm cant-extra" placeholder="Cantidad">
+                </div>
+                <div class="col-md-2 caja-pieza-extra" style="display:none;">
+                    <select name="extraPiezaId[${i}]" class="form-select form-select-sm sel-pieza-extra"><option value="auto">⚡ Automático</option></select>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-quitar-extra">✕</button>
+                </div>
+            </div>
+            <div class="small info-extra"></div>
+        </div>`);
+        const fila = cont.lastElementChild;
+        const sel = fila.querySelector('.sel-extra');
+        if (valor != null) sel.value = String(valor);
+        if (nombreLibre) fila.querySelector('[name^=extraNombreLibre]').value = nombreLibre;
+        if (cantidad != null) fila.querySelector('.cant-extra').value = cantidad;
+        sel.addEventListener('change', () => infoExtra(fila));
+        fila.querySelector('.btn-quitar-extra').addEventListener('click', () => fila.remove());
+        infoExtra(fila);
+    }
+
+    function infoExtra(fila) {
+        const sel = fila.querySelector('.sel-extra');
+        const info = fila.querySelector('.info-extra');
+        const libre = sel.value === 'libre';
+        fila.querySelector('.caja-libre').style.display = libre ? '' : 'none';
+        const cajaPieza = fila.querySelector('.caja-pieza-extra');
+        cajaPieza.style.display = 'none';
+        if (libre) { info.className = 'small info-extra text-muted'; info.textContent = '✏ Fuera del catálogo: no se descuenta del inventario.'; return; }
+        const ins = (catalogoInsumos || []).find(x => String(x.id) === String(sel.value));
+        if (!ins) { info.textContent = ''; return; }
+        if (ins.tieneMedida) {
+            cajaPieza.style.display = '';
+            const s = fila.querySelector('.sel-pieza-extra');
+            const antes = s.value;
+            s.innerHTML = opcionesPieza(ins.nombre);
+            if ([...s.options].some(o => o.value === antes)) s.value = antes;
+            const total = (piezasDisponibles || []).filter(p => nombreInsumoDe(p).toLowerCase() === ins.nombre.toLowerCase())
+                .reduce((t, p) => t + (p.largoRestante || 0), 0);
+            info.className = 'small info-extra text-muted';
+            info.textContent = '📏 Por metro · hay ' + total.toFixed(2) + ' m (más lo que ya tenía este pedido, que vuelve al guardar).';
+        } else {
+            info.className = 'small info-extra text-muted';
+            info.textContent = '🔢 Por unidad · hay ' + (ins.stockUnidades != null ? ins.stockUnidades : 0) + ' (más lo que ya tenía este pedido).';
+        }
     }
 
     function precioPersiana(fila) {
@@ -163,7 +396,6 @@
             </div>
             <div class="flags-row mt-1">
                 ${casilla('rPolea', f.polea, '🎚 Lleva polea', 'campo-polea')}
-                ${f.estado && !nuevo ? `<span class="badge bg-secondary ms-auto">${esc(f.estado)}</span>` : ''}
             </div>
             <div class="aviso-quitada">Se quitará del pedido y su material vuelve al inventario. <button type="button" class="btn btn-link btn-sm p-0 btn-deshacer">Deshacer</button></div>
         </div>`;
@@ -219,6 +451,7 @@
         contenedor.insertAdjacentHTML('beforeend', html);
         const fila = contenedor.lastElementChild;
         enganchar(fila);
+        engancharManual(fila);
         recalcular();
         return fila;
     }
@@ -280,6 +513,13 @@
     document.getElementById('btnAgregarRiel').addEventListener('click', () =>
         agregar(contR, htmlRiel({ apertura: 'Izquierda', baston: 'Bastón 0.80' })).querySelector('input[name=rDescripcion]').focus());
 
+    // Insumos adicionales: los que ya tiene el pedido
+    (extrasExistentes || []).forEach(ex => {
+        const enCatalogo = ex.insumoId != null && (catalogoInsumos || []).some(ins => String(ins.id) === String(ex.insumoId));
+        agregarExtra(enCatalogo ? ex.insumoId : 'libre', enCatalogo ? '' : ex.nombre, ex.cantidad);
+    });
+    document.getElementById('btnAgregarExtra').addEventListener('click', () => agregarExtra(null, '', null));
+
     // Venta directa: quitar / deshacer
     document.querySelectorAll('.fila-venta').forEach(f => {
         const btn = f.querySelector('.btn-quitar');
@@ -302,6 +542,13 @@
     form.addEventListener('change', recalcular);
 
     form.addEventListener('submit', e => {
+        // Insumos extra: se numeran 0, 1, 2… en el orden en que se ven (si se borró uno del medio)
+        document.querySelectorAll('#contenedorExtras .fila-extra-edicion').forEach((fila, i) => {
+            fila.querySelectorAll('[name]').forEach(el => {
+                const m = el.name.match(/^([A-Za-z]+)\[\d+\]$/);
+                if (m) el.name = m[1] + '[' + i + ']';
+            });
+        });
         const quedan = [...document.querySelectorAll('.fila-persiana, .fila-riel, .fila-venta')].filter(f => !f.classList.contains('quitada'));
         if (!quedan.length) {
             e.preventDefault();

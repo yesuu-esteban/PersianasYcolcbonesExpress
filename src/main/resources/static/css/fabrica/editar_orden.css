@@ -20,3 +20,8 @@
 .fila-edicion.fila-venta.quitada .d-flex > div:first-child { opacity: 0.45; text-decoration: line-through; }
 
 .lista-venta { margin: 2px 0 4px; padding-left: 18px; font-size: 0.85rem; }
+
+/* Insumos adicionales del pedido */
+.fila-extra-edicion { border-bottom: 1px dashed #d6dde5; padding: 4px 0 6px; margin-bottom: 4px; }
+.fila-extra-edicion .info-extra { margin-top: 2px; }
+.fila-edicion .seccion-manual { margin-top: 8px; }

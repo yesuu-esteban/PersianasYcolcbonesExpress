@@ -1871,6 +1871,15 @@ public class InventarioServicio {
         revertirRegistros(registros);
     }
 
+    /** Devuelve al inventario SOLO los insumos extra del producto (para cambiarlos en "Editar orden"). */
+    public void revertirSoloExtras(int pedidoId) {
+        List<MaterialUsado> registros = new ArrayList<>();
+        for (MaterialUsado m : materialUsadoRepository.findByPedidoIdOrderByFechaAsc(pedidoId)) {
+            if (esExtra(m)) registros.add(m);
+        }
+        revertirRegistros(registros);
+    }
+
     private void revertirRegistros(List<MaterialUsado> registros) {
         if (registros.isEmpty()) return;
 
