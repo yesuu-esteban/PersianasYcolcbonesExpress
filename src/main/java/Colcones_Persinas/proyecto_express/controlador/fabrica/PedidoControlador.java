@@ -1389,10 +1389,12 @@ public class PedidoControlador {
         List<Map<String, Object>> costos = new ArrayList<>();
         BigDecimal costoTotal = BigDecimal.ZERO;
         int sinCosto = 0;
+        // Insumos adicionales: en la orden completa van en su propia fila (con precio), no dentro del primer producto
+        boolean extrasAparte = ordenCompleta;
         for (int i = 0; i < items.size(); i++) {
             Pedido p = items.get(i);
             Map<String, Object> hoja = hojas.get(i);
-            Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja);
+            Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja, !extrasAparte);
             fila.put("etiqueta", OrdenServicio.etiquetaProducto(i + 1, p));
             filas.add(fila);
             Object resultado = hoja.get("resultadoCostoFabricacion");
@@ -1408,6 +1410,32 @@ public class PedidoControlador {
             }
         }
         double extrasValor = (ordenCompleta && datos != null) ? datos.getValorExtras() : 0.0;
+        if (extrasAparte) {
+            List<String> lineas = new ArrayList<>();
+            for (Pedido p : items) {
+                if (p.isVentaDirecta()) continue;   // las líneas "otro" de la venta directa van en su propia fila
+                for (InventarioServicio.ExtraExistente e : inventarioServicio.extrasParaEditar(p.getId())) {
+                    boolean porMetro = e.insumoId != null && insumoRepository.findById(e.insumoId)
+                            .map(x -> Boolean.TRUE.equals(x.getTieneMedida())).orElse(false);
+                    Double precio = datos != null ? datos.precioExtra(e.insumoId, e.insumoId == null ? e.nombre : null) : null;
+                    String cant = (Math.abs(e.cantidad - Math.rint(e.cantidad)) < 0.0005 ? String.valueOf(Math.round(e.cantidad))
+                            : String.format(java.util.Locale.of("es", "CO"), "%.2f", e.cantidad)) + (porMetro ? " m" : " und.");
+                    lineas.add(e.nombre + " · " + cant + (precio != null && precio > 0 ? " × " + plata(precio) : ""));
+                }
+            }
+            if (!lineas.isEmpty() || extrasValor > 0) {
+                Map<String, Object> f = new HashMap<>();
+                f.put("numero", "➕");
+                f.put("tipo", "Insumos adicionales");
+                f.put("descripcion", "");
+                for (String k : List.of("ancho", "alto", "color", "rollo", "corteTela")) f.put(k, "—");
+                for (String k : List.of("mando", "tuberia", "perfil")) f.put(k, List.of("—"));
+                f.put("insumos", lineas.isEmpty() ? List.of("—") : lineas);
+                f.put("valor", extrasValor);
+                f.put("etiqueta", "Insumos adicionales");
+                filas.add(f);
+            }
+        }
         double subtotal = OrdenServicio.totalVenta(items) + extrasValor;
         double descuento = (ordenCompleta && datos != null) ? datos.descuentoSobre(subtotal) : 0.0;
 
@@ -1901,6 +1929,8 @@ public class PedidoControlador {
                                       @RequestParam(required = false) String descuentoTipo,
                                       @RequestParam(required = false) String descuentoValor,
                                       @RequestParam(required = false, defaultValue = "false") boolean editarExtras,
+                                      @RequestParam(required = false) String ventaDescripcion,
+                                      @RequestParam(required = false, defaultValue = "false") boolean guardarPrecios,
                                       @RequestParam Map<String, String> allParams,
                                       HttpServletRequest request,
                                       RedirectAttributes redirectAttributes) {
@@ -2130,11 +2160,15 @@ public class PedidoControlador {
             return volver;
         }
 
+        // Venta directa nueva (tela sola e insumos) que se agrega a este pedido
+        VentaLeida ventaNueva = leerVentaDirecta(allParams);
+        boolean hayVentaNueva = !(ventaNueva.telas.isEmpty() && ventaNueva.insumos.isEmpty() && ventaNueva.libres.isEmpty());
+
         // Productos que quedan en el pedido
         List<Pedido> quedan = new ArrayList<>();
         for (Pedido p : items) if (!quitar.contains(p)) quedan.add(p);
         quedan.addAll(nuevos);
-        if (quedan.isEmpty()) {
+        if (quedan.isEmpty() && !hayVentaNueva) {
             redirectAttributes.addFlashAttribute("error",
                     "Quitaste todos los productos. Si quieres borrar el pedido completo usa 🗑️ en la lista de pedidos.");
             return volver;
@@ -2182,7 +2216,15 @@ public class PedidoControlador {
                 pedidoRepository.save(p);
             }
             inventarioServicio.aplicarPlanes(planes);
-            // 4) Los insumos adicionales quedan anotados al primer producto que se fabrica
+            // 4) La venta directa nueva: se planea con el inventario como quedó (todo o nada)
+            if (hayVentaNueva) {
+                String desc = ventaDescripcion != null && !ventaDescripcion.isBlank() ? ventaDescripcion.trim() : "Venta directa";
+                Pedido venta = crearVentaDirecta(decorador, cliente, desc, ventaNueva, null);
+                venta.setOrdenId(numero);
+                pedidoRepository.save(venta);
+                quedan.add(venta);
+            }
+            // 5) Los insumos adicionales quedan anotados al primer producto que se fabrica
             if (editarExtras) {
                 Pedido receptor = null;
                 for (Pedido p : quedan) if (!p.isVentaDirecta()) { receptor = p; break; }
@@ -2191,6 +2233,7 @@ public class PedidoControlador {
                 ponerPreciosExtras(datos, extrasNuevos);
             }
             ordenServicio.guardarDatos(datos);
+            if (hayVentaNueva && guardarPrecios) guardarPreciosVenta(ventaNueva, mayorista);
         } catch (InventarioServicio.MaterialInsuficienteException e) {
             deshacerTransaccion();
             redirectAttributes.addFlashAttribute("error", "No se cambió nada: " + e.getMessage());
@@ -2203,6 +2246,7 @@ public class PedidoControlador {
         if (!recalcular.isEmpty()) partes.add(recalcular.size() + " producto(s) recalculados");
         if (!nuevos.isEmpty()) partes.add(nuevos.size() + " agregado(s)");
         if (!quitar.isEmpty()) partes.add(quitar.size() + " quitado(s)");
+        if (hayVentaNueva) partes.add("venta directa agregada");
         redirectAttributes.addFlashAttribute("mensaje", "Pedido #" + numero + " actualizado"
                 + (partes.isEmpty() ? "" : ": " + String.join(", ", partes))
                 + ". Valor total: " + plata(total) + (datos.isTieneDescuento() ? " (con " + datos.getTextoDescuento() + " de descuento)" : "")

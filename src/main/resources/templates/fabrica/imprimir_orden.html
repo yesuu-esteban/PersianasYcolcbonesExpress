@@ -67,10 +67,7 @@
                 </tr>
             </tbody>
             <tfoot>
-                <tr th:if="${ordenExtras > 0}">
-                    <td colspan="11" class="op-derecha">➕ Insumos adicionales</td>
-                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenExtras, 1, 'POINT', 0, 'COMMA')}"></td>
-                </tr>
+                <!-- Los insumos adicionales van como una fila más de la tabla (con su precio) -->
                 <tr th:if="${ordenDescuento > 0}">
                     <td colspan="11" class="op-derecha">Subtotal</td>
                     <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenSubtotal, 1, 'POINT', 0, 'COMMA')}"></td>

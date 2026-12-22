@@ -507,6 +507,8 @@
         });
         const extras = totalExtras();
         subtotal += extras;
+        const ventaNueva = Number(window.totalVentaDirectaActual || 0);   // la que se agrega ahora (venta_directa.js)
+        subtotal += ventaNueva;
         let descuento = 0;
         const chk = document.getElementById('chkDescuento');
         if (chk && chk.checked) {
@@ -524,6 +526,7 @@
         if (persianas) partes.push(persianas + (persianas === 1 ? ' persiana' : ' persianas'));
         if (rieles) partes.push(rieles + (rieles === 1 ? ' riel' : ' rieles'));
         if (ventas) partes.push('venta directa');
+        if (ventaNueva) partes.push('venta nueva ' + plata(ventaNueva));
         if (extras) partes.push('insumos adicionales ' + plata(extras));
         poner('textoResumenOrden', partes.length ? partes.join(' · ') : 'nada (quitaste todo)');
         const etq = document.getElementById('etiquetaMayorista');
@@ -538,6 +541,32 @@
     }
 
     // ═══ Arranque ═══
+
+    // Lo que necesita venta_directa.js (que también se usa aquí para agregar tela sola e insumos)
+    window.esc = esc;
+    window.opcionesPieza = opcionesPieza;
+    window.precioVentaEfectivo = precioEfectivo;
+    window.esPrecioMayorista = esMayorista;
+    window.renumerarFilas = function (filas) {
+        filas.forEach((fila, i) => {
+            fila.querySelectorAll('[name]').forEach(el => {
+                const m = el.name.match(/^([A-Za-z]+)\[\d+\]$/);
+                if (m) el.name = m[1] + '[' + i + ']';
+            });
+        });
+    };
+    window.tablaPasos = function (pasos) {
+        let html = '<table style="width:100%;border-collapse:collapse;margin-top:4px">';
+        (pasos || []).forEach(p => {
+            let info = esc(p.texto);
+            if (p.manual) info = '⭐ ' + info;
+            if (p.descartado) info = '<span style="color:#8a6d00">' + info + '</span>';
+            if (p.nota) info += '<br><small style="color:#8a6d00">⚠ ' + esc(p.nota) + '</small>';
+            html += `<tr style="border-top:1px solid #d6efdd"><td style="padding:2px 4px;font-weight:600;white-space:nowrap">${esc(p.material)}</td>`
+                + `<td style="padding:2px 6px;color:#555;white-space:nowrap">${esc(p.medida)}</td><td style="padding:2px 4px;color:#1a6b3a">${info}</td></tr>`;
+        });
+        return html + '</table>';
+    };
 
     const contP = document.getElementById('contenedorPersianas');
     const contR = document.getElementById('contenedorRieles');
@@ -557,6 +586,8 @@
     // Si cambian a/desde precio mayorista, los insumos que no se escribieron a mano toman el otro precio
     form.querySelectorAll('input[name="mayorista"]').forEach(r => r.addEventListener('change', () => {
         document.querySelectorAll('#contenedorExtras .fila-extra-edicion').forEach(ponerPrecioExtra);
+        // La venta nueva también toma el precio de la otra lista (venta_directa.js escucha esto)
+        document.dispatchEvent(new CustomEvent('cambio-mayorista', { detail: { mayorista: esMayorista() } }));
         recalcular();
     }));
 
@@ -580,6 +611,11 @@
     });
     form.addEventListener('input', recalcular);
     form.addEventListener('change', recalcular);
+    // Al quitar una línea de la venta nueva (✕) también se recalcula
+    ['contenedorTelaVenta', 'contenedorInsumoVenta'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(() => setTimeout(recalcular, 0)).observe(el, { childList: true });
+    });
 
     form.addEventListener('submit', e => {
         // Insumos extra: se numeran 0, 1, 2… en el orden en que se ven (si se borró uno del medio)
@@ -590,7 +626,7 @@
             });
         });
         const quedan = [...document.querySelectorAll('.fila-persiana, .fila-riel, .fila-venta')].filter(f => !f.classList.contains('quitada'));
-        if (!quedan.length) {
+        if (!quedan.length && !document.querySelector('.linea-venta')) {
             e.preventDefault();
             alert('Quitaste todos los productos. Si quieres borrar el pedido completo usa 🗑️ en la lista de pedidos.');
             return;

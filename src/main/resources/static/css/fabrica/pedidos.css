@@ -107,3 +107,8 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
 .cabecera-orden .acciones-orden { gap: 4px; flex-wrap: wrap; }
 .cabecera-orden .acciones-orden .btn { padding: 1px 8px; font-size: 0.78rem; line-height: 1.5; }
 .cabecera-orden .datos-orden { font-size: 0.82rem; }
+
+/* Columna Estado: una sola vez por pedido, en su cabecera */
+.fila-orden td.celda-estado-orden { text-align: center; vertical-align: middle; border-left: 0 !important; }
+.estado-orden { font-size: 0.78rem; padding: 4px 10px; }
+.estado-producto { font-size: 0.68rem; }

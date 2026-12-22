@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=8">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=9">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -112,6 +112,7 @@
                 <th>Medida</th>
                 <th>Color</th>
                 <th>Creado</th>
+                <th style="width:110px;">Estado</th>
             </tr>
         </thead>
         <tbody>
@@ -164,6 +165,12 @@
                         </div>
                     </div>
                 </td>
+                <!-- Estado de TODO el pedido, una sola vez -->
+                <td class="celda-estado-orden">
+                    <span class="badge estado-orden"
+                          th:classappend="${o.estado == 'Despachado'} ? 'bg-success' : (${o.estado == 'Finalizado'} ? 'bg-info text-dark' : (${o.estado == 'En proceso'} ? 'bg-warning text-dark' : 'bg-secondary'))"
+                          th:text="${o.estado}">Pendiente</span>
+                </td>
             </tr>
             <th:block th:each="p, iter : ${o.items}">
                 <tr class="fila-datos fila-de-orden">
@@ -189,9 +196,15 @@
                                th:if="${p.fechaActualizacion != null and p.fechaCreacion != p.fechaActualizacion}"
                                th:text="'Act: ' + ${p.fechaActualizacionFormateada}"></small>
                     </td>
+                    <!-- Solo si el pedido va "En proceso" se ve cuál producto ya está y cuál no -->
+                    <td>
+                        <span class="badge estado-producto" th:if="${o.estado == 'En proceso' and !p.isVentaDirecta()}"
+                              th:classappend="${p.despachado} ? 'bg-success' : (${p.ensamblado} ? 'bg-info text-dark' : 'bg-secondary')"
+                              th:text="${p.despachado} ? 'Despachado' : (${p.ensamblado} ? 'Finalizado' : 'Pendiente')"></span>
+                    </td>
                 </tr>
                 <tr class="fila-detalle detalle-de-orden" th:id="'detalle-' + ${p.id}">
-                    <td colspan="9">
+                    <td colspan="10">
                         <div class="ficha-box" th:if="${p.isVentaDirecta()}">
                             <strong>Venta directa</strong> · <span th:text="${p.descripcion}"></span><br>
                             <strong>Total vendido:</strong> $<span th:text="${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'NONE')}"></span><br>
@@ -233,7 +246,7 @@
                 </tr>
             </th:block>
             <!-- Cierre de la orden: así se ve dónde termina un pedido y empieza el otro -->
-            <tr class="fin-orden"><td colspan="9"></td></tr>
+            <tr class="fin-orden"><td colspan="10"></td></tr>
           </th:block>
         </tbody>
     </table>

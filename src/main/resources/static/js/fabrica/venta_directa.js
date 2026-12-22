@@ -1,4 +1,4 @@
-/* Pantalla: templates/fabrica/nuevo_pedido.html → sección "💵 Venta directa" del pedido completo.
+/* Pantallas: templates/fabrica/nuevo_pedido.html y editar_orden.html → sección "💵 Venta directa".
    Usa lo que deja la plantilla: rollosDisponibles, retazosDisponibles, piezasDisponibles,
    catalogoInsumos y preciosVenta (clave → valor guardado).
    Y de nuevo_pedido.js: esc(), tablaPasos(), renumerarFilas(), opcionesPieza().
@@ -13,9 +13,11 @@
 
 (function () {
     // Dentro del pedido completo (#formOrden) la venta directa es una sección más y es opcional
-    const form = document.getElementById('formVentaDirecta') || document.getElementById('formOrden');
+    // También en "Editar pedido" (#formEditarOrden), para agregarle venta directa a un pedido que ya existe
+    const form = document.getElementById('formVentaDirecta') || document.getElementById('formOrden')
+        || document.getElementById('formEditarOrden');
     if (!form) return;
-    const enPedidoCompleto = form.id === 'formOrden';
+    const enPedidoCompleto = form.id !== 'formVentaDirecta';
 
     const PRECIOS = (typeof preciosVenta !== 'undefined' && preciosVenta) ? preciosVenta : {};
     const fmt = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });

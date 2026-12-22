@@ -70,10 +70,10 @@
             <button type="button" class="btn btn-info btn-sm mt-1" id="btnAgregarRiel">+ Agregar riel</button>
         </section>
 
-        <!-- ═══ VENTA DIRECTA (solo se puede quitar) ═══ -->
-        <section class="seccion-orden" th:unless="${#lists.isEmpty(ventas)}">
+        <!-- ═══ VENTA DIRECTA: la que ya tiene el pedido (se puede quitar) y venta nueva (tela sola e insumos) ═══ -->
+        <section class="seccion-orden">
             <div class="titulo-seccion-orden">
-                <h5>💵 Venta directa</h5>
+                <h5>💵 Venta directa <small class="text-muted fw-normal">(tela sola e insumos sueltos)</small></h5>
             </div>
             <div class="fila-edicion fila-venta" th:each="v : ${ventas}" th:attr="data-total=${v['pedido'].precioVenta}">
                 <input type="hidden" name="vId" th:value="${v['pedido'].id}">
@@ -89,12 +89,37 @@
                                 · $<span th:text="${#numbers.formatDecimal(l.total, 1, 'POINT', 0, 'COMMA')}"></span>
                             </li>
                         </ul>
-                        <small class="text-muted">La venta directa no se edita aquí: si algo cambió, quítala y agrégala en un pedido nuevo.</small>
+                        <small class="text-muted">Esta venta ya está guardada. Si algo cambió, quítala y agrégala de nuevo abajo.</small>
                     </div>
                     <div class="text-end">
                         <span class="precio-producto" th:text="'💲 $' + ${#numbers.formatDecimal(v['pedido'].precioVenta, 1, 'POINT', 0, 'COMMA')}"></span>
                         <button type="button" class="btn btn-outline-danger btn-sm d-block ms-auto mt-2 btn-quitar">Quitar del pedido</button>
                     </div>
+                </div>
+            </div>
+        
+            <!-- Agregar venta directa a este pedido (igual que en "Registrar pedido") -->
+            <div class="venta-nueva mt-2">
+                <p class="fw-semibold mb-1">➕ Agregar venta directa a este pedido</p>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small mb-0" for="ventaDescripcion">Descripción de la venta (opcional)</label>
+                        <input type="text" id="ventaDescripcion" name="ventaDescripcion" class="form-control form-control-sm" placeholder="Ej: tela para cojines">
+                    </div>
+                </div>
+                <p class="fw-semibold small mb-1">🧵 Tela sola (por ancho × alto)</p>
+                <div id="contenedorTelaVenta"></div>
+                <button type="button" class="btn btn-sm btn-outline-dark mb-3" id="btnAgregarTelaVenta">+ Agregar tela</button>
+                <p class="fw-semibold small mb-1">🔧 Insumos</p>
+                <div id="contenedorInsumoVenta"></div>
+                <button type="button" class="btn btn-sm btn-outline-dark" id="btnAgregarInsumoVenta">+ Agregar insumo</button>
+                <div id="previaVenta" class="previsualizacion mt-3" style="display:none"></div>
+                <div class="caja-total-venta mt-3">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" name="guardarPrecios" value="true" id="chkGuardarPrecios" checked>
+                        <label class="form-check-label" for="chkGuardarPrecios">💾 Si cambio un precio, guardarlo como el nuevo precio estándar</label>
+                    </div>
+                    <div class="total-venta">Venta nueva: <strong id="totalVentaDirecta">$0</strong></div>
                 </div>
             </div>
         </section>
@@ -169,7 +194,8 @@
     const opcionesControl    = /*[[${opcionesControl}]]*/ [];
     const extrasExistentes   = /*[[${extrasExistentes}]]*/ [];
 </script>
-<script src="/js/fabrica/editar_orden.js?v=3"></script>
+<script src="/js/fabrica/editar_orden.js?v=4"></script>
+<script src="/js/fabrica/venta_directa.js?v=8"></script>
 </div>
 
 </div>

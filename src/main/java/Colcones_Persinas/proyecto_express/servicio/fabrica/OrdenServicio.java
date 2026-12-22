@@ -329,8 +329,13 @@ public class OrdenServicio {
      *
      * @param hoja lo que arma PedidoControlador.armarHoja para ese producto (material usado, venta…)
      */
-    @SuppressWarnings("unchecked")
     public static Map<String, Object> filaOrdenPedido(int n, Pedido p, Map<String, Object> hoja) {
+        return filaOrdenPedido(n, p, hoja, true);
+    }
+
+    /** @param conExtras false = los insumos adicionales no van en esta fila (van en su propia fila de la orden) */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> filaOrdenPedido(int n, Pedido p, Map<String, Object> hoja, boolean conExtras) {
         Map<String, Object> f = new LinkedHashMap<>();
         boolean venta = p.isVentaDirecta();
         boolean riel = p.isRielOndaSerena();
@@ -398,7 +403,8 @@ public class OrdenServicio {
         if (tuberia.isEmpty()) tuberia.add("—");
         if (perfil.isEmpty()) perfil.add("—");
 
-        Object extras = hoja.get("extrasHistorial");
+        // Los extras de la venta directa son sus líneas "otro", que ya salen en sus líneas de venta
+        Object extras = conExtras && !p.isVentaDirecta() ? hoja.get("extrasHistorial") : null;
         if (extras instanceof List<?> l) {
             for (Object o : l) {
                 if (!(o instanceof MaterialUsado m)) continue;
