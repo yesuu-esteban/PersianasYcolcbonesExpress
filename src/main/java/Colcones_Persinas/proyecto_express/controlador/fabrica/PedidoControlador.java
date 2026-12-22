@@ -1915,6 +1915,21 @@ public class PedidoControlador {
     /** Pantalla para editar TODO el pedido: datos, precios, descuento y cada producto. */
     @GetMapping("/editar-orden/{ordenId}")
     public String editarOrden(@PathVariable("ordenId") int ordenId, Model model, RedirectAttributes redirectAttributes) {
+        try {
+            return armarEdicionOrden(ordenId, model, redirectAttributes);
+        } catch (Exception e) {
+            // Si algo falla al armar la pantalla, se avisa en la lista (con la causa) en vez de una página de error
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Editar pedido " + ordenId + "] " + causa);
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("error", "No se pudo abrir la edición del pedido #" + ordenId + ": "
+                    + (causa.getMessage() != null ? causa.getMessage() : causa.getClass().getSimpleName()));
+            return "redirect:/taller/pedidos";
+        }
+    }
+
+    private String armarEdicionOrden(int ordenId, Model model, RedirectAttributes redirectAttributes) {
         List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
         if (items.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "Ese pedido ya no existe.");

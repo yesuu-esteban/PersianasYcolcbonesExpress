@@ -102,3 +102,8 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
     border-top: 3px solid #212529 !important;
     border-left: 0 !important;
 }
+
+/* Botones de la cabecera del pedido: compactos, del mismo tamaño que el resto de la fila */
+.cabecera-orden .acciones-orden { gap: 4px; flex-wrap: wrap; }
+.cabecera-orden .acciones-orden .btn { padding: 1px 8px; font-size: 0.78rem; line-height: 1.5; }
+.cabecera-orden .datos-orden { font-size: 0.82rem; }
