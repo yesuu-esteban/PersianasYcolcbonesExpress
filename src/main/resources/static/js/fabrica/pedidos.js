@@ -53,6 +53,10 @@ function abrirConfirmacionEliminar(url, desc) {
                 </div>
             </div>`;
         fondo.querySelector('.ce-desc').textContent = desc;
+        // Eliminar una orden completa: el texto ya dice "toda la orden #N de …"
+        if (desc.indexOf('toda la orden') === 0) {
+            fondo.querySelector('.ce-desc').parentElement.firstChild.textContent = '¿Seguro que deseas eliminar ';
+        }
         fondo.addEventListener('click', ev => { if (ev.target === fondo) cerrarConfirmacionEliminar(); });
         fondo.querySelector('.ce-cancelar').addEventListener('click', cerrarConfirmacionEliminar);
         fondo.querySelector('.ce-confirmar').addEventListener('click', () => {

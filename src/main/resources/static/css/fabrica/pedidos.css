@@ -61,3 +61,27 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
 .confirmar-eliminar-caja .ce-check input { margin-top: 4px; width: 1.05rem; height: 1.05rem; }
 .confirmar-eliminar-caja .ce-check small { display: block; color: #6c757d; }
 .confirmar-eliminar-caja .ce-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ── Orden: lo que se guardó junto (persianas, rieles y venta directa) ── */
+.fila-orden td {
+    background: #eef2f7 !important;
+    border-top: 2px solid #212529 !important;
+    padding: 6px 10px !important;
+}
+.cabecera-orden { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.cabecera-orden .datos-orden { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 0.86rem; }
+.cabecera-orden .total-orden { font-weight: 700; color: #0f5132; }
+.cabecera-orden .acciones-orden { display: flex; gap: 6px; align-items: center; }
+.fila-de-orden > td:first-child { border-left: 4px solid #212529; }
+
+/* Orden a precio mayorista y con descuento */
+.badge-mayorista {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #fff3cd;
+    border: 1px solid #dc9b00;
+    color: #5c4300;
+    border-radius: 4px;
+    padding: 1px 7px;
+}
+.descuento-orden { font-size: 0.78rem; color: #8a1c1c; }

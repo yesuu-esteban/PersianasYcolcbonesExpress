@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!--
+  Impresión de TODA una orden (PedidoControlador → /taller/imprimir-orden/{ordenId}):
+   1. ORDEN DE PEDIDO (parte "ordenDePedido", la misma de la impresión de un solo producto):
+      como la hoja de papel, una fila por producto con su valor, el total al cliente y el
+      costo de fabricación de todo el pedido.
+   2. Todos los cortes juntos: telas, tuberías, perfilería, cadenillas, rieles, accesorios…
+   3. La hoja de cada producto (la misma de imprimir_pedido.html, parte "hoja").
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
+    <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=2">
+</head>
+<body>
+
+    <!-- ═══ 1. ORDEN DE PEDIDO ═══ -->
+    <th:block th:fragment="ordenDePedido">
+    <div class="orden-pedido">
+        <div class="op-titulo">
+            <span>ORDEN DE PEDIDO <strong th:text="'#' + ${ordenNumero}">#1</strong></span>
+            <span class="op-mayorista" th:if="${ordenDatos != null and ordenDatos.esMayorista}">🏷️ PRECIO MAYORISTA</span>
+        </div>
+        <div class="op-datos">
+            <div><span class="op-etq">Distribuidor</span><span th:text="${ordenItems[0].nombreDecorador}"></span></div>
+            <div><span class="op-etq">Cliente final</span><span th:text="${ordenItems[0].nombreClienteFinal}"></span></div>
+            <div><span class="op-etq">Teléfono</span><span th:text="${ordenDatos != null and ordenDatos.telefono != null} ? ${ordenDatos.telefono} : '—'"></span></div>
+            <div><span class="op-etq">Fecha</span><span th:text="${ordenItems[0].fechaCreacionFormateada}"></span></div>
+        </div>
+
+        <table class="tabla-op">
+            <thead>
+                <tr>
+                    <th class="c-num">#</th>
+                    <th class="c-tipo">Tipo de producto</th>
+                    <th class="c-med">Ancho</th>
+                    <th class="c-med">Alto</th>
+                    <th>Color</th>
+                    <th>Mando</th>
+                    <th>Rollo</th>
+                    <th>Corte de tela</th>
+                    <th>Tubería</th>
+                    <th>Perfil</th>
+                    <th>Insumos adicionales</th>
+                    <th class="c-valor">Valor total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="f : ${ordenFilas}">
+                    <td class="c-num" th:text="${f['numero']}">1</td>
+                    <td class="c-tipo">
+                        <strong th:text="${f['tipo']}">Persiana</strong>
+                        <span class="op-desc" th:unless="${#strings.isEmpty(f['descripcion'])}" th:text="${f['descripcion']}"></span>
+                    </td>
+                    <td class="c-med" th:text="${f['ancho']}"></td>
+                    <td class="c-med" th:text="${f['alto']}"></td>
+                    <td th:text="${f['color']}"></td>
+                    <td><div th:each="x : ${f['mando']}" th:text="${x}"></div></td>
+                    <td th:text="${f['rollo']}"></td>
+                    <td th:text="${f['corteTela']}"></td>
+                    <td><div th:each="x : ${f['tuberia']}" th:text="${x}"></div></td>
+                    <td><div th:each="x : ${f['perfil']}" th:text="${x}"></div></td>
+                    <td><div th:each="x : ${f['insumos']}" th:text="${x}"></div></td>
+                    <td class="c-valor" th:text="${f['valor'] > 0} ? ('$' + ${#numbers.formatDecimal(f['valor'], 1, 'POINT', 0, 'COMMA')}) : 'sin precio'"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr th:if="${ordenDescuento > 0}">
+                    <td colspan="11" class="op-derecha">Subtotal</td>
+                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenSubtotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+                <tr th:if="${ordenDescuento > 0}" class="op-fila-descuento">
+                    <td colspan="11" class="op-derecha" th:text="'Descuento (' + ${ordenTextoDescuento} + ')'">Descuento</td>
+                    <td class="c-valor" th:text="'− $' + ${#numbers.formatDecimal(ordenDescuento, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+                <tr class="op-fila-total">
+                    <td colspan="11" class="op-derecha">VALOR TOTAL <small>(cliente final)</small></td>
+                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenTotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="op-pie">
+            <div class="op-costo">
+                🧮 <strong>Costo de fabricación</strong>
+                <span th:text="${#lists.size(ordenFilas) > 1} ? '(todo el pedido)' : ''"></span>:
+                <strong th:text="'$' + ${#numbers.formatDecimal(ordenCosto, 1, 'POINT', 0, 'COMMA')}"></strong>
+                <th:block th:each="c : ${ordenCostos}">
+                    <span class="op-aviso" th:unless="${c['resultado'].completo}"
+                          th:text="'⚠ ' + ${c['producto']} + ': faltan precios (' + ${#strings.listJoin(c['resultado'].itemsFaltantes, ', ')} + ')'"></span>
+                </th:block>
+                <span class="op-nota" th:if="${ordenSinCosto > 0}">Rieles y venta directa no tienen costo de fabricación calculado.</span>
+            </div>
+            <div class="op-nota" th:if="${!ordenCompleta}">
+                Este producto es parte del Pedido #<span th:text="${ordenNumero}"></span>: el descuento y el total del
+                pedido salen en "🖨️ Imprimir todo".
+            </div>
+        </div>
+    </div>
+    </th:block><!-- /ordenDePedido -->
+
+    <!-- ═══ 2. Todos los cortes de la orden, por material ═══ -->
+    <div class="etiqueta etiqueta-full bloque-orden">
+        <h3>✂️ Cortes de toda la orden</h3>
+        <p class="sin-material" th:if="${#lists.isEmpty(cortes)}">Esta orden no tiene material registrado.</p>
+
+        <div class="grupo-cortes" th:each="g : ${cortes}">
+            <div class="titulo-grupo" th:text="${g.titulo}">Telas</div>
+            <table class="tabla-material tabla-orden tabla-cortes">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Material</th>
+                        <th>De dónde se corta</th>
+                        <th># y medida original</th>
+                        <th class="num">Cant.</th>
+                        <th>Und.</th>
+                        <th class="num">Sobrante</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${g.lineas}">
+                        <td th:text="${l.producto}"></td>
+                        <td th:text="${l.material}"></td>
+                        <td th:text="${l.pieza}"></td>
+                        <td><span class="badge-id-original" th:if="${!#strings.isEmpty(l.detalle)}" th:text="${l.detalle}"></span></td>
+                        <td class="num"><strong th:text="${l.cantidadTexto}"></strong></td>
+                        <td th:text="${l.unidad}"></td>
+                        <td class="num" th:text="${l.sobranteTexto}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="totales-grupo">
+                <span th:each="t : ${g.totales}" th:text="${t}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ 3. La hoja de cada producto ═══ -->
+    <th:block th:each="h, it : ${hojas}"
+              th:with="pedido=${h['pedido']}, nombresAmigables=${h['nombresAmigables']},
+                       resultadoCostoFabricacion=${h['resultadoCostoFabricacion']},
+                       historialMaterial=${h['historialMaterial']}, extrasHistorial=${h['extrasHistorial']},
+                       lineasVenta=${h['lineasVenta']}, totalVenta=${h['totalVenta']},
+                       materialRiel=${h['materialRiel']}, materialRielPines=${h['materialRielPines']},
+                       materialRiata=${h['materialRiata']}, materialCuerdaOnda=${h['materialCuerdaOnda']},
+                       materialTela=${h['materialTela']}, esRetazo=${h['esRetazo']},
+                       materialTubo=${h['materialTubo']}, materialPesa=${h['materialPesa']},
+                       materialCadenilla=${h['materialCadenilla']}, materialCabezal=${h['materialCabezal']},
+                       enOrden=${true}">
+        <div class="separador-producto">
+            <span th:text="'Producto ' + ${it.count} + ' de ' + ${it.size}">Producto 1 de 3</span>
+            <strong th:text="${ordenFilas[it.index]['etiqueta']}">H1</strong>
+            <span th:text="${ordenFilas[it.index]['tipo']}">Persiana</span>
+        </div>
+        <div th:replace="~{fabrica/imprimir_pedido :: hoja}"></div>
+    </th:block>
+
+    <div class="no-print" style="margin-top:8px; display:flex; gap:8px;">
+        <button onclick="window.history.length > 1 ? window.history.back() : (window.location.href='/taller/pedidos')"
+                style="padding:6px 18px;font-size:0.85rem;cursor:pointer;border:1px solid #6c757d;border-radius:4px;background:#fff;color:#333;">
+            ← Volver
+        </button>
+        <button onclick="window.print()"
+                style="padding:6px 18px;font-size:0.85rem;cursor:pointer;border:1px solid #333;border-radius:4px;background:#212529;color:#fff;">
+            🖨️ Imprimir todo
+        </button>
+    </div>
+    <script src="/js/token-nav.js"></script>
+</body>
+</html>

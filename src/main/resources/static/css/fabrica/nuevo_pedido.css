@@ -83,3 +83,71 @@
     padding: 12px 16px;
 }
 .caja-total-venta .total-venta { font-size: 1.25rem; }
+
+/* ── Pedido completo: persianas, rieles y venta directa en un solo formulario ── */
+.seccion-orden {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    background: #fcfcfd;
+}
+.titulo-seccion-orden { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.titulo-seccion-orden h5 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+.contador-seccion {
+    background: #212529;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 9px;
+}
+.resumen-orden {
+    margin-top: 18px;
+    background: #e8f4ec;
+    border: 1px solid #b9dfc6;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+}
+
+/* ── Precio de cada producto, precio mayorista y totales del pedido ── */
+.precio-producto {
+    margin-left: auto;
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: #146c43;
+    background: #e8f5ee;
+    border-radius: 4px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+.precio-producto.sin-precio { color: #842029; background: #fbe9eb; font-weight: 600; }
+
+.caja-mayorista {
+    background: #fff8e6;
+    border: 1px solid #f0c36d;
+    border-radius: 6px;
+    padding: 6px 10px 6px 42px;
+}
+.badge-mayorista {
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #fff3cd;
+    border: 1px solid #dc9b00;
+    color: #5c4300;
+    border-radius: 4px;
+    padding: 1px 7px;
+}
+
+.tabla-totales-orden { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 0.9rem; }
+.tabla-totales-orden td { padding: 3px 6px; border-bottom: 1px dashed #cfe3d6; vertical-align: middle; }
+.tabla-totales-orden td.num { text-align: right; white-space: nowrap; width: 140px; }
+.tabla-totales-orden .fila-subtotal td { font-weight: 600; border-bottom: 1px solid #9fc7ad; }
+.tabla-totales-orden .fila-descuento td.num { color: #8a1c1c; }
+.tabla-totales-orden .fila-total td { font-size: 1.1rem; font-weight: 800; border-bottom: 0; border-top: 2px solid #146c43; padding-top: 5px; }
+.tabla-totales-orden .fila-total small { font-weight: 400; font-size: 0.75rem; }
+
+/* Tipo de venta: venta normal (por defecto) o precio mayorista */
+.selector-tipo-venta .btn { font-weight: 600; white-space: nowrap; font-size: 0.88rem; padding-left: 6px; padding-right: 6px; }
+.selector-tipo-venta .btn-check:checked + .btn-outline-warning { color: #3d2b00; }

@@ -2,6 +2,7 @@ package Colcones_Persinas.proyecto_express.controlador.fabrica;
 
 import Colcones_Persinas.proyecto_express.modelo.fabrica.Insumo;
 import Colcones_Persinas.proyecto_express.modelo.fabrica.MaterialUsado;
+import Colcones_Persinas.proyecto_express.modelo.fabrica.OrdenPedido;
 import Colcones_Persinas.proyecto_express.modelo.fabrica.Pedido;
 import Colcones_Persinas.proyecto_express.modelo.fabrica.PiezaInsumo;
 import Colcones_Persinas.proyecto_express.modelo.fabrica.VentaDirectaLinea;
@@ -12,6 +13,7 @@ import Colcones_Persinas.proyecto_express.repository.fabrica.PiezaInsumoReposito
 import Colcones_Persinas.proyecto_express.repository.fabrica.VentaDirectaLineaRepository;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.CalculadoraCostoFabricacionServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.InventarioServicio;
+import Colcones_Persinas.proyecto_express.servicio.fabrica.OrdenServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.PrecioVentaServicio;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +53,7 @@ public class PedidoControlador {
     @Autowired private PrecioVentaServicio precioVentaServicio;
     @Autowired private VentaDirectaLineaRepository ventaDirectaLineaRepository;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private OrdenServicio ordenServicio;
 
     /**
      * Vista previa al EDITAR un pedido: calcula como si el material que ya tiene ese
@@ -154,16 +157,24 @@ public class PedidoControlador {
                             || ("con_cabezal".equalsIgnoreCase(sistemaFiltroNorm) == Boolean.TRUE.equals(p.getUsaCabezal())))
                     .collect(Collectors.toList());
 
+            // Una tarjeta por ORDEN (lo que se guardó junto: persianas, rieles y venta directa).
+            // Se pagina por orden, así una orden nunca queda partida entre dos páginas.
+            List<OrdenServicio.OrdenVista> ordenes = OrdenServicio.agrupar(pedidosFiltrados, OrdenServicio.porOrden(todos));
+
             int tamanoPagina = 15;
-            int totalFiltrados = pedidosFiltrados.size();
+            int totalFiltrados = ordenes.size();
             int totalPaginas = (int) Math.ceil((double) totalFiltrados / tamanoPagina);
             if (totalPaginas == 0) totalPaginas = 1;
             int paginaActual = Math.max(0, Math.min(pagina, totalPaginas - 1));
             int desdeIdx = paginaActual * tamanoPagina;
             int hastaIdx = Math.min(desdeIdx + tamanoPagina, totalFiltrados);
-            List<Pedido> pedidosPagina = (desdeIdx < hastaIdx)
-                    ? pedidosFiltrados.subList(desdeIdx, hastaIdx)
+            List<OrdenServicio.OrdenVista> ordenesPagina = (desdeIdx < hastaIdx)
+                    ? ordenes.subList(desdeIdx, hastaIdx)
                     : new ArrayList<>();
+            ordenServicio.ponerDatos(ordenesPagina);   // descuento, precio mayorista y teléfono de cada orden
+            List<Pedido> pedidosPagina = new ArrayList<>();
+            for (OrdenServicio.OrdenVista o : ordenesPagina) pedidosPagina.addAll(o.getItems());
+            model.addAttribute("ordenes", ordenesPagina);
 
             for (Pedido pr : pedidosPagina) {
                 if (ponerPrecioRiel(pr, false)) pedidoRepository.save(pr);   // rieles viejos sin precio
@@ -206,6 +217,7 @@ public class PedidoControlador {
         } catch (Exception e) {
             System.err.println("Error al cargar pedidos: " + e.getMessage());
             model.addAttribute("pedidos",            new ArrayList<Pedido>());
+            model.addAttribute("ordenes",            new ArrayList<OrdenServicio.OrdenVista>());
             model.addAttribute("estadoActivo",       "Todos");
             model.addAttribute("telaUsadaPorPedido", new HashMap<>());
             model.addAttribute("conteoPorDecorador", new HashMap<>());
@@ -403,17 +415,210 @@ public class PedidoControlador {
 
         LocalDateTime fechaInicioElegida = parsearFechaInicio(fechaInicio);
 
+        List<Pedido> pedidosDelLote = new ArrayList<>();
+        List<InventarioServicio.SeleccionManual> seleccionesDelLote = new ArrayList<>();
+        try {
+            armarPersianas(nombreDecorador, nombreClienteFinal, fechaInicioElegida, descripciones, cantidades,
+                    anchos, alturas, colores, mandos, allParams, pedidosDelLote, seleccionesDelLote);
+        } catch (ErrorFormulario e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+
+        // 1) Plan de corte de TODA la orden (todavía no se toca el inventario)
+        List<InventarioServicio.PlanPedido> planes;
+        try {
+            planes = inventarioServicio.planificarLote(pedidosDelLote, seleccionesDelLote);
+        } catch (InventarioServicio.MaterialInsuficienteException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+
+        // 2) Se guardan los pedidos y se descuenta siguiendo el plan
+        try {
+            for (Pedido p : pedidosDelLote) {
+                pedidoRepository.save(p);
+            }
+            inventarioServicio.aplicarPlanes(planes);
+            asignarOrden(pedidosDelLote);
+            if (!pedidosDelLote.isEmpty()) {
+                procesarExtras(pedidosDelLote.get(0), allParams);
+            }
+        } catch (InventarioServicio.MaterialInsuficienteException e) {
+            deshacerTransaccion();
+            redirectAttributes.addFlashAttribute("error",
+                    "No se guardó nada: " + e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+
+        redirectAttributes.addFlashAttribute("mensaje",
+            pedidosDelLote.size() + " pedido(s) creados correctamente. El material de cada uno quedó descontado.");
+        return "redirect:/taller/pedidos";
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // PEDIDO COMPLETO: persianas + rieles + venta directa en UNA sola orden
+    // ═══════════════════════════════════════════════════════════════
+
+    /** Error al leer el formulario: se muestra tal cual y no se guarda nada. */
+    private static class ErrorFormulario extends RuntimeException {
+        ErrorFormulario(String mensaje) { super(mensaje); }
+    }
+
+    /**
+     * Un solo pedido para el mismo cliente con todo lo que lleve: persianas, rieles de onda serena
+     * y venta directa (tela sola e insumos). Queda como UNA orden: en la lista sale junta con su
+     * resumen y se imprime todo en una sola hoja.
+     *
+     *  - Todo o nada: si algo no alcanza en el inventario, no se guarda NADA de la orden.
+     *  - Persianas y rieles se planean juntos (cada uno corta de lo que dejó el anterior). La venta
+     *    directa se planea después de descontar lo anterior, así nunca dos cosas usan la misma pieza.
+     *  - Los insumos extra van una sola vez para toda la orden.
+     */
+    @PostMapping("/guardar-orden")
+    @org.springframework.transaction.annotation.Transactional
+    public String guardarOrden(
+            @RequestParam(required = false) String nombreDecorador,
+            @RequestParam(required = false) String nombreClienteFinal,
+            @RequestParam(required = false) String fechaInicio,
+            @RequestParam(required = false) String telefono,
+            // Precio mayorista y descuento de todo el pedido
+            @RequestParam(required = false, defaultValue = "false") boolean mayorista,
+            @RequestParam(required = false, defaultValue = "false") boolean hacerDescuento,
+            @RequestParam(required = false) String descuentoTipo,
+            @RequestParam(required = false) String descuentoValor,
+            // Persianas
+            @RequestParam(required = false) List<String> descripciones,
+            @RequestParam(required = false) List<Integer> cantidades,
+            @RequestParam(required = false) List<Double> anchos,
+            @RequestParam(required = false) List<Double> alturas,
+            @RequestParam(required = false) List<String> colores,
+            @RequestParam(required = false) List<String> mandos,
+            // Rieles de onda serena
+            @RequestParam(required = false) List<String> rielDescripciones,
+            @RequestParam(required = false) List<Integer> rielCantidades,
+            @RequestParam(required = false) List<String> rielAnchos,
+            @RequestParam(required = false) List<String> rielAlturas,
+            // Venta directa
+            @RequestParam(required = false) String ventaDescripcion,
+            @RequestParam(required = false, defaultValue = "false") boolean guardarPrecios,
+            @RequestParam Map<String, String> allParams,
+            RedirectAttributes redirectAttributes) {
+
+        if (nombreDecorador == null || nombreDecorador.isBlank()
+                || nombreClienteFinal == null || nombreClienteFinal.isBlank()) {
+            redirectAttributes.addFlashAttribute("error", "Escribe el distribuidor y el cliente del pedido.");
+            return "redirect:/taller/nuevo";
+        }
+        String decorador = nombreDecorador.trim();
+        String cliente = nombreClienteFinal.trim();
+        LocalDateTime fechaInicioElegida = parsearFechaInicio(fechaInicio);
+
+        // ── Leer todo ──
+        List<Pedido> fabricados = new ArrayList<>();                     // persianas primero, luego rieles
+        List<InventarioServicio.SeleccionManual> selecciones = new ArrayList<>();   // solo de las persianas
+        int persianas;
+        try {
+            armarPersianas(decorador, cliente, fechaInicioElegida, vacia(descripciones), vacia(cantidades),
+                    vacia(anchos), vacia(alturas), vacia(colores), vacia(mandos), allParams, fabricados, selecciones);
+            persianas = fabricados.size();
+            armarRieles(decorador, cliente, fechaInicioElegida, vacia(rielDescripciones), vacia(rielCantidades),
+                    vacia(rielAnchos), vacia(rielAlturas), allParams, "riel", fabricados);
+        } catch (ErrorFormulario e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+        int rieles = fabricados.size() - persianas;
+        // Precio de cada persiana (con o sin cabezal) y de cada riel, normal o mayorista
+        ponerPreciosVenta(fabricados, mayorista);
+
+        // Datos de todo el pedido: teléfono, precio mayorista y descuento
+        OrdenPedido datos = new OrdenPedido();
+        datos.setTelefono(telefono != null && !telefono.isBlank() ? telefono.trim() : null);
+        datos.setMayorista(mayorista);
+        if (hacerDescuento) {
+            Double valorDescuento = numeroONulo(descuentoValor);
+            boolean porcentaje = !OrdenPedido.DESCUENTO_VALOR.equals(descuentoTipo);
+            if (valorDescuento == null || valorDescuento <= 0) {
+                redirectAttributes.addFlashAttribute("error", "Marcaste descuento pero no escribiste cuánto. No se guardó nada.");
+                return "redirect:/taller/nuevo";
+            }
+            if (porcentaje && valorDescuento > 100) {
+                redirectAttributes.addFlashAttribute("error", "El descuento no puede pasar del 100 %. No se guardó nada.");
+                return "redirect:/taller/nuevo";
+            }
+            datos.setDescuentoTipo(porcentaje ? OrdenPedido.DESCUENTO_PORCENTAJE : OrdenPedido.DESCUENTO_VALOR);
+            datos.setDescuentoValor(valorDescuento);
+        }
+
+        VentaLeida venta = leerVentaDirecta(allParams);
+        boolean hayVenta = !(venta.telas.isEmpty() && venta.insumos.isEmpty() && venta.libres.isEmpty());
+        List<InventarioServicio.ExtraInsumo> extras = leerExtrasComoLista(allParams);
+
+        if (fabricados.isEmpty() && !hayVenta) {
+            redirectAttributes.addFlashAttribute("error",
+                    "El pedido está vacío: agrega al menos una persiana, un riel o algo de venta directa.");
+            return "redirect:/taller/nuevo";
+        }
+
+        // ── 1) Plan de persianas y rieles juntos (todavía no se toca el inventario) ──
+        List<InventarioServicio.PlanPedido> planes = new ArrayList<>();
+        try {
+            if (!fabricados.isEmpty()) planes = inventarioServicio.planificarLote(fabricados, selecciones);
+            inventarioServicio.verificarExtras(extras);
+        } catch (InventarioServicio.MaterialInsuficienteException e) {
+            redirectAttributes.addFlashAttribute("error", "No se guardó nada: " + e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+
+        // ── 2) Guardar y descontar. Si algo falla, se deshace TODO ──
+        List<Pedido> todos = new ArrayList<>(fabricados);
+        try {
+            for (Pedido p : fabricados) pedidoRepository.save(p);
+            inventarioServicio.aplicarPlanes(planes);
+            if (hayVenta) {
+                String desc = ventaDescripcion != null && !ventaDescripcion.isBlank() ? ventaDescripcion.trim() : "Venta directa";
+                todos.add(crearVentaDirecta(decorador, cliente, desc, venta, fechaInicioElegida));
+            }
+            asignarOrden(todos);
+            inventarioServicio.procesarExtras(todos.get(0), extras);
+            datos.setId(todos.get(0).getOrdenClave());
+            ordenServicio.guardarDatos(datos);
+        } catch (InventarioServicio.MaterialInsuficienteException e) {
+            deshacerTransaccion();
+            redirectAttributes.addFlashAttribute("error", "No se guardó nada: " + e.getMessage());
+            return "redirect:/taller/nuevo";
+        }
+
+        int preciosNuevos = (hayVenta && guardarPrecios) ? guardarPreciosVenta(venta, mayorista) : 0;
+        double subtotal = OrdenServicio.totalVenta(todos);
+        double total = subtotal - datos.descuentoSobre(subtotal);
+
+        List<String> partes = new ArrayList<>();
+        if (persianas > 0) partes.add(persianas + (persianas == 1 ? " persiana" : " persianas"));
+        if (rieles > 0) partes.add(rieles + (rieles == 1 ? " riel" : " rieles"));
+        if (hayVenta) partes.add("venta directa");
+        redirectAttributes.addFlashAttribute("mensaje", "Pedido #" + todos.get(0).getOrdenClave() + " guardado: "
+                + unirConY(partes) + (mayorista ? " (precio mayorista)" : "")
+                + ". Valor total: " + plata(total)
+                + (datos.isTieneDescuento() ? " (con " + datos.getTextoDescuento() + " de descuento)" : "")
+                + ". Todo el material quedó descontado."
+                + (preciosNuevos > 0 ? " Se guardaron " + preciosNuevos + " precio(s) nuevo(s) como estándar." : ""));
+        return "redirect:/taller/pedidos";
+    }
+
+    /** Arma las persianas (sin guardar). Agrega a "salida" un pedido por unidad y su selección manual. */
+    private void armarPersianas(String nombreDecorador, String nombreClienteFinal, LocalDateTime fechaInicioElegida,
+                                List<String> descripciones, List<Integer> cantidades, List<Double> anchos,
+                                List<Double> alturas, List<String> colores, List<String> mandos,
+                                Map<String, String> allParams, List<Pedido> salida,
+                                List<InventarioServicio.SeleccionManual> selecciones) {
         int n = anchos.size();
         if (cantidades.size() != n || alturas.size() != n ||
             colores.size()   != n || mandos.size()   != n ||
             descripciones.size() != n) {
-            redirectAttributes.addFlashAttribute("error",
-                "Error al leer el formulario: verifica que todos los campos estén completos.");
-            return "redirect:/taller/nuevo";
+            throw new ErrorFormulario("Error al leer el formulario: verifica que todas las persianas estén completas.");
         }
-
-        List<Pedido> pedidosDelLote = new ArrayList<>();
-        List<InventarioServicio.SeleccionManual> seleccionesDelLote = new ArrayList<>();
 
         for (int i = 0; i < n; i++) {
             boolean tieneCabezal    = leerBooleanoFila(allParams, "cabezales",       i, false);
@@ -467,40 +672,116 @@ public class PedidoControlador {
                 }
                 p.calcularFichaTecnica();
                 p.calcularEstadoGeneral();
-                p.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(p.getAnchoComercialUsado()));
-                pedidosDelLote.add(p);
-                seleccionesDelLote.add(seleccion);
+                p.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(p.getAnchoComercialUsado(), tieneCabezal, false));
+                salida.add(p);
+                selecciones.add(seleccion);
             }
         }
+    }
 
-        // 1) Plan de corte de TODA la orden (todavía no se toca el inventario)
-        List<InventarioServicio.PlanPedido> planes;
-        try {
-            planes = inventarioServicio.planificarLote(pedidosDelLote, seleccionesDelLote);
-        } catch (InventarioServicio.MaterialInsuficienteException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/taller/nuevo";
+    /**
+     * Arma los rieles de onda serena (sin guardar).
+     * prefijo "" = formulario viejo (usaPolea[0], bastonElegido[0]…); "riel" = pedido completo
+     * (rielUsaPolea[0], rielBastonElegido[0]…), para que no se crucen con los campos de las persianas.
+     */
+    private void armarRieles(String nombreDecorador, String nombreClienteFinal, LocalDateTime fechaInicioElegida,
+                             List<String> descripciones, List<Integer> cantidades, List<String> anchos,
+                             List<String> alturas, Map<String, String> allParams, String prefijo,
+                             List<Pedido> salida) {
+        int n = anchos.size();
+        if (cantidades.size() != n || alturas.size() != n || descripciones.size() != n) {
+            throw new ErrorFormulario("Error al leer el formulario: verifica que todos los rieles estén completos.");
         }
+        for (int i = 0; i < n; i++) {
+            double ancho;
+            try {
+                ancho = Double.parseDouble(anchos.get(i).trim().replace(',', '.'));
+            } catch (Exception e) {
+                throw new ErrorFormulario("El ancho del riel #" + (i + 1) + " no es válido.");
+            }
+            if (ancho <= 0) {
+                throw new ErrorFormulario("El ancho del riel #" + (i + 1) + " debe ser mayor a 0.");
+            }
+            double altura = parsearDoubleSeguro(alturas.get(i), 0.0);
 
-        // 2) Se guardan los pedidos y se descuenta siguiendo el plan
-        try {
-            for (Pedido p : pedidosDelLote) {
-                pedidoRepository.save(p);
+            boolean usaPolea = leerBooleanoFila(allParams, campo(prefijo, "usaPolea"), i, false);
+            String bastonElegido = leerTextoOpcionalFila(allParams, campo(prefijo, "bastonElegido"), i);
+            String ladoApertura = leerTextoOpcionalFila(allParams, campo(prefijo, "ladoApertura"), i);
+
+            int cantidad = cantidades.get(i) != null ? cantidades.get(i) : 1;
+            for (int j = 0; j < Math.max(cantidad, 1); j++) {
+                Pedido p = new Pedido();
+                p.setTipo("RIEL_ONDA_SERENA");
+                p.setNombreDecorador(nombreDecorador);
+                p.setNombreClienteFinal(nombreClienteFinal);
+                p.setDescripcion(cantidad > 1
+                        ? descripciones.get(i) + " (" + (j + 1) + "/" + cantidad + ")"
+                        : descripciones.get(i));
+                p.setAncho(ancho);
+                p.setAltura(altura);
+                p.setUsaPolea(usaPolea);
+                p.setUsaCabezal(false);
+                p.setUsaPitilloPesa(false);
+                p.setUsaConectorTope(false);
+                if (fechaInicioElegida != null) {
+                    p.setFechaCreacion(fechaInicioElegida);
+                }
+                p.calcularFichaTecnica();
+                p.calcularEstadoGeneral();
+                p.setBastonElegido(bastonElegido);
+                p.setLadoApertura(ladoApertura);
+                ponerPrecioRiel(p, true);   // precio por metro de ancho (Precios de venta)
+                salida.add(p);
             }
-            inventarioServicio.aplicarPlanes(planes);
-            if (!pedidosDelLote.isEmpty()) {
-                procesarExtras(pedidosDelLote.get(0), allParams);
-            }
-        } catch (InventarioServicio.MaterialInsuficienteException e) {
-            deshacerTransaccion();
-            redirectAttributes.addFlashAttribute("error",
-                    "No se guardó nada: " + e.getMessage());
-            return "redirect:/taller/nuevo";
         }
+    }
 
-        redirectAttributes.addFlashAttribute("mensaje",
-            pedidosDelLote.size() + " pedido(s) creados correctamente. El material de cada uno quedó descontado.");
-        return "redirect:/taller/pedidos";
+    /** Todos los productos guardados juntos quedan con el mismo número de orden (el id del primero). */
+    private void asignarOrden(List<Pedido> pedidos) {
+        if (pedidos.isEmpty()) return;
+        int orden = pedidos.get(0).getId();
+        for (Pedido p : pedidos) {
+            p.setOrdenId(orden);
+            pedidoRepository.save(p);
+        }
+    }
+
+    /**
+     * Precio de venta de cada persiana (valor del m² según rollo y si lleva cabezal) y de cada riel
+     * (valor por metro, con polea o con bastón), de la lista normal o de la mayorista.
+     */
+    private void ponerPreciosVenta(List<Pedido> pedidos, boolean mayorista) {
+        for (Pedido p : pedidos) {
+            if (p.isVentaDirecta()) continue;
+            if (p.isRielOndaSerena()) {
+                ponerPrecioRiel(p, true, mayorista);
+            } else {
+                p.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(p.getAnchoComercialUsado(),
+                        Boolean.TRUE.equals(p.getUsaCabezal()), mayorista));
+            }
+        }
+    }
+
+    /** 1234567 → "$1.234.567". */
+    private static String plata(double v) {
+        return "$" + String.format(java.util.Locale.of("es", "CO"), "%,.0f", v);
+    }
+
+    /** "usaPolea" con prefijo "riel" → "rielUsaPolea". */
+    private static String campo(String prefijo, String nombre) {
+        if (prefijo == null || prefijo.isEmpty()) return nombre;
+        return prefijo + Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
+    }
+
+    private static <T> List<T> vacia(List<T> lista) {
+        return lista != null ? lista : new ArrayList<>();
+    }
+
+    /** "a, b y c". */
+    private static String unirConY(List<String> partes) {
+        if (partes.isEmpty()) return "";
+        if (partes.size() == 1) return partes.get(0);
+        return String.join(", ", partes.subList(0, partes.size() - 1)) + " y " + partes.get(partes.size() - 1);
     }
 
     /**
@@ -548,35 +829,49 @@ public class PedidoControlador {
             return "redirect:/taller/nuevo";
         }
 
-        InventarioServicio.PlanVenta plan;
+        Pedido pedido;
         try {
-            plan = inventarioServicio.planificarVentaDirecta(venta.telas, venta.insumos, true);
+            pedido = crearVentaDirecta("Venta Directa", nombreClienteFinal.trim(),
+                    descripcion != null ? descripcion.trim() : "", venta, null);
+            asignarOrden(List.of(pedido));
         } catch (InventarioServicio.MaterialInsuficienteException e) {
+            deshacerTransaccion();
             redirectAttributes.addFlashAttribute("error", "No se guardó la venta: " + e.getMessage());
             return "redirect:/taller/nuevo";
         }
 
+        int preciosNuevos = guardarPrecios ? guardarPreciosVenta(venta, false) : 0;
+
+        redirectAttributes.addFlashAttribute("mensaje", "Venta directa registrada correctamente."
+                + (preciosNuevos > 0 ? " Se guardaron " + preciosNuevos + " precio(s) nuevo(s) como estándar." : ""));
+        return "redirect:/taller/imprimir/" + pedido.getId();
+    }
+
+    /**
+     * Guarda una venta directa: planea con el inventario COMO ESTÁ AHORA (si ya se descontaron
+     * persianas o rieles de la misma orden, ya no cuentan), descuenta y guarda lo vendido con precio.
+     * Si algo no alcanza lanza MaterialInsuficienteException (y quien la llama deshace todo).
+     */
+    private Pedido crearVentaDirecta(String decorador, String cliente, String descripcion,
+                                     VentaLeida venta, LocalDateTime fechaInicio) {
+        InventarioServicio.PlanVenta plan = inventarioServicio.planificarVentaDirecta(venta.telas, venta.insumos, true);
+
         Pedido pedido = new Pedido();
         pedido.setTipo("VENTA_DIRECTA");
-        pedido.setNombreDecorador("Venta Directa");
-        pedido.setNombreClienteFinal(nombreClienteFinal.trim());
-        pedido.setDescripcion(descripcion != null ? descripcion.trim() : "");
+        pedido.setNombreDecorador(decorador);
+        pedido.setNombreClienteFinal(cliente);
+        pedido.setDescripcion(descripcion != null ? descripcion : "");
         pedido.setUsaCabezal(false);
         pedido.setUsaPitilloPesa(false);
         pedido.setUsaConectorTope(false);
         pedido.setEnsamblado(true);
         pedido.setDespachado(true);
+        if (fechaInicio != null) pedido.setFechaCreacion(fechaInicio);
         pedido.calcularEstadoGeneral();
 
-        try {
-            pedidoRepository.save(pedido);
-            inventarioServicio.aplicarVentaDirecta(pedido, plan);
-            inventarioServicio.procesarExtras(pedido, venta.libres);
-        } catch (InventarioServicio.MaterialInsuficienteException e) {
-            deshacerTransaccion();
-            redirectAttributes.addFlashAttribute("error", "No se guardó nada: " + e.getMessage());
-            return "redirect:/taller/nuevo";
-        }
+        pedidoRepository.save(pedido);
+        inventarioServicio.aplicarVentaDirecta(pedido, plan);
+        inventarioServicio.procesarExtras(pedido, venta.libres);
 
         // Lo vendido, con precio
         double total = 0;
@@ -586,12 +881,7 @@ public class PedidoControlador {
         }
         pedido.setTotalVenta(total);
         pedidoRepository.save(pedido);
-
-        int preciosNuevos = guardarPrecios ? guardarPreciosVenta(venta) : 0;
-
-        redirectAttributes.addFlashAttribute("mensaje", "Venta directa registrada correctamente."
-                + (preciosNuevos > 0 ? " Se guardaron " + preciosNuevos + " precio(s) nuevo(s) como estándar." : ""));
-        return "redirect:/taller/imprimir/" + pedido.getId();
+        return pedido;
     }
 
     /**
@@ -599,9 +889,14 @@ public class PedidoControlador {
      * Devuelve true si cambió (para guardar). Si todavía no hay precio puesto, no toca nada.
      */
     private boolean ponerPrecioRiel(Pedido p, boolean aunqueYaTenga) {
+        return ponerPrecioRiel(p, aunqueYaTenga, false);
+    }
+
+    /** Igual, pero de la lista mayorista si "mayorista" (si el mayorista está vacío, el normal). */
+    private boolean ponerPrecioRiel(Pedido p, boolean aunqueYaTenga, boolean mayorista) {
         if (!p.isRielOndaSerena()) return false;
         if (!aunqueYaTenga && p.getPrecioRielMetro() != null && p.getPrecioRielMetro() > 0) return false;
-        Double v = precioVentaServicio.valor(PrecioVentaServicio.claveRiel(Boolean.TRUE.equals(p.getUsaPolea())));
+        Double v = precioVentaServicio.precioRielMetro(Boolean.TRUE.equals(p.getUsaPolea()), mayorista);
         if (v == null || v <= 0) return false;
         if (v.equals(p.getPrecioRielMetro())) return false;
         p.setPrecioRielMetro(v);
@@ -731,8 +1026,11 @@ public class PedidoControlador {
         return lineas;
     }
 
-    /** Guarda como nuevo estándar los precios de tela (por ancho de rollo) e insumos que se escribieron. */
-    private int guardarPreciosVenta(VentaLeida v) {
+    /**
+     * Guarda como nuevo estándar los precios de tela (por ancho de rollo) e insumos que se escribieron.
+     * Si el pedido es a precio mayorista, se guardan en la lista mayorista.
+     */
+    private int guardarPreciosVenta(VentaLeida v, boolean mayorista) {
         String usuario = usuarioActual();
         int cambiados = 0;
         for (InventarioServicio.ItemTelaVenta it : v.telas) {
@@ -740,8 +1038,8 @@ public class PedidoControlador {
             // El alto va a lo ancho del rollo (si no cabe, se corta girado)
             double altoEnRollo = it.altoCorte <= 3.0 + 0.001 ? it.altoCorte : it.anchoCorte;
             double anchoRollo = PrecioVentaServicio.anchoComercialPara(altoEnRollo);
-            if (precioVentaServicio.guardar(PrecioVentaServicio.claveTela(anchoRollo),
-                    PrecioVentaServicio.nombreTela(anchoRollo), it.precioM2, usuario)) cambiados++;
+            if (precioVentaServicio.guardar(PrecioVentaServicio.clave(PrecioVentaServicio.claveTela(anchoRollo), mayorista),
+                    PrecioVentaServicio.nombre(PrecioVentaServicio.nombreTela(anchoRollo), mayorista), it.precioM2, usuario)) cambiados++;
         }
         for (InventarioServicio.ExtraInsumo ex : v.insumos) {
             if (ex.precio == null || ex.precio <= 0) continue;
@@ -749,7 +1047,8 @@ public class PedidoControlador {
             String nombre = insumo != null
                     ? insumo.getNombre() + (Boolean.TRUE.equals(insumo.getTieneMedida()) ? " (por metro)" : " (por unidad)")
                     : "Insumo #" + ex.insumoId;
-            if (precioVentaServicio.guardar(PrecioVentaServicio.claveInsumo(ex.insumoId), nombre, ex.precio, usuario)) cambiados++;
+            if (precioVentaServicio.guardar(PrecioVentaServicio.clave(PrecioVentaServicio.claveInsumo(ex.insumoId), mayorista),
+                    PrecioVentaServicio.nombre(nombre, mayorista), ex.precio, usuario)) cambiados++;
         }
         return cambiados;
     }
@@ -839,60 +1138,13 @@ public class PedidoControlador {
             return "redirect:/taller/nuevo";
         }
 
-        int n = anchos.size();
-        if (cantidades.size() != n || alturas.size() != n || descripciones.size() != n) {
-            redirectAttributes.addFlashAttribute("error",
-                    "Error al leer el formulario: verifica que todos los rieles estén completos.");
-            return "redirect:/taller/nuevo";
-        }
-
         List<Pedido> pedidosDelLote = new ArrayList<>();
-
-        for (int i = 0; i < n; i++) {
-            double ancho;
-            try {
-                ancho = Double.parseDouble(anchos.get(i).trim());
-            } catch (Exception e) {
-                redirectAttributes.addFlashAttribute("error",
-                        "El ancho del riel #" + (i + 1) + " no es válido.");
-                return "redirect:/taller/nuevo";
-            }
-            if (ancho <= 0) {
-                redirectAttributes.addFlashAttribute("error",
-                        "El ancho del riel #" + (i + 1) + " debe ser mayor a 0.");
-                return "redirect:/taller/nuevo";
-            }
-            double altura = parsearDoubleSeguro(alturas.get(i), 0.0);
-
-            boolean usaPolea = leerBooleanoFila(allParams, "usaPolea", i, false);
-            String bastonElegido = leerTextoOpcionalFila(allParams, "bastonElegido", i);
-            String ladoApertura = leerTextoOpcionalFila(allParams, "ladoApertura", i);
-
-            int cantidad = cantidades.get(i);
-            for (int j = 0; j < Math.max(cantidad, 1); j++) {
-                Pedido p = new Pedido();
-                p.setTipo("RIEL_ONDA_SERENA");
-                p.setNombreDecorador(nombreDecorador);
-                p.setNombreClienteFinal(nombreClienteFinal);
-                p.setDescripcion(cantidad > 1
-                        ? descripciones.get(i) + " (" + (j + 1) + "/" + cantidad + ")"
-                        : descripciones.get(i));
-                p.setAncho(ancho);
-                p.setAltura(altura);
-                p.setUsaPolea(usaPolea);
-                p.setUsaCabezal(false);
-                p.setUsaPitilloPesa(false);
-                p.setUsaConectorTope(false);
-                if (fechaInicioElegida != null) {
-                    p.setFechaCreacion(fechaInicioElegida);
-                }
-                p.calcularFichaTecnica();
-                p.calcularEstadoGeneral();
-                p.setBastonElegido(bastonElegido);
-                p.setLadoApertura(ladoApertura);
-                ponerPrecioRiel(p, true);   // precio por metro de ancho (Precios de venta)
-                pedidosDelLote.add(p);
-            }
+        try {
+            armarRieles(nombreDecorador, nombreClienteFinal, fechaInicioElegida, descripciones, cantidades,
+                    anchos, alturas, allParams, "", pedidosDelLote);
+        } catch (ErrorFormulario e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/taller/nuevo";
         }
 
         if (pedidosDelLote.isEmpty()) {
@@ -916,6 +1168,7 @@ public class PedidoControlador {
                 pedidoRepository.save(p);
             }
             inventarioServicio.aplicarPlanes(planes);
+            asignarOrden(pedidosDelLote);
             procesarExtras(pedidosDelLote.get(0), allParams);
         } catch (InventarioServicio.MaterialInsuficienteException e) {
             deshacerTransaccion();
@@ -1000,15 +1253,18 @@ public class PedidoControlador {
         pedido.setNombreClienteFinal(nombreClienteFinal);
         pedido.setDescripcion(descripcion);
         double anchoRolloAntes = pedido.getAnchoComercialUsado();
+        boolean cabezalAntes = Boolean.TRUE.equals(pedido.getUsaCabezal());
         pedido.setAncho(ancho);
         pedido.setAltura(altura);
-        // Si con la medida nueva cambia el ancho de rollo, cambia el valor del m²
-        if (Math.abs(pedido.getAnchoComercialUsado() - anchoRolloAntes) > 0.001) {
-            pedido.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(pedido.getAnchoComercialUsado()));
-        }
         pedido.setColorTelaDeseado(colorTelaDeseado);
         pedido.setLadoControl(ladoControl);
         pedido.setUsaCabezal(usaCabezal);
+        // Si con la medida nueva cambia el ancho de rollo, o si se puso o quitó el cabezal,
+        // cambia el valor del m² (de la lista mayorista si el pedido es mayorista)
+        if (Math.abs(pedido.getAnchoComercialUsado() - anchoRolloAntes) > 0.001 || cabezalAntes != usaCabezal) {
+            pedido.setPrecioVentaM2(precioVentaServicio.precioPersianaM2(pedido.getAnchoComercialUsado(),
+                    usaCabezal, ordenServicio.esMayorista(pedido)));
+        }
         pedido.setUsaPitilloPesa(usaPitilloPesa);
         pedido.setUsaConectorTope(usaConectorTope);
 
@@ -1121,7 +1377,8 @@ public class PedidoControlador {
         pedido.calcularFichaTecnica();
         pedido.setBastonElegido(bastonElegido);
         pedido.setLadoApertura(ladoApertura);
-        ponerPrecioRiel(pedido, true);   // al editar toma el precio actual (puede cambiar polea ↔ bastón)
+        // Al editar toma el precio actual (puede cambiar polea ↔ bastón), de la lista mayorista si el pedido es mayorista
+        ponerPrecioRiel(pedido, true, ordenServicio.esMayorista(pedido));
 
         List<InventarioServicio.PlanPedido> planes;
         try {
@@ -1261,88 +1518,166 @@ public class PedidoControlador {
     @GetMapping("/imprimir/{id}")
     public String imprimirPedido(@PathVariable("id") int id, Model model) {
         Pedido p = pedidoRepository.findById(id).orElseThrow();
+        Map<String, Object> hoja = armarHoja(p, construirNombresAmigables());
+        model.addAllAttributes(hoja);
+        // Arriba: la orden de pedido con solo este producto. El descuento es de toda la orden,
+        // así que solo se aplica si el producto es lo único que tiene su orden.
+        int orden = p.getOrdenClave();
+        boolean unicoDeSuOrden = ordenServicio.productosDeOrden(orden).size() <= 1;
+        ponerOrdenDePedido(model, orden, List.of(p), List.of(hoja), ordenServicio.datosDe(orden), unicoDeSuOrden);
+        return "fabrica/imprimir_pedido";
+    }
+
+    /**
+     * Lo que necesita la "Orden de pedido" impresa (templates/fabrica/imprimir_orden.html, parte
+     * "ordenDePedido"): encabezado (distribuidor, cliente, teléfono, fecha), una fila por producto como
+     * la hoja de papel, subtotal, descuento, VALOR TOTAL al cliente y el COSTO DE FABRICACIÓN de todo junto.
+     *
+     * @param ordenCompleta true = son todos los productos de la orden (se aplica el descuento)
+     */
+    private void ponerOrdenDePedido(Model model, int ordenNumero, List<Pedido> items, List<Map<String, Object>> hojas,
+                                    OrdenPedido datos, boolean ordenCompleta) {
+        List<Map<String, Object>> filas = new ArrayList<>();
+        List<Map<String, Object>> costos = new ArrayList<>();
+        BigDecimal costoTotal = BigDecimal.ZERO;
+        int sinCosto = 0;
+        for (int i = 0; i < items.size(); i++) {
+            Pedido p = items.get(i);
+            Map<String, Object> hoja = hojas.get(i);
+            Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja);
+            fila.put("etiqueta", OrdenServicio.etiquetaProducto(i + 1, p));
+            filas.add(fila);
+            Object resultado = hoja.get("resultadoCostoFabricacion");
+            if (resultado != null) {
+                BigDecimal t = calculadoraCostoFabricacionServicio.calcular(p).getTotal();
+                if (t != null) costoTotal = costoTotal.add(t);
+                Map<String, Object> c = new HashMap<>();
+                c.put("producto", fila.get("etiqueta"));
+                c.put("resultado", resultado);
+                costos.add(c);
+            } else {
+                sinCosto++;
+            }
+        }
+        double subtotal = OrdenServicio.totalVenta(items);
+        double descuento = (ordenCompleta && datos != null) ? datos.descuentoSobre(subtotal) : 0.0;
+
+        model.addAttribute("ordenNumero", ordenNumero);
+        model.addAttribute("ordenItems", items);
+        model.addAttribute("ordenDatos", datos);
+        model.addAttribute("ordenCompleta", ordenCompleta);
+        model.addAttribute("ordenTexto", OrdenServicio.resumenProductos(items));
+        model.addAttribute("ordenFilas", filas);
+        model.addAttribute("ordenSubtotal", subtotal);
+        model.addAttribute("ordenDescuento", descuento);
+        model.addAttribute("ordenTextoDescuento", datos != null && descuento > 0 ? datos.getTextoDescuento() : "");
+        model.addAttribute("ordenTotal", subtotal - descuento);
+        model.addAttribute("ordenCosto", costoTotal.doubleValue());
+        model.addAttribute("ordenCostos", costos);
+        model.addAttribute("ordenSinCosto", sinCosto);
+    }
+
+    /**
+     * Todo lo que necesita la hoja de UN producto (templates/fabrica/imprimir_pedido.html, parte "hoja"):
+     * el pedido, su material usado y los cortes principales. Se usa para imprimir un producto solo
+     * y para imprimir la orden completa (una hoja por producto).
+     */
+    private Map<String, Object> armarHoja(Pedido p, Map<String, String> nombresAmigables) {
+        Map<String, Object> h = new HashMap<>();
+        int id = p.getId();
         // Rieles guardados antes de tener precio: toman el precio de venta actual
         if (ponerPrecioRiel(p, false)) pedidoRepository.save(p);
         p.calcularFichaTecnica();
-        model.addAttribute("pedido", p);
-        model.addAttribute("nombresAmigables", construirNombresAmigables());
+        h.put("pedido", p);
+        h.put("nombresAmigables", nombresAmigables);
 
         if (!p.isVentaDirecta() && !p.isRielOndaSerena()) {
-            model.addAttribute("resultadoCostoFabricacion", calculadoraCostoFabricacionServicio.calcular(p));
+            h.put("resultadoCostoFabricacion", calculadoraCostoFabricacionServicio.calcular(p));
         }
 
         List<MaterialUsado> historial = inventarioServicio.getHistorialDePedido(id);
-        model.addAttribute("historialMaterial", historial);
+        h.put("historialMaterial", historial);
 
         if (p.isVentaDirecta()) {
             List<VentaDirectaLinea> lineas = ventaDirectaLineaRepository.findByPedidoIdOrderByOrdenAsc(id);
-            model.addAttribute("lineasVenta", lineas);
-            model.addAttribute("totalVenta", lineas.stream().mapToDouble(VentaDirectaLinea::getTotal).sum());
-            return "fabrica/imprimir_pedido";
+            h.put("lineasVenta", lineas);
+            h.put("totalVenta", lineas.stream().mapToDouble(VentaDirectaLinea::getTotal).sum());
+            return h;
         }
 
         if (p.isRielOndaSerena()) {
-            MaterialUsado materialRiel = historial.stream()
+            h.put("materialRiel", historial.stream()
                     .filter(m -> "RIEL".equals(m.getTipoMaterial()) || "RIEL_ONDA_SERENA".equals(m.getTipoMaterial()))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialRiel", materialRiel);
-
-            MaterialUsado materialRielPines = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialRielPines", historial.stream()
                     .filter(m -> "ROACHINA".equals(m.getTipoMaterial()))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialRielPines", materialRielPines);
-
-            MaterialUsado materialRiata = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialRiata", historial.stream()
                     .filter(m -> "RIATA".equals(m.getTipoMaterial()))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialRiata", materialRiata);
-
-            MaterialUsado materialCuerdaOnda = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialCuerdaOnda", historial.stream()
                     .filter(m -> "CORDÓN".equals(m.getTipoMaterial()) || "CORDON".equals(m.getTipoMaterial())
                             || "CUERDA_ONDA_SERENA".equals(m.getTipoMaterial()))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialCuerdaOnda", materialCuerdaOnda);
-
+                    .findFirst().orElse(null));
         } else {
             MaterialUsado materialTela = historial.stream()
                     .filter(m -> "TELA".equals(m.getTipoMaterial()) || "RETAZO".equals(m.getTipoMaterial()))
                     .findFirst().orElse(null);
-            model.addAttribute("materialTela", materialTela);
-            model.addAttribute("esRetazo", materialTela != null && "RETAZO".equals(materialTela.getTipoMaterial()));
+            h.put("materialTela", materialTela);
+            h.put("esRetazo", materialTela != null && "RETAZO".equals(materialTela.getTipoMaterial()));
 
-            MaterialUsado materialTubo = historial.stream()
+            h.put("materialTubo", historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
                             && m.getFuenteDescripcion().toLowerCase().startsWith("tubo"))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialTubo", materialTubo);
-
-            MaterialUsado materialPesa = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialPesa", historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
                             && (m.getFuenteDescripcion().toLowerCase().startsWith("perfil plano")
                                 || m.getFuenteDescripcion().toLowerCase().startsWith("pesa")))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialPesa", materialPesa);
-
-            MaterialUsado materialCadenilla = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialCadenilla", historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
                             && (m.getFuenteDescripcion().toLowerCase().startsWith("cadenilla")
                                 || m.getFuenteDescripcion().toLowerCase().startsWith("cuerda (")))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialCadenilla", materialCadenilla);
-
-            MaterialUsado materialCabezal = historial.stream()
+                    .findFirst().orElse(null));
+            h.put("materialCabezal", historial.stream()
                     .filter(m -> m.getFuenteDescripcion() != null
                             && m.getFuenteDescripcion().toLowerCase().startsWith("cabezal"))
-                    .findFirst().orElse(null);
-            model.addAttribute("materialCabezal", materialCabezal);
+                    .findFirst().orElse(null));
         }
 
-        List<MaterialUsado> extrasHistorial = historial.stream()
+        h.put("extrasHistorial", historial.stream()
                 .filter(InventarioServicio::esExtra)
-                .collect(Collectors.toList());
-        model.addAttribute("extrasHistorial", extrasHistorial);
+                .collect(Collectors.toList()));
+        return h;
+    }
 
-        return "fabrica/imprimir_pedido";
+    /**
+     * Imprimir TODA la orden en una sola impresión: resumen de lo que lleva, todos los cortes
+     * juntos (telas, tuberías, perfilería, cadenillas, rieles…) y después la hoja de cada producto.
+     */
+    @GetMapping("/imprimir-orden/{ordenId}")
+    public String imprimirOrden(@PathVariable("ordenId") int ordenId, Model model, RedirectAttributes redirectAttributes) {
+        List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
+        if (items.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Esa orden ya no existe.");
+            return "redirect:/taller/pedidos";
+        }
+        Map<String, String> nombres = construirNombresAmigables();
+        List<Map<String, Object>> hojas = new ArrayList<>();
+        Map<Integer, List<MaterialUsado>> historialPorPedido = new HashMap<>();
+        for (Pedido p : items) {
+            Map<String, Object> h = armarHoja(p, nombres);
+            hojas.add(h);
+            @SuppressWarnings("unchecked")
+            List<MaterialUsado> hist = (List<MaterialUsado>) h.get("historialMaterial");
+            historialPorPedido.put(p.getId(), hist);
+        }
+        ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
+                ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
+        model.addAttribute("cortes", OrdenServicio.cortesConsolidados(items, historialPorPedido, nombres));
+        model.addAttribute("hojas", hojas);
+        return "fabrica/imprimir_orden";
     }
 
     /**
@@ -1460,6 +1795,38 @@ public class PedidoControlador {
             while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
             System.err.println("[Eliminar pedido " + id + "] " + causa);
             redirectAttributes.addFlashAttribute("error", "No se pudo eliminar el pedido #" + id + ": "
+                    + (causa.getMessage() != null ? causa.getMessage() : causa.getClass().getSimpleName()));
+        }
+        return "redirect:/taller/pedidos";
+    }
+
+    /** Elimina TODOS los productos de una orden (y si se pide, devuelve su material al inventario). */
+    @PostMapping("/eliminar-orden/{ordenId}")
+    @org.springframework.transaction.annotation.Transactional
+    public String eliminarOrden(@PathVariable("ordenId") int ordenId,
+                                @RequestParam(required = false, defaultValue = "false") boolean devolverMaterial,
+                                RedirectAttributes redirectAttributes) {
+        List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
+        if (items.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Esa orden ya no existe.");
+            return "redirect:/taller/pedidos";
+        }
+        try {
+            for (Pedido p : items) {
+                int id = p.getId();
+                pedidoRepository.deleteById(id);
+                ventaDirectaLineaRepository.deleteByPedidoId(id);
+                if (devolverMaterial) inventarioServicio.revertirMaterialDe(id);
+            }
+            ordenServicio.borrarDatos(ordenId);
+            redirectAttributes.addFlashAttribute("mensaje", "Orden #" + ordenId + " eliminada (" + items.size()
+                    + " productos)." + (devolverMaterial ? " El material que había usado volvió al inventario." : ""));
+        } catch (Exception e) {
+            deshacerTransaccion();
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Eliminar orden " + ordenId + "] " + causa);
+            redirectAttributes.addFlashAttribute("error", "No se pudo eliminar la orden #" + ordenId + ": "
                     + (causa.getMessage() != null ? causa.getMessage() : causa.getClass().getSimpleName()));
         }
         return "redirect:/taller/pedidos";

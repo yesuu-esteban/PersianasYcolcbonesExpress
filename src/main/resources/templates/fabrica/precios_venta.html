@@ -5,36 +5,58 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='precios-venta', titulo='💲 Precios de Venta')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/precios.css">
+    <link rel="stylesheet" href="/css/fabrica/precios.css?v=2">
 
     <div class="card-explicacion">
         <strong>¿Qué es esto?</strong> Son los precios con los que se <strong>vende</strong>. El
         <strong>costo de fabricación</strong> es otra cosa y está en <a href="/inventario/precios">🧮 Precios fabricación</a>. Cámbialos aquí cuando quieras: lo que guardes
-        es lo que sale escrito por defecto en las ventas nuevas. Las persianas que ya estaban hechas conservan su precio.
-        En la venta directa también puedes cambiar un precio y, si dejas marcada la casilla, queda guardado aquí.
+        es lo que sale escrito por defecto en los pedidos nuevos. Los pedidos que ya estaban hechos conservan su precio.
+        <br>
+        <strong>Precio mayorista:</strong> es el que se usa cuando al crear el pedido se marca <em>🏷️ Precio mayorista</em>.
+        Si lo dejas vacío, se usa el precio normal.
+        <strong>Con cabezal:</strong> si lo dejas vacío, se usa el de sin cabezal.
     </div>
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
+    <!-- Las 2 columnas de precio (normal y mayorista) de una fila. Solo es el molde
+         (th:if="false" para que no salga aquí suelto); lo usan las tablas de abajo. -->
+    <th:block th:if="${false}"><th:block th:fragment="precios(f)">
+        <td class="col-precio">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text">$</span>
+                <input type="number" step="1" min="0" class="form-control"
+                       th:placeholder="${f.ayudaNormal}"
+                       th:name="'precio[' + ${f.clave} + ']'"
+                       th:value="${f.valor != null} ? ${#numbers.formatDecimal(f.valor, 1, 'NONE', 0, 'POINT')} : ''">
+            </div>
+        </td>
+        <td class="col-precio col-mayorista">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text">$</span>
+                <input type="number" step="1" min="0" class="form-control"
+                       th:placeholder="${f.ayudaMayorista}"
+                       th:name="'precio[' + ${f.claveMayorista} + ']'"
+                       th:value="${f.valorMayorista != null} ? ${#numbers.formatDecimal(f.valorMayorista, 1, 'NONE', 0, 'POINT')} : ''">
+            </div>
+        </td>
+    </th:block></th:block>
+
     <form th:action="@{/inventario/precios-venta/guardar}" method="post">
         <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="bg-white rounded shadow-sm p-3 h-100">
+            <div class="col-12">
+                <div class="bg-white rounded shadow-sm p-3">
                     <h5 class="mb-1">🪟 Persiana blackout <small class="text-muted">(todo incluido)</small></h5>
-                    <p class="text-muted small mb-2">Valor del m² según el ancho del rollo que usa la persiana.</p>
-                    <table class="table table-sm align-middle mb-0">
+                    <p class="text-muted small mb-2">Valor del m² según el ancho del rollo que usa la persiana, sin cabezal y con cabezal.</p>
+                    <table class="table table-sm align-middle mb-0 tabla-precios">
+                        <thead>
+                            <tr><th></th><th class="col-precio">Precio normal</th><th class="col-precio col-mayorista">🏷️ Precio mayorista</th></tr>
+                        </thead>
                         <tbody>
-                            <tr th:each="f : ${persianas}">
+                            <tr th:each="f : ${persianas}" th:classappend="${#strings.startsWith(f.clave, 'PERSIANA_CAB_')} ? 'fila-con-cabezal'">
                                 <td th:text="${f.nombre}"></td>
-                                <td style="width:45%">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text">$</span>
-                                        <input type="number" step="1" min="0" class="form-control"
-                                               th:name="'precio[' + ${f.clave} + ']'"
-                                               th:value="${f.valor != null} ? ${#numbers.formatDecimal(f.valor, 1, 'NONE', 0, 'POINT')} : ''">
-                                    </div>
-                                </td>
+                                <th:block th:replace="~{fabrica/precios_venta :: precios(${f})}"></th:block>
                             </tr>
                         </tbody>
                     </table>
@@ -44,18 +66,14 @@
                 <div class="bg-white rounded shadow-sm p-3 h-100">
                     <h5 class="mb-1">🧵 Solo tela</h5>
                     <p class="text-muted small mb-2">Valor del m² cuando se vende la tela sola (venta directa).</p>
-                    <table class="table table-sm align-middle mb-0">
+                    <table class="table table-sm align-middle mb-0 tabla-precios">
+                        <thead>
+                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                        </thead>
                         <tbody>
                             <tr th:each="f : ${telas}">
                                 <td th:text="${f.nombre}"></td>
-                                <td style="width:45%">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text">$</span>
-                                        <input type="number" step="1" min="0" class="form-control" placeholder="Sin precio"
-                                               th:name="'precio[' + ${f.clave} + ']'"
-                                               th:value="${f.valor != null} ? ${#numbers.formatDecimal(f.valor, 1, 'NONE', 0, 'POINT')} : ''">
-                                    </div>
-                                </td>
+                                <th:block th:replace="~{fabrica/precios_venta :: precios(${f})}"></th:block>
                             </tr>
                         </tbody>
                     </table>
@@ -65,18 +83,14 @@
                 <div class="bg-white rounded shadow-sm p-3 h-100">
                     <h5 class="mb-1">🪟 Riel de onda serena</h5>
                     <p class="text-muted small mb-2">Valor por metro de ancho del riel, según si va con polea (cordón) o con bastón.</p>
-                    <table class="table table-sm align-middle mb-0">
+                    <table class="table table-sm align-middle mb-0 tabla-precios">
+                        <thead>
+                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                        </thead>
                         <tbody>
                             <tr th:each="f : ${rieles}">
                                 <td th:text="${f.nombre}"></td>
-                                <td style="width:45%">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text">$</span>
-                                        <input type="number" step="1" min="0" class="form-control" placeholder="Sin precio"
-                                               th:name="'precio[' + ${f.clave} + ']'"
-                                               th:value="${f.valor != null} ? ${#numbers.formatDecimal(f.valor, 1, 'NONE', 0, 'POINT')} : ''">
-                                    </div>
-                                </td>
+                                <th:block th:replace="~{fabrica/precios_venta :: precios(${f})}"></th:block>
                             </tr>
                         </tbody>
                     </table>
@@ -90,20 +104,18 @@
                         si lo borras del inventario, su precio de venta se borra también.
                         Por unidad, o por metro si el insumo se vende por medida. Vacío = sin precio todavía.
                     </p>
-                    <div class="row g-2">
-                        <div class="col-md-6 col-xl-4" th:each="f : ${insumos}">
-                            <div class="d-flex align-items-center gap-2 border rounded px-2 py-1">
-                                <span class="flex-grow-1 small" th:text="${f.nombre}"></span>
-                                <div class="input-group input-group-sm" style="max-width:150px">
-                                    <span class="input-group-text">$</span>
-                                    <input type="number" step="1" min="0" class="form-control" placeholder="—"
-                                           th:name="'precio[' + ${f.clave} + ']'"
-                                           th:value="${f.valor != null} ? ${#numbers.formatDecimal(f.valor, 1, 'NONE', 0, 'POINT')} : ''">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 text-muted" th:if="${#lists.isEmpty(insumos)}">No hay insumos en el catálogo.</div>
-                    </div>
+                    <table class="table table-sm align-middle mb-0 tabla-precios" th:unless="${#lists.isEmpty(insumos)}">
+                        <thead>
+                            <tr><th>Insumo</th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="f : ${insumos}">
+                                <td class="small" th:text="${f.nombre}"></td>
+                                <th:block th:replace="~{fabrica/precios_venta :: precios(${f})}"></th:block>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="text-muted" th:if="${#lists.isEmpty(insumos)}">No hay insumos en el catálogo.</div>
                 </div>
             </div>
         </div>

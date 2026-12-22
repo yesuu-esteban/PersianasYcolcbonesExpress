@@ -5,243 +5,100 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='➕ Registrar Pedido')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/nuevo_pedido.css">
+    <link rel="stylesheet" href="/css/fabrica/nuevo_pedido.css?v=4">
 
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
 
-    <ul class="nav nav-tabs mb-3">
-        <li class="nav-item">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabFabricacion" type="button">🧵 Fabricación</button>
-        </li>
-        <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabVentaDirecta" type="button">💵 Venta Directa</button>
-        </li>
-        <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRielOnda" type="button">🪟 Riel de Onda Serena</button>
-        </li>
-    </ul>
-
-    <div class="tab-content">
-    <div class="tab-pane fade show active" id="tabFabricacion">
-    <form th:action="@{/taller/guardar-lista}" method="post" class="bg-white p-4 shadow-sm border rounded">
+    <!--
+      UN SOLO PEDIDO para el mismo cliente con todo lo que lleve: persianas, rieles de onda serena y
+      venta directa. Se guarda junto (todo o nada), sale como una sola orden en la lista y se imprime
+      todo en una sola impresión. Las secciones que no se usen se dejan vacías.
+    -->
+    <form id="formOrden" th:action="@{/taller/guardar-orden}" method="post" class="bg-white p-4 shadow-sm border rounded">
 
         <div class="row mb-3">
             <div class="col-md-6">
-                <label class="form-label fw-bold">Nombre del Distribuidor</label>
-                <input type="text" name="nombreDecorador" class="form-control" required>
+                <label class="form-label fw-bold" for="campoDistribuidor">Nombre del Distribuidor</label>
+                <input type="text" id="campoDistribuidor" name="nombreDecorador" class="form-control" required>
             </div>
             <div class="col-md-6">
-                <label class="form-label fw-bold">Nombre del Cliente Final</label>
-                <input type="text" name="nombreClienteFinal" class="form-control" required>
+                <label class="form-label fw-bold" for="campoCliente">Nombre del Cliente Final</label>
+                <input type="text" id="campoCliente" name="nombreClienteFinal" class="form-control" required>
             </div>
         </div>
-        <div class="row mb-4">
-            <div class="col-md-6">
+        <div class="row mb-2">
+            <div class="col-md-4">
+                <label class="form-label fw-bold" for="campoTelefono">Teléfono <small class="text-muted">(opcional)</small></label>
+                <input type="tel" id="campoTelefono" name="telefono" class="form-control" placeholder="Ej: 300 123 4567">
+            </div>
+            <div class="col-md-4">
                 <label class="form-label fw-bold">Fecha de inicio del pedido <small class="text-muted">(opcional)</small></label>
                 <input type="datetime-local" name="fechaInicio" class="form-control">
                 <small class="text-muted" style="font-size:0.76rem;">Déjalo vacío para usar la fecha y hora actuales.</small>
             </div>
-        </div>
-        <hr>
-
-        <div id="contenedor-productos">
-            <div class="fila-producto" data-indice="0">
-                <div class="row align-items-end g-2 mb-1">
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Descripción</label>
-                        <input type="text" name="descripciones" class="form-control form-control-sm campo-desc" placeholder="Descripción" required>
-                    </div>
-                    <div class="col-md-1">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Cant.</label>
-                        <input type="number" name="cantidades" class="form-control form-control-sm campo-cantidad" value="1" min="1" required>
-                    </div>
-                    <div class="col-md-1">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Ancho</label>
-                        <input type="number" step="0.001" name="anchos" class="form-control form-control-sm campo-ancho" placeholder="m" required>
-                    </div>
-                    <div class="col-md-1">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Alto</label>
-                        <input type="number" step="0.001" name="alturas" class="form-control form-control-sm campo-alto" placeholder="m" required>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Color</label>
-                        <select name="colores" class="form-select form-select-sm campo-color">
-                            <option th:each="c : ${listaColores}" th:value="${c}" th:text="${c}"></option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Mando</label>
-                        <select name="mandos" class="form-select form-select-sm">
-                            <option value="Mando Derecho">Mando Derecho</option>
-                            <option value="Mando Izquierdo">Mando Izquierdo</option>
-                        </select>
-                    </div>
-                    <div class="col-md-1 text-center">
-                        <label class="form-label fw-bold mb-1 d-block" style="font-size:0.82rem">Cabezal</label>
-                        <input type="checkbox" name="cabezales[0]" value="true" class="form-check-input fs-5 campo-cabezal">
-                    </div>
-                    <div class="col-md-1"></div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold d-block">Tipo de venta</label>
+                <!-- Por defecto es venta normal. Solo si se escoge "Precio mayorista" se usan los precios mayoristas. -->
+                <div class="btn-group w-100 selector-tipo-venta" role="group" aria-label="Tipo de venta">
+                    <input type="radio" class="btn-check" name="mayorista" value="false" id="tipoVentaNormal" checked>
+                    <label class="btn btn-outline-success" for="tipoVentaNormal">💲 Venta normal</label>
+                    <input type="radio" class="btn-check" name="mayorista" value="true" id="chkMayorista">
+                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio mayorista</label>
                 </div>
-
-                <div class="flags-row ms-1">
-                    <label>
-                        <input type="checkbox" name="usaPitilloPesa[0]" value="true" class="form-check-input campo-pitillo" checked>
-                        🪡 Pitillo
-                    </label>
-                <label style="display:none">
-                    <input type="checkbox" name="usaConectorTope[0]" value="true" class="form-check-input campo-conector">
-                    🔗 Conector / Tope
-                </label>
-                <label class="d-flex align-items-center gap-1">➖ Perfil
-                    <select name="colorPerfil[0]" class="form-select form-select-sm campo-color-perfil" style="width:auto">
-                        <option value="auto">Automático (color de la tela)</option>
-                        <option value="Blanco">Blanco</option>
-                        <option value="Ivory">Ivory</option>
-                        <option value="Gris">Gris</option>
-                    </select>
-                </label>
-                <label class="d-flex align-items-center gap-1">⛓ Cadenilla
-                    <select name="colorCadenilla[0]" class="form-select form-select-sm campo-color-cadenilla" style="width:auto">
-                        <option value="auto">Automático (color de la tela)</option>
-                        <option value="Blanca">Blanca</option>
-                        <option value="Negra">Negra</option>
-                        <option value="Gris">Gris</option>
-                        <option value="Ivory">Ivory</option>
-                    </select>
-                </label>
-                <label class="d-flex align-items-center gap-1" title="La tela baja por delante del tubo">
-                    <input type="checkbox" name="enrolladoContrario[0]" value="true" class="form-check-input campo-enrollado">
-                    🔄 Enrollado al contrario
-                </label>
-                <label class="d-flex align-items-center gap-1" title="Cuántos soportes de unión intermedio lleva">🔗 Soporte unión intermedio
-                    <input type="number" name="soportesUnion[0]" value="0" min="0" max="20" step="1"
-                           class="form-control form-control-sm campo-soportes-union" style="width:70px">
-                </label>
-                    <button type="button" class="toggle-manual" onclick="toggleManual(this)">⚙ Selección manual de material</button>
-                </div>
-
-                <div class="previsualizacion mt-2">
-                    <span class="cargando">Completa ancho, alto y color para ver el material necesario.</span>
-                </div>
-
-                <div class="seccion-manual" style="display:none;">
-                    <div class="fw-bold mb-2" style="font-size:0.82rem">⚙ Selección manual <small class="text-muted">(deja "Automático" para que el sistema elija)</small></div>
-                    <div class="row g-2">
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">🧵 Tela (rollo o retazo)</label>
-                            <select name="retazoManual[0]" class="form-select form-select-sm select-retazo">
-                                <option value="auto">⚡ Automático (retazo si hay, si no rollo)</option>
-                            </select>
-                            <select name="rolloManual[0]" class="form-select form-select-sm select-rollo mt-1">
-                                <option value="auto">⚡ Automático (rollo)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">📏 Tipo de tubo</label>
-                            <select name="tipoTuboManual[0]" class="form-select form-select-sm select-tipo-tubo">
-                                <option value="auto">⚡ Automático (según medida)</option>
-                                <option value="R8">Tubo R8</option>
-                                <option value="R16">Tubo R16</option>
-                                <option value="R24">Tubo R24</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">🎛 Tipo de control</label>
-                            <select name="tipoControlManual[0]" class="form-select form-select-sm select-tipo-control">
-                                <option value="auto">⚡ Automático (según medida)</option>
-                                <option th:each="c : ${opcionesControl}" th:value="${c}"
-                                        th:text="${c == 'Control R24'} ? 'Control R24 (paquete completo)' : (${c == 'Mecanismo R8 A'} ? 'Mecanismo R8 A (solo tubo R8)' : ${c})">Control</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">🔩 Pieza de tubo</label>
-                            <select name="tuboManual[0]" class="form-select form-select-sm select-tubo">
-                                <option value="auto">⚡ Automático</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4 campo-cabezal-manual" style="display:none;">
-                            <label class="form-label">🪟 Pieza de cabezal</label>
-                            <select name="cabezalManual[0]" class="form-select form-select-sm select-cabezal">
-                                <option value="auto">⚡ Automático</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">➖ Pieza de perfil plano</label>
-                            <select name="pesaManual[0]" class="form-select form-select-sm select-pesa">
-                                <option value="auto">⚡ Automático</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
-                            <label class="form-label">⛓ Pieza de cadenilla</label>
-                            <select name="cuerdaManual[0]" class="form-select form-select-sm select-cuerda">
-                                <option value="auto">⚡ Automático</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-lg-4 campo-pitillo-manual">
-                            <label class="form-label">🪡 Pieza de pitillo</label>
-                            <select name="pitilloManual[0]" class="form-select form-select-sm select-pitillo">
-                                <option value="auto">⚡ Automático</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
+                <small class="d-block text-muted mt-1" id="ayudaTipoVenta">Precios normales de "Precios de venta".</small>
             </div>
         </div>
 
-        <button type="button" class="btn btn-info btn-sm mt-1" onclick="agregarFila()">+ Agregar otro producto</button>
+        <!-- ═══ PERSIANAS ═══ -->
+        <section class="seccion-orden">
+            <div class="titulo-seccion-orden">
+                <h5>🧵 Persianas</h5>
+                <span class="contador-seccion" id="contadorPersianas">0</span>
+            </div>
+            <div id="contenedor-productos"></div>
+            <button type="button" class="btn btn-info btn-sm mt-1" onclick="agregarFila()">+ Agregar persiana</button>
+        </section>
 
-        <hr class="mt-4">
+        <!-- ═══ RIELES ═══ -->
+        <section class="seccion-orden">
+            <div class="titulo-seccion-orden">
+                <h5>🪟 Rieles de onda serena</h5>
+                <span class="contador-seccion" id="contadorRieles">0</span>
+            </div>
+            <p class="text-muted small mb-2">Poleas o bastón, riata, soportes y demás accesorios se calculan y descuentan solos.</p>
+            <div id="contenedor-rieles"></div>
+            <button type="button" class="btn btn-info btn-sm mt-1" onclick="agregarFilaRiel()">+ Agregar riel</button>
+        </section>
 
-        <div class="seccion-extras">
-            <p class="fw-bold mb-2">➕ Insumos adicionales (opcional)</p>
-            <p class="text-muted mb-2" style="font-size:0.82rem;">
-                Para cualquier material extra que se agregue a esta orden y que no entra en el cálculo automático
-                de cada producto. Se descuenta del inventario igual que el resto del material.
+        <!-- ═══ VENTA DIRECTA ═══ -->
+        <section class="seccion-orden">
+            <div class="titulo-seccion-orden">
+                <h5>💵 Venta directa <small class="text-muted fw-normal">(tela sola e insumos sueltos)</small></h5>
+                <span class="contador-seccion" id="contadorVenta">0</span>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-6">
+                    <label class="form-label small mb-0" for="ventaDescripcion">Descripción de la venta (opcional)</label>
+                    <input type="text" id="ventaDescripcion" name="ventaDescripcion" class="form-control form-control-sm" placeholder="Ej: tela para cojines, soportes de repuesto">
+                </div>
+            </div>
+
+            <p class="fw-semibold small mb-1">🧵 Tela sola (por ancho × alto)</p>
+            <p class="text-muted small mb-2">
+                El alto va a lo ancho del rollo, igual que en las persianas. Primero se busca un retazo que sirva;
+                si no hay, se corta del rollo más gastado que alcance. El precio es el de <strong>solo tela</strong> por m².
             </p>
-            <div id="contenedorExtras"></div>
-            <button type="button" class="btn btn-sm btn-outline-dark mt-1" onclick="agregarFilaExtra()">+ Agregar insumo extra</button>
-        </div>
+            <div id="contenedorTelaVenta"></div>
+            <button type="button" class="btn btn-sm btn-outline-dark mb-3" id="btnAgregarTelaVenta">+ Agregar tela</button>
 
-        <div class="mt-4">
-            <button type="submit" class="btn btn-success w-100">Guardar todos los pedidos</button>
-            <a href="/taller/pedidos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
-        </div>
-    </form>
-    </div>
-
-    <div class="tab-pane fade" id="tabVentaDirecta">
-        <form th:action="@{/taller/guardar-venta-directa}" method="post" id="formVentaDirecta" class="bg-white p-4 shadow-sm border rounded">
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Cliente</label>
-                    <input type="text" name="nombreClienteFinal" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Descripción (opcional)</label>
-                    <input type="text" name="descripcion" class="form-control" placeholder="Ej: venta mostrador">
-                </div>
-            </div>
-
-            <div class="seccion-extras mb-3">
-                <p class="fw-bold mb-1">🧵 Tela sola (por ancho × alto)</p>
-                <p class="text-muted small mb-2">
-                    El alto va a lo ancho del rollo, igual que en las persianas. Primero se busca un retazo que sirva;
-                    si no hay, se corta del rollo más gastado que alcance. El precio es el de <strong>solo tela</strong> por m².
-                </p>
-                <div id="contenedorTelaVenta"></div>
-                <button type="button" class="btn btn-sm btn-outline-dark" id="btnAgregarTelaVenta">+ Agregar tela</button>
-            </div>
-
-            <div class="seccion-extras mb-3">
-                <p class="fw-bold mb-1">🔧 Insumos</p>
-                <p class="text-muted small mb-2">
-                    Por unidad se descuenta del stock. Por metro se corta de la pieza más pequeña que alcance;
-                    si ninguna alcanza sola, se toma de varias piezas hasta completar. Nunca queda nada en negativo.
-                </p>
-                <div id="contenedorInsumoVenta"></div>
-                <button type="button" class="btn btn-sm btn-outline-dark" id="btnAgregarInsumoVenta">+ Agregar insumo</button>
-            </div>
+            <p class="fw-semibold small mb-1">🔧 Insumos</p>
+            <p class="text-muted small mb-2">
+                Por unidad se descuenta del stock. Por metro se corta de la pieza más pequeña que alcance;
+                si ninguna alcanza sola, se toma de varias piezas hasta completar. Nunca queda nada en negativo.
+            </p>
+            <div id="contenedorInsumoVenta"></div>
+            <button type="button" class="btn btn-sm btn-outline-dark" id="btnAgregarInsumoVenta">+ Agregar insumo</button>
 
             <!-- Qué se corta de dónde y cómo queda el inventario (se llena solo) -->
             <div id="previaVenta" class="previsualizacion mt-3" style="display:none"></div>
@@ -253,111 +110,63 @@
                         💾 Si cambio un precio, guardarlo como el nuevo precio estándar
                     </label>
                 </div>
-                <div class="total-venta">Total: <strong id="totalVentaDirecta">$0</strong></div>
+                <div class="total-venta">Total venta directa: <strong id="totalVentaDirecta">$0</strong></div>
             </div>
+        </section>
 
-            <div class="mt-4">
-                <button type="submit" class="btn btn-success w-100">💾 Registrar Venta Directa</button>
-                <a href="/taller/pedidos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
-            </div>
-        </form>
-    </div>
+        <!-- ═══ EXTRAS ═══ -->
+        <section class="seccion-orden seccion-extras">
+            <p class="fw-bold mb-2">➕ Insumos adicionales (opcional)</p>
+            <p class="text-muted mb-2" style="font-size:0.82rem;">
+                Material extra que no entra en el cálculo automático de ningún producto. Va una sola vez para
+                todo el pedido y se descuenta del inventario igual que el resto.
+            </p>
+            <div id="contenedorExtras"></div>
+            <button type="button" class="btn btn-sm btn-outline-dark mt-1" onclick="agregarFilaExtra()">+ Agregar insumo extra</button>
+        </section>
 
-    <div class="tab-pane fade" id="tabRielOnda">
-        <form th:action="@{/taller/guardar-riel-onda}" method="post" class="bg-white p-4 shadow-sm border rounded">
+        <!-- ═══ RESUMEN, TOTAL Y DESCUENTO ═══ -->
+        <div class="resumen-orden" id="resumenOrden">
+            <strong>🧾 Este pedido lleva:</strong> <span id="textoResumenOrden">nada todavía</span>
+            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio mayorista</span>
 
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Nombre del Distribuidor</label>
-                    <input type="text" name="nombreDecorador" class="form-control" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Nombre del Cliente Final</label>
-                    <input type="text" name="nombreClienteFinal" class="form-control" required>
-                </div>
-            </div>
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Fecha de inicio del pedido <small class="text-muted">(opcional)</small></label>
-                    <input type="datetime-local" name="fechaInicio" class="form-control">
-                    <small class="text-muted" style="font-size:0.76rem;">Déjalo vacío para usar la fecha y hora actuales.</small>
-                </div>
-            </div>
-            <hr>
+            <table class="tabla-totales-orden mt-2">
+                <tbody>
+                    <tr id="totalPersianasFila"><td>🧵 Persianas</td><td class="num" id="totalPersianas">$0</td></tr>
+                    <tr id="totalRielesFila"><td>🪟 Rieles</td><td class="num" id="totalRieles">$0</td></tr>
+                    <tr id="totalVentaFila"><td>💵 Venta directa</td><td class="num" id="totalVenta">$0</td></tr>
+                    <tr class="fila-subtotal"><td>Subtotal</td><td class="num" id="subtotalOrden">$0</td></tr>
+                    <tr class="fila-descuento">
+                        <td>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="hacerDescuento" value="true" id="chkDescuento">
+                                    <label class="form-check-label" for="chkDescuento">✂️ Hacer descuento</label>
+                                </div>
+                                <div class="input-group input-group-sm caja-descuento" style="width:240px">
+                                    <input type="number" min="0" step="0.01" name="descuentoValor" id="descuentoValor"
+                                           class="form-control" placeholder="Cuánto" disabled>
+                                    <select name="descuentoTipo" id="descuentoTipo" class="form-select" style="max-width:120px" disabled>
+                                        <option value="PORCENTAJE">%</option>
+                                        <option value="VALOR">$ pesos</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" id="descuentoOrden">$0</td>
+                    </tr>
+                    <tr class="fila-total"><td>VALOR TOTAL <small>(cliente final)</small></td><td class="num" id="totalOrden">$0</td></tr>
+                </tbody>
+            </table>
+            <div class="small text-danger mt-1" id="avisoSinPrecio" style="display:none"></div>
+            <div class="small text-muted mt-1">Se guarda todo junto: si algo no alcanza en el inventario, no se guarda nada.</div>
+        </div>
 
-            <div id="contenedor-rieles">
-                <div class="fila-riel" data-indice="0">
-                    <div class="row align-items-end g-2 mb-1">
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Descripción</label>
-                            <input type="text" name="descripciones" class="form-control form-control-sm" placeholder="Ej: riel sala principal">
-                        </div>
-                        <div class="col-md-1">
-                            <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Cant.</label>
-                            <input type="number" name="cantidades" class="form-control form-control-sm campo-cantidad-riel" value="1" min="1" required>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Ancho (m)</label>
-                            <input type="number" step="0.001" name="anchos" class="form-control form-control-sm campo-ancho-riel" required>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Alto (m)</label>
-                            <input type="number" step="0.001" name="alturas" class="form-control form-control-sm campo-alto-riel" placeholder="opcional">
-                        </div>
-                        <div class="col-md-3 text-center">
-                            <label class="form-label fw-bold mb-1 d-block" style="font-size:0.82rem">Lleva polea</label>
-                            <input type="checkbox" name="usaPolea[0]" value="true" class="form-check-input fs-5 campo-usa-polea-riel">
-                        </div>
-                        <div class="col-md-1"></div>
-                    </div>
-
-                    <div class="row g-2 mt-2">
-                        <div class="col-md-6 campo-baston-riel" style="display:none;">
-                            <label class="form-label">Bastón</label>
-                            <select name="bastonElegido[0]" class="form-select form-select-sm">
-                                <option value="Bastón 0.80">Bastón 0.80</option>
-                                <option value="Bastón 1.20">Bastón 1.20</option>
-                                <option value="Bastón 1.50">Bastón 1.50</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Abre hacia</label>
-                            <select name="ladoApertura[0]" class="form-select form-select-sm campo-lado-apertura-riel">
-                                <option value="Izquierda">Izquierda</option>
-                                <option value="Derecha">Derecha</option>
-                                <option value="Hacia los extremos">Hacia los extremos</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="previsualizacion-riel previsualizacion mt-2">
-                        <span class="cargando">Completa el ancho para ver el corte estimado.</span>
-                    </div>
-                </div>
-            </div>
-
-            <button type="button" class="btn btn-info btn-sm mt-1" onclick="agregarFilaRiel()">+ Agregar otro riel</button>
-
-            <hr class="mt-4">
-
-            <div class="seccion-extras">
-                <p class="fw-bold mb-2">➕ Insumos adicionales (opcional)</p>
-                <p class="text-muted mb-2" style="font-size:0.82rem;">
-                    Los accesorios obligatorios (poleas/crusador, o tapas/bastón, riata, soportes según corresponda)
-                    ya se calculan y descuentan automáticamente para cada riel. Usa esto solo para material extra
-                    fuera de lo normal, aplicado una sola vez a toda la orden.
-                </p>
-                <div id="contenedorExtrasRiel"></div>
-                <button type="button" class="btn btn-sm btn-outline-dark mt-1" onclick="agregarFilaExtraRiel()">+ Agregar insumo</button>
-            </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-success w-100">💾 Guardar Riel(es) de Onda Serena</button>
-                <a href="/taller/pedidos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
-            </div>
-        </form>
-    </div>
-    </div>
+        <div class="mt-3">
+            <button type="submit" class="btn btn-success w-100">💾 Guardar pedido completo</button>
+            <a href="/taller/pedidos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+        </div>
+    </form>
 
 <script th:inline="javascript">
     const listaColores        = /*[[${listaColores}]]*/        [];
@@ -369,8 +178,8 @@
     const preciosVenta        = /*[[${preciosVenta}]]*/        {};
 </script>
 
-<script src="/js/fabrica/nuevo_pedido.js?v=5"></script>
-<script src="/js/fabrica/venta_directa.js?v=5"></script>
+<script src="/js/fabrica/nuevo_pedido.js?v=8"></script>
+<script src="/js/fabrica/venta_directa.js?v=7"></script>
 </div>
 
 </div>

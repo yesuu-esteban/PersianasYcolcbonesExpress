@@ -35,7 +35,7 @@ body {
    tenga cada cuadro — así los 4 se ven "grandecitos" y parejos. ── */
 .grid-etiquetas {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);   /* corte de tela / perfilería / despacho (sin "Identificación") */
     grid-auto-rows: 1fr;
     gap: 8px;
     margin-bottom: 8px;

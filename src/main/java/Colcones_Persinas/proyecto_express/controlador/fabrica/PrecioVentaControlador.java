@@ -22,10 +22,11 @@ import java.util.Map;
 
 /**
  * Pantalla "Precios de venta" de Fábrica (/inventario/precios-venta):
- *  - Persiana blackout (todo incluido): valor del m² por ancho de rollo.
+ *  - Persiana blackout (todo incluido): valor del m² por ancho de rollo, sin cabezal y con cabezal.
  *  - Solo tela: valor del m² por ancho de rollo.
  *  - Insumos en venta directa: valor por unidad o por metro. Son los mismos insumos
  *    del inventario (si se borra uno del inventario, su precio desaparece).
+ * Cada fila tiene su precio NORMAL y su precio MAYORISTA (vacío = igual al normal).
  * Lo que se guarda aquí es lo que sale escrito por defecto en las ventas.
  * El costo de FABRICACIÓN está aparte, en "Precios" (/inventario/precios).
  */
@@ -41,21 +42,47 @@ public class PrecioVentaControlador {
         this.insumoRepository = insumoRepository;
     }
 
-    /** Una fila de la pantalla. */
+    /** Una fila de la pantalla: precio normal y precio mayorista. */
     public static class Fila {
         private final String clave;
         private final String nombre;
         private final Double valor;
+        private final String ayudaNormal;
+        private final Double valorMayorista;
+        private final String ayudaMayorista;
 
-        public Fila(String clave, String nombre, Double valor) {
+        public Fila(String clave, String nombre, Double valor, String ayudaNormal,
+                    Double valorMayorista, String ayudaMayorista) {
             this.clave = clave;
             this.nombre = nombre;
             this.valor = valor;
+            this.ayudaNormal = ayudaNormal;
+            this.valorMayorista = valorMayorista;
+            this.ayudaMayorista = ayudaMayorista;
         }
 
         public String getClave() { return clave; }
+        public String getClaveMayorista() { return PrecioVentaServicio.claveMayorista(clave); }
         public String getNombre() { return nombre; }
         public Double getValor() { return valor; }
+        /** Lo que se ve dentro de la casilla vacía del precio normal. */
+        public String getAyudaNormal() { return ayudaNormal; }
+        public Double getValorMayorista() { return valorMayorista; }
+        /** Lo que se ve dentro de la casilla vacía del mayorista (qué precio se usa entonces). */
+        public String getAyudaMayorista() { return ayudaMayorista; }
+    }
+
+    /** Arma la fila: si el mayorista está vacío se usa el normal (o el de respaldo). */
+    private Fila fila(String clave, String nombre, String ayudaNormalVacio) {
+        Double normal = precioVentaServicio.valor(clave);
+        Double may = precioVentaServicio.valor(PrecioVentaServicio.claveMayorista(clave));
+        Double efectivo = precioVentaServicio.valorEfectivo(clave);
+        String ayudaMay = efectivo != null ? "Igual al normal (" + plata(efectivo) + ")" : "Igual al normal";
+        return new Fila(clave, nombre, normal, ayudaNormalVacio, may, ayudaMay);
+    }
+
+    private static String plata(double v) {
+        return "$" + String.format(java.util.Locale.of("es", "CO"), "%,.0f", v);
     }
 
     @GetMapping
@@ -66,19 +93,23 @@ public class PrecioVentaControlador {
         List<Fila> telas = new ArrayList<>();
         for (double a : PrecioVentaServicio.ANCHOS) {
             String cp = PrecioVentaServicio.clavePersiana(a);
-            persianas.add(new Fila(cp, PrecioVentaServicio.nombrePersiana(a), precioVentaServicio.valor(cp)));
+            persianas.add(fila(cp, PrecioVentaServicio.nombrePersiana(a, false), "Sin precio"));
+            String cc = PrecioVentaServicio.clavePersianaCabezal(a);
+            Double sinCabezal = precioVentaServicio.valorEfectivo(cp);
+            persianas.add(fila(cc, PrecioVentaServicio.nombrePersiana(a, true),
+                    sinCabezal != null ? "Igual que sin cabezal (" + plata(sinCabezal) + ")" : "Igual que sin cabezal"));
             String ct = PrecioVentaServicio.claveTela(a);
-            telas.add(new Fila(ct, PrecioVentaServicio.nombreTela(a), precioVentaServicio.valor(ct)));
+            telas.add(fila(ct, PrecioVentaServicio.nombreTela(a), "Sin precio"));
         }
         List<Fila> insumos = new ArrayList<>();
         for (Insumo i : insumoRepository.findAllByOrderByNombreAsc()) {
             String c = PrecioVentaServicio.claveInsumo(i.getId());
-            insumos.add(new Fila(c, nombreInsumo(i), precioVentaServicio.valor(c)));
+            insumos.add(fila(c, nombreInsumo(i), "—"));
         }
         List<Fila> rieles = new ArrayList<>();
         for (boolean conPolea : new boolean[]{true, false}) {
             String cr = PrecioVentaServicio.claveRiel(conPolea);
-            rieles.add(new Fila(cr, PrecioVentaServicio.nombreRiel(conPolea), precioVentaServicio.valor(cr)));
+            rieles.add(fila(cr, PrecioVentaServicio.nombreRiel(conPolea), "Sin precio"));
         }
         model.addAttribute("rieles", rieles);
         model.addAttribute("persianas", persianas);
@@ -113,7 +144,7 @@ public class PrecioVentaControlador {
             String k = e.getKey();
             if (!k.startsWith("precio[") || !k.endsWith("]")) continue;
             String clave = k.substring(7, k.length() - 1);
-            if (!clave.matches("(PERSIANA|TELA)_\\d\\.\\d\\d|INSUMO_\\d+|RIEL_(POLEA|BASTON)")) continue;
+            if (!clave.matches("(MAY_)?((PERSIANA(_CAB)?|TELA)_\\d\\.\\d\\d|INSUMO_\\d+|RIEL_(POLEA|BASTON))")) continue;
             Double valor = leer(e.getValue());
             if (valor == null) continue;
             if (precioVentaServicio.guardar(clave, nombreDe(clave), valor, usuario)) cambiados++;
@@ -125,7 +156,13 @@ public class PrecioVentaControlador {
     }
 
     private String nombreDe(String clave) {
-        if (clave.startsWith("PERSIANA_")) return PrecioVentaServicio.nombrePersiana(Double.parseDouble(clave.substring(9)));
+        boolean mayorista = PrecioVentaServicio.esMayorista(clave);
+        return PrecioVentaServicio.nombre(nombreNormalDe(PrecioVentaServicio.claveNormal(clave)), mayorista);
+    }
+
+    private String nombreNormalDe(String clave) {
+        if (clave.startsWith("PERSIANA_CAB_")) return PrecioVentaServicio.nombrePersiana(Double.parseDouble(clave.substring(13)), true);
+        if (clave.startsWith("PERSIANA_")) return PrecioVentaServicio.nombrePersiana(Double.parseDouble(clave.substring(9)), false);
         if (clave.startsWith("TELA_")) return PrecioVentaServicio.nombreTela(Double.parseDouble(clave.substring(5)));
         if (clave.startsWith("RIEL_")) return PrecioVentaServicio.nombreRiel(PrecioVentaServicio.CLAVE_RIEL_POLEA.equals(clave));
         try {

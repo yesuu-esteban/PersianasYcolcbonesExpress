@@ -89,6 +89,14 @@ public class Pedido {
     @Column(name = "precio_riel_metro")
     private Double precioRielMetro;
 
+    /**
+     * Orden a la que pertenece: todos los productos que se guardaron juntos en un solo pedido
+     * (persianas, rieles y venta directa) llevan el mismo número, que es el id del primero.
+     * Los pedidos viejos lo tienen vacío: cada uno es su propia orden.
+     */
+    @Column(name = "orden_id")
+    private Integer ordenId;
+
     /** Solo venta directa: total vendido (suma de sus líneas con precio). */
     @Column(name = "total_venta")
     private Double totalVenta;
@@ -163,6 +171,12 @@ public class Pedido {
     @Transient
     public String getFechaActualizacionFormateada() {
         return this.fechaActualizacion != null ? this.fechaActualizacion.format(FORMATO_FECHA) : "";
+    }
+
+    /** Número de la orden (si es un pedido viejo sin orden, su propio id). */
+    @Transient
+    public int getOrdenClave() {
+        return ordenId != null ? ordenId : id;
     }
 
     @Transient

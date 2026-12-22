@@ -1,0 +1,168 @@
+/* Pantalla: templates/fabrica/imprimir_orden.html (usa también imprimir_pedido.css) */
+
+.bloque-orden { margin-bottom: 8px; }
+
+.tabla-orden { width: 100%; }
+.tabla-orden td.num, .tabla-orden th.num { text-align: right; white-space: nowrap; }
+/* La columna del detalle (tenía → quedan) va en texto corrido, sin cajita angosta */
+.tabla-orden .badge-id-original {
+    display: inline;
+    white-space: normal;
+    word-break: normal;
+    font-family: inherit;
+    font-size: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0b5394;
+}
+/* Anchos de columna propios (los de imprimir_pedido.css son para su tabla de 7 columnas) */
+.tabla-resumen th:nth-child(1), .tabla-resumen td:nth-child(1) { width: 34%; }
+.tabla-resumen th:nth-child(2), .tabla-resumen td:nth-child(2) { width: 18%; }
+.tabla-resumen th:nth-child(3), .tabla-resumen td:nth-child(3) { width: 30%; }
+.tabla-resumen th:nth-child(4), .tabla-resumen td:nth-child(4) { width: 18%; }
+.tabla-cortes th:nth-child(1), .tabla-cortes td:nth-child(1) { width: 21%; }
+.tabla-cortes th:nth-child(2), .tabla-cortes td:nth-child(2) { width: 15%; }
+.tabla-cortes th:nth-child(3), .tabla-cortes td:nth-child(3) { width: 11%; }
+.tabla-cortes th:nth-child(4), .tabla-cortes td:nth-child(4) { width: 33%; }
+.tabla-cortes th:nth-child(5), .tabla-cortes td:nth-child(5) { width: 7%; }
+.tabla-cortes th:nth-child(6), .tabla-cortes td:nth-child(6) { width: 5%; }
+.tabla-cortes th:nth-child(7), .tabla-cortes td:nth-child(7) { width: 8%; }
+.tabla-orden tfoot td { border-top: 2px solid #333; padding-top: 4px; font-size: 0.72rem; }
+
+.grupo-cortes { margin-top: 8px; page-break-inside: avoid; break-inside: avoid; }
+.grupo-cortes:first-of-type { margin-top: 2px; }
+.titulo-grupo {
+    font-weight: 700;
+    font-size: 0.74rem;
+    background: #f1f3f5;
+    border-left: 4px solid #212529;
+    padding: 2px 8px;
+    margin-bottom: 3px;
+}
+.totales-grupo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+    font-size: 0.64rem;
+    color: #333;
+    margin-top: 3px;
+    padding: 2px 8px;
+    border-top: 1px dashed #bbb;
+}
+.totales-grupo span::before { content: "Σ "; color: #888; }
+
+/* Cada producto de la orden: barra con su número antes de su hoja */
+.separador-producto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    align-items: baseline;
+    background: #212529;
+    color: #fff;
+    border-radius: 4px;
+    padding: 3px 10px;
+    margin: 12px 0 6px;
+    font-size: 0.72rem;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+.separador-producto span { opacity: 0.8; }
+
+/* ═══ ORDEN DE PEDIDO (como la hoja de papel) ═══ */
+.orden-pedido {
+    border: 1.5px solid #222;
+    border-radius: 4px;
+    padding: 8px 10px 6px;
+    margin-bottom: 10px;
+    background: #fff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+.op-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    border-bottom: 1.5px solid #222;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+}
+.op-titulo strong { font-size: 1.05rem; }
+.op-mayorista {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: #fff3cd;
+    border: 1px solid #dc9b00;
+    color: #5c4300;
+    border-radius: 3px;
+    padding: 1px 8px;
+}
+.op-datos {
+    display: grid;
+    grid-template-columns: 1.3fr 1.3fr 1fr 1fr;
+    gap: 4px 14px;
+    font-size: 0.72rem;
+    margin-bottom: 6px;
+}
+.op-datos > div { border-bottom: 1px solid #999; padding-bottom: 1px; min-width: 0; }
+.op-etq {
+    display: block;
+    font-size: 0.56rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #555;
+    letter-spacing: 0.04em;
+}
+
+.tabla-op {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.6rem;
+    line-height: 1.25;
+}
+.tabla-op th, .tabla-op td {
+    border: 1px solid #444;
+    padding: 2px 4px;
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: break-word;
+}
+.tabla-op thead th {
+    background: #f0f0f0;
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    vertical-align: bottom;
+}
+.tabla-op .c-num { width: 2.2%; text-align: center; }
+.tabla-op .c-tipo { width: 11%; }
+.tabla-op .c-med { width: 4.3%; text-align: right; white-space: nowrap; }
+.tabla-op th:nth-child(5) { width: 6.5%; }   /* color */
+.tabla-op th:nth-child(6) { width: 9%; }     /* mando */
+.tabla-op th:nth-child(7) { width: 9.5%; }   /* rollo */
+.tabla-op th:nth-child(8) { width: 8.5%; }   /* corte de tela */
+.tabla-op th:nth-child(9) { width: 10.5%; }  /* tubería */
+.tabla-op th:nth-child(10) { width: 13%; }   /* perfil */
+.tabla-op th:nth-child(11) { width: 11%; }   /* insumos */
+.tabla-op .c-valor { width: 9.9%; text-align: right; white-space: nowrap; }
+.tabla-op td > div + div { border-top: 1px dotted #bbb; margin-top: 1px; padding-top: 1px; }
+.op-desc { display: block; color: #444; font-size: 0.58rem; }
+.tabla-op tfoot td { border: 1px solid #444; font-size: 0.66rem; }
+.tabla-op .op-derecha { text-align: right; font-weight: 600; }
+.op-fila-descuento td { color: #8a1c1c; }
+.op-fila-total td { font-size: 0.78rem; font-weight: 800; background: #f6f6f6; }
+.op-fila-total small { font-weight: 400; font-size: 0.6rem; }
+
+.op-pie { margin-top: 6px; font-size: 0.68rem; }
+.op-costo {
+    background: #fff8e1;
+    border-left: 4px solid #dc9b00;
+    border-radius: 3px;
+    padding: 3px 8px;
+    color: #4a3700;
+}
+.op-aviso { display: block; font-size: 0.6rem; color: #8a1c1c; }
+.op-nota { display: block; font-size: 0.6rem; color: #666; margin-top: 2px; }

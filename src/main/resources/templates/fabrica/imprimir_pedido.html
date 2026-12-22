@@ -2,55 +2,23 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${pedido.isVentaDirecta()} ? 'Venta Directa' : 'Orden de Fabricación'">Orden de Fabricación</title>
-    <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css">
+    <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
+    <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=2">
 </head>
 <body>
 
-    <!-- Encabezado -->
-    <div class="encabezado-reporte no-print-hide">
-        <span class="titulo" th:text="${pedido.isVentaDirecta()} ? '🧾 Venta Directa' : '📄 Orden de Fabricación'">📄 Orden de Fabricación</span>
-        <div class="partes">
-            <span th:unless="${pedido.isVentaDirecta()}"><strong>Distribuidor</strong><span th:text="${pedido.nombreDecorador}"></span></span>
-            <span><strong th:text="${pedido.isVentaDirecta()} ? 'Cliente' : 'Cliente final'">Cliente final</strong><span th:text="${pedido.nombreClienteFinal}"></span></span>
-        </div>
-    </div>
+    <!-- Orden de pedido (encabezado, fila del producto, valor y costo): la misma de imprimir_orden.html -->
+    <th:block th:replace="~{fabrica/imprimir_orden :: ordenDePedido}"></th:block>
 
+    <!-- "hoja": todo lo de UN producto. También la usa imprimir_orden.html (una hoja por producto
+         de la orden), por eso todo lo que va aquí adentro sale de variables, no del controlador directo. -->
+    <th:block th:fragment="hoja">
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- VISTA: RIEL DE ONDA SERENA                                     -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div class="grid-etiquetas" th:if="${pedido.isRielOndaSerena()}">
 
-        <!-- 1: Identificación -->
-        <div class="etiqueta">
-            <h3>📦 Identificación</h3>
-            <p><strong>Distribuidor:</strong> <span th:text="${pedido.nombreDecorador}"></span></p>
-            <p><strong>Cliente:</strong>      <span th:text="${pedido.nombreClienteFinal}"></span></p>
-            <p><strong>Descripción:</strong>  <span th:text="${pedido.descripcion}"></span></p>
-            <p><strong>Ancho:</strong>
-                <span th:text="${#numbers.formatDecimal(pedido.ancho,1,2)+' m'}"></span>
-                <span th:if="${pedido.altura != null and pedido.altura > 0}"
-                      th:text="' · Alto: ' + ${#numbers.formatDecimal(pedido.altura,1,2)} + ' m'"></span>
-            </p>
-            <p><strong>Sistema:</strong>
-                <span class="badge badge-riel">RIEL DE ONDA SERENA</span>
-            </p>
-            <p><strong>Config:</strong>
-                <span class="badge" th:classappend="${pedido.usaPolea}?'badge-con':'badge-sin'"
-                      th:text="${pedido.usaPolea} ? 'CON POLEA' : 'SIN POLEA'"></span>
-            </p>
-            <p><strong>Abre hacia:</strong> <span th:text="${pedido.ladoApertura}"></span></p>
-
-            <div class="costo-fabrica-box" th:if="${pedido.precioVenta > 0}">
-                💲 Precio de Venta: $<span th:text="${#numbers.formatDecimal(pedido.precioVenta, 1, 'POINT', 0, 'NONE')}"></span>
-                <span style="display:block;font-size:0.62rem;font-weight:400;"
-                      th:text="${#numbers.formatDecimal(pedido.ancho, 1, 2)} + ' m × $' + ${#numbers.formatDecimal(pedido.precioRielMetro, 1, 'POINT', 0, 'NONE')} + ' por metro (' + (${pedido.usaPolea} ? 'con polea' : 'con bastón') + ')'"></span>
-            </div>
-            <div class="costo-fabrica-box" style="background:#fff3cd;border-left-color:#dc9b00;color:#5c4300;"
-                 th:unless="${pedido.precioVenta > 0}">
-                💲 Precio de Venta: sin precio. Ponlo en Precios de venta → 🪟 Riel de onda serena.
-            </div>
-        </div>
 
         <!-- 2: Corte de riel -->
         <div class="etiqueta">
@@ -216,37 +184,6 @@
 
     <div class="grid-etiquetas" th:unless="${pedido.isRielOndaSerena() or pedido.isVentaDirecta()}">
 
-        <!-- 1: Identificación -->
-        <div class="etiqueta">
-            <h3>📦 Identificación</h3>
-            <p><strong>Distribuidor:</strong> <span th:text="${pedido.nombreDecorador}"></span></p>
-            <p><strong>Cliente:</strong>      <span th:text="${pedido.nombreClienteFinal}"></span></p>
-            <p><strong>Descripción:</strong>  <span th:text="${pedido.descripcion}"></span></p>
-            <p><strong>Medida final:</strong>
-                <span th:text="${#numbers.formatDecimal(pedido.ancho,1,2)+'m × '+#numbers.formatDecimal(pedido.altura,1,2)+'m'}"></span>
-            </p>
-            <p><strong>Sistema:</strong>
-                <span class="badge" th:classappend="${pedido.usaCabezal}?'badge-con':'badge-sin'"
-                      th:text="${pedido.tipoSistema}"></span>
-            </p>
-            <p><strong>Mando:</strong>   <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
-            <p th:if="${pedido.alContrario}"><strong>🔄 ENROLLADO AL CONTRARIO</strong></p>
-            <p><strong>Cadenilla:</strong>
-                <span th:text="${materialCadenilla != null} ? (${#strings.contains(materialCadenilla.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialCadenilla.fuenteDescripcion,'(')} : ${materialCadenilla.fuenteDescripcion}) : ${pedido.textoCadenilla}"></span>
-                · <span th:text="${pedido.medidaCuerda}"></span></p>
-            <p><strong>Control:</strong> <span th:text="${pedido.tipoControl}"></span></p>
-
-            <div class="costo-fabrica-box">
-                💲 Precio de Venta: $<span th:text="${#numbers.formatDecimal(pedido.precioVenta, 1, 'POINT', 0, 'NONE')}"></span>
-            </div>
-            <div class="costo-fabrica-box" style="background:#fff3cd;border-left-color:#dc9b00;color:#5c4300;margin-top:4px;"
-                 th:if="${resultadoCostoFabricacion != null}">
-                🧮 Costo Fabricación (real): $<span th:text="${#numbers.formatDecimal(resultadoCostoFabricacion.total, 1, 'POINT', 0, 'NONE')}"></span>
-                <span th:unless="${resultadoCostoFabricacion.completo}" style="display:block;font-size:0.62rem;font-weight:400;">
-                    ⚠ Faltan precios: <span th:text="${#strings.listJoin(resultadoCostoFabricacion.itemsFaltantes, ', ')}"></span>
-                </span>
-            </div>
-        </div>
 
         <!-- 2: Corte de tela -->
         <div class="etiqueta">
@@ -350,9 +287,15 @@
                 <span th:text="${#numbers.formatDecimal(pedido.ancho,1,2)+'m × '+#numbers.formatDecimal(pedido.altura,1,2)+'m'}"></span>
             </p>
             <p><strong>Color:</strong> <span th:text="${pedido.colorTelaDeseado}"></span></p>
+            <p><strong>Sistema:</strong>
+                <span class="badge" th:classappend="${pedido.usaCabezal}?'badge-con':'badge-sin'"
+                      th:text="${pedido.tipoSistema}"></span>
+            </p>
             <p><strong>Mando:</strong>  <span class="valor-mando" th:text="${pedido.ladoControl}"></span></p>
             <p th:if="${pedido.alContrario}"><strong>🔄 Enrollado al contrario</strong></p>
-            <p><strong>Cadenilla:</strong> <span th:text="${pedido.medidaCuerda}"></span></p>
+            <p><strong>Cadenilla:</strong>
+                <span th:text="${materialCadenilla != null} ? (${#strings.contains(materialCadenilla.fuenteDescripcion,'(')} ? ${#strings.substringBefore(materialCadenilla.fuenteDescripcion,'(')} : ${materialCadenilla.fuenteDescripcion}) : ${pedido.textoCadenilla}"></span>
+                · <span th:text="${pedido.medidaCuerda}"></span></p>
             <p><strong>Control:</strong><span th:text="${pedido.tipoControl}"></span></p>
 
             <div th:if="${extrasHistorial != null and not #lists.isEmpty(extrasHistorial)}"
@@ -371,8 +314,9 @@
     </div><!-- /grid-etiquetas FABRICACIÓN -->
 
     <!-- Desglose del costo de fabricación real, ítem por ítem -->
+    <!-- En la impresión de toda la orden no sale: ahí el costo va en uno solo, en la orden de pedido -->
     <div class="etiqueta etiqueta-full"
-         th:if="${resultadoCostoFabricacion != null and not #lists.isEmpty(resultadoCostoFabricacion.lineas)}">
+         th:if="${enOrden == null and resultadoCostoFabricacion != null and not #lists.isEmpty(resultadoCostoFabricacion.lineas)}">
         <h3>🧮 Desglose de Costo de Fabricación</h3>
         <table class="desglose-tabla">
             <thead>
@@ -442,6 +386,8 @@
             </tbody>
         </table>
     </div>
+
+    </th:block><!-- /hoja -->
 
     <div class="no-print" style="margin-top:8px; display:flex; gap:8px;">
         <button onclick="window.history.length > 1 ? window.history.back() : (window.location.href='/taller/pedidos')"

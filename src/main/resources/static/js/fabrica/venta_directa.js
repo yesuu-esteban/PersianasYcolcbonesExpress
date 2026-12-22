@@ -1,4 +1,4 @@
-/* Pantalla: templates/fabrica/nuevo_pedido.html → pestaña "💵 Venta Directa".
+/* Pantalla: templates/fabrica/nuevo_pedido.html → sección "💵 Venta directa" del pedido completo.
    Usa lo que deja la plantilla: rollosDisponibles, retazosDisponibles, piezasDisponibles,
    catalogoInsumos y preciosVenta (clave → valor guardado).
    Y de nuevo_pedido.js: esc(), tablaPasos(), renumerarFilas(), opcionesPieza().
@@ -7,11 +7,15 @@
      persianas); si el alto pasa de 3.00 m se corta girado.
    - Cada línea trae el precio estándar ya escrito. Si lo cambian, se marca, y al
      guardar queda como el nuevo estándar (si la casilla está marcada).
+   - Si el pedido está en "🏷️ Precio mayorista" se usan los precios mayoristas (si un insumo no
+     tiene precio mayorista, el normal) y lo que se cambie se guarda en la lista mayorista.
    - Mientras escriben, se consulta al servidor qué se corta de dónde y cómo queda el inventario. */
 
 (function () {
-    const form = document.getElementById('formVentaDirecta');
+    // Dentro del pedido completo (#formOrden) la venta directa es una sección más y es opcional
+    const form = document.getElementById('formVentaDirecta') || document.getElementById('formOrden');
     if (!form) return;
+    const enPedidoCompleto = form.id === 'formOrden';
 
     const PRECIOS = (typeof preciosVenta !== 'undefined' && preciosVenta) ? preciosVenta : {};
     const fmt = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
@@ -39,7 +43,16 @@
         return alto > 3.0001 && ancho <= 3.0001 ? ancho : alto;
     }
 
+    /** ¿Precio mayorista? (casilla del pedido completo) */
+    function mayorista() {
+        return typeof esPrecioMayorista === 'function' && esPrecioMayorista();
+    }
+
+    /** Precio estándar de la lista que toca (normal o mayorista, con sus respaldos). */
     function precioEstandar(clave) {
+        if (typeof precioVentaEfectivo === 'function') {
+            return precioVentaEfectivo(mayorista() ? 'MAY_' + clave : clave);
+        }
         const v = PRECIOS[clave];
         return v == null ? null : Number(v);
     }
@@ -53,6 +66,9 @@
 
     /** Pone el precio estándar si el usuario no lo ha cambiado a mano. Muestra la ayuda. */
     function ponerPrecio(input, ayuda, clave, etiqueta) {
+        // Se recuerda para volver a ponerlo si cambian a/desde precio mayorista
+        input.dataset.clave = clave || '';
+        input.dataset.etiqueta = etiqueta || '';
         const est = clave ? precioEstandar(clave) : null;
         input.dataset.estandar = est == null ? '' : String(est);
         input.dataset.sinClave = clave ? '' : '1';
@@ -79,6 +95,8 @@
         const est = input.dataset.estandar === '' ? null : Number(input.dataset.estandar);
         const val = input.value.trim() === '' ? null : num(input.value);
         const guardar = document.getElementById('chkGuardarPrecios');
+        const lista = mayorista() ? 'Precio mayorista' : 'Precio estándar';
+        if (!etiqueta) etiqueta = input.dataset.etiqueta || '';
         if (est == null && val == null) {
             marcar(ayuda, 'sin');
             ayuda.textContent = 'Sin precio estándar' + (etiqueta ? ' para ' + etiqueta : '') + ': escríbelo y quedará guardado.';
@@ -90,7 +108,7 @@
             ayuda.textContent = '✏ Cambiado (estándar ' + plata(est) + ')' + (guardar && guardar.checked ? ': quedará como nuevo estándar.' : '.');
         } else {
             marcar(ayuda, '');
-            ayuda.textContent = 'Precio estándar' + (etiqueta ? ' · ' + etiqueta : '');
+            ayuda.textContent = lista + (etiqueta ? ' · ' + etiqueta : '');
         }
     }
 
@@ -382,6 +400,7 @@
             total += s;
         });
         document.getElementById('totalVentaDirecta').textContent = plata(total);
+        window.totalVentaDirectaActual = total;   // lo usa el total de todo el pedido (nuevo_pedido.js)
     }
 
     // ═══ Vista previa del inventario ═══
@@ -455,6 +474,17 @@
 
     // ═══ Arranque ═══
 
+    // Cambiaron a/desde precio mayorista: cada línea toma el precio de la otra lista
+    // (las que se escribieron a mano se dejan como están)
+    document.addEventListener('cambio-mayorista', () => {
+        form.querySelectorAll('.linea-venta').forEach(f => {
+            const input = f.querySelector('.vt-precio, .vi-precio');
+            if (!input || input.dataset.libre === '1' || !input.dataset.clave) return;
+            ponerPrecio(input, f.querySelector('.vt-ayuda, .vi-ayuda'), input.dataset.clave, input.dataset.etiqueta);
+        });
+        totalizar();
+    });
+
     document.getElementById('btnAgregarTelaVenta').addEventListener('click', agregarFilaTela);
     document.getElementById('btnAgregarInsumoVenta').addEventListener('click', agregarFilaInsumo);
     form.addEventListener('input', programarPrevia);
@@ -468,7 +498,7 @@
     });
     form.addEventListener('submit', e => {
         renumerar();
-        if (!form.querySelector('.linea-venta')) {
+        if (!enPedidoCompleto && !form.querySelector('.linea-venta')) {
             e.preventDefault();
             const caja = document.getElementById('previaVenta');
             caja.style.display = '';
@@ -477,5 +507,5 @@
         }
     });
 
-    agregarFilaTela();
+    if (!enPedidoCompleto) agregarFilaTela();
 })();

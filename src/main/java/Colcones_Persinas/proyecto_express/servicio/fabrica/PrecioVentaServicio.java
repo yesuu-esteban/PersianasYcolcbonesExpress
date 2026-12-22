@@ -19,11 +19,15 @@ import java.util.Set;
  * Precios de venta estándar de Fábrica. Se pueden cambiar a mano (en la pantalla
  * "Precios de venta" o al hacer una venta directa) y el valor nuevo queda guardado.
  *
- *  - Persiana blackout (todo incluido): un valor por m² según el ancho del rollo.
+ *  - Persiana blackout (todo incluido): un valor por m² según el ancho del rollo,
+ *    uno SIN cabezal y otro CON cabezal (si el de con cabezal está vacío, se usa el de sin cabezal).
  *  - Solo tela: otro valor por m², también según el ancho del rollo.
  *  - Insumos en venta directa: un valor por unidad (o por metro si se vende por medida).
  *    La lista de insumos es la misma del inventario: si un insumo se borra del
  *    inventario, su precio de venta también se borra.
+ *
+ *  - Cada precio tiene además su PRECIO MAYORISTA (clave con "MAY_" adelante). Si el mayorista
+ *    está vacío, se usa el precio normal.
  *
  * OJO: esto es el precio de VENTA. El costo de FABRICACIÓN es otra cosa y está en
  * "Precios" (/inventario/precios).
@@ -59,11 +63,26 @@ public class PrecioVentaServicio {
     }
 
     public static String clavePersiana(double anchoComercial) { return "PERSIANA_" + codigoAncho(anchoComercial); }
+    public static String clavePersianaCabezal(double anchoComercial) { return "PERSIANA_CAB_" + codigoAncho(anchoComercial); }
+    public static String clavePersiana(double anchoComercial, boolean conCabezal) {
+        return conCabezal ? clavePersianaCabezal(anchoComercial) : clavePersiana(anchoComercial);
+    }
     public static String claveTela(double anchoComercial)     { return "TELA_" + codigoAncho(anchoComercial); }
     public static String claveInsumo(int insumoId)            { return "INSUMO_" + insumoId; }
 
-    /** "INSUMO_12" → 12; cualquier otra clave → null. */
+    /** Precio mayorista de cualquier clave: "TELA_2.50" → "MAY_TELA_2.50". */
+    public static final String PREFIJO_MAYORISTA = "MAY_";
+    public static String claveMayorista(String clave) { return PREFIJO_MAYORISTA + clave; }
+    public static String clave(String clave, boolean mayorista) { return mayorista ? claveMayorista(clave) : clave; }
+    public static boolean esMayorista(String clave) { return clave != null && clave.startsWith(PREFIJO_MAYORISTA); }
+    /** "MAY_TELA_2.50" → "TELA_2.50" (la clave del precio normal). */
+    public static String claveNormal(String clave) {
+        return esMayorista(clave) ? clave.substring(PREFIJO_MAYORISTA.length()) : clave;
+    }
+
+    /** "INSUMO_12" o "MAY_INSUMO_12" → 12; cualquier otra clave → null. */
     public static Integer idInsumoDe(String clave) {
+        clave = claveNormal(clave);
         if (clave == null || !clave.startsWith("INSUMO_")) return null;
         try {
             return Integer.parseInt(clave.substring(7));
@@ -73,6 +92,13 @@ public class PrecioVentaServicio {
     }
 
     public static String nombrePersiana(double ancho) { return "Persiana blackout · rollo " + codigoAncho(ancho) + " m (por m²)"; }
+    public static String nombrePersiana(double ancho, boolean conCabezal) {
+        return "Persiana blackout " + (conCabezal ? "CON" : "SIN") + " cabezal · rollo " + codigoAncho(ancho) + " m (por m²)";
+    }
+    /** Nombre para guardar junto al precio: el normal, o el mismo con "· mayorista". */
+    public static String nombre(String nombreNormal, boolean mayorista) {
+        return mayorista ? nombreNormal + " · mayorista" : nombreNormal;
+    }
     public static String nombreTela(double ancho)     { return "Solo tela · rollo " + codigoAncho(ancho) + " m (por m²)"; }
 
     /** Riel de onda serena: con polea (cordón) o con bastón. Precio por metro de ancho. */
@@ -99,10 +125,36 @@ public class PrecioVentaServicio {
         return null;
     }
 
-    /** Valor del m² de persiana para ese ancho de rollo (nunca null). */
+    /**
+     * El precio que de verdad se usa para una clave, con sus respaldos:
+     *  - Mayorista vacío → el precio normal.
+     *  - Persiana CON cabezal vacía → la de SIN cabezal (de la misma lista).
+     * null = no hay ningún precio puesto.
+     */
+    public Double valorEfectivo(String clave) {
+        if (clave == null) return null;
+        Double v = valor(clave);
+        if (v != null) return v;
+        if (esMayorista(clave)) return valorEfectivo(claveNormal(clave));
+        if (clave.startsWith("PERSIANA_CAB_")) return valorEfectivo("PERSIANA_" + clave.substring("PERSIANA_CAB_".length()));
+        return null;
+    }
+
+    /** Valor del m² de persiana SIN cabezal, precio normal (nunca null). */
     public double precioPersianaM2(double anchoComercial) {
-        Double v = valor(clavePersiana(anchoComercial));
+        return precioPersianaM2(anchoComercial, false, false);
+    }
+
+    /** Valor del m² de persiana según el ancho del rollo, si lleva cabezal y si es precio mayorista (nunca null). */
+    public double precioPersianaM2(double anchoComercial, boolean conCabezal, boolean mayorista) {
+        Double v = valorEfectivo(clave(clavePersiana(anchoComercial, conCabezal), mayorista));
         return v != null ? v : 0.0;
+    }
+
+    /** Valor por metro de ancho del riel (con polea o con bastón), normal o mayorista. null = sin precio. */
+    public Double precioRielMetro(boolean conPolea, boolean mayorista) {
+        Double v = valorEfectivo(clave(claveRiel(conPolea), mayorista));
+        return v != null && v > 0 ? v : null;
     }
 
     /**
@@ -154,9 +206,11 @@ public class PrecioVentaServicio {
         if (clave == null || clave.isBlank() || valor == null || valor < 0 || valor.isNaN()) return false;
         // Solo insumos que existan en el inventario
         Integer idInsumo = idInsumoDe(clave);
-        if (clave.startsWith("INSUMO_") && (idInsumo == null || insumoRepository.findById(idInsumo).isEmpty())) return false;
+        if (claveNormal(clave).startsWith("INSUMO_") && (idInsumo == null || insumoRepository.findById(idInsumo).isEmpty())) return false;
         double redondeado = Math.round(valor * 100.0) / 100.0;
-        Double actual = valor(clave);
+        // Se compara con el precio que se está usando de verdad (para un mayorista o una persiana con
+        // cabezal sin precio propio, el de respaldo): si es el mismo, no se guarda nada.
+        Double actual = valorEfectivo(clave);
         PrecioVentaEstandar p = repositorio.findByClave(clave).orElse(null);
         if (p != null && actual != null && Math.abs(actual - redondeado) < 0.005) return false;
         if (p == null) {

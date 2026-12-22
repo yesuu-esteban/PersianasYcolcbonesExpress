@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=4">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=6">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -117,8 +117,40 @@
             </tr>
         </thead>
         <tbody>
-            <th:block th:each="p, iter : ${pedidos}">
-                <tr class="fila-datos">
+          <!-- Una ORDEN = todo lo que se guardó junto (persianas, rieles y venta directa) -->
+          <th:block th:each="o : ${ordenes}">
+            <tr class="fila-orden" th:if="${o.esGrupo}">
+                <td colspan="11">
+                    <div class="cabecera-orden">
+                        <div class="datos-orden">
+                            <strong th:text="'🧾 Pedido #' + ${o.numero}">Pedido</strong>
+                            <span th:text="${o.distribuidor}"></span> ·
+                            <span th:text="${o.cliente}"></span> ·
+                            <small class="text-muted" th:text="${o.fecha}"></small>
+                            <small class="text-muted" th:unless="${#strings.isEmpty(o.telefono)}" th:text="'📞 ' + ${o.telefono}"></small>
+                            <span class="badge bg-light text-dark border" th:text="${o.resumen}"></span>
+                            <span class="badge-mayorista" th:if="${o.mayorista}">🏷️ Mayorista</span>
+                            <span class="descuento-orden" th:if="${o.descuento > 0}"
+                                  th:text="'Subtotal $' + ${#numbers.formatDecimal(o.subtotal, 1, 'POINT', 0, 'NONE')} + ' − ' + ${o.textoDescuento} + ' de descuento'"></span>
+                            <span class="total-orden" th:if="${o.totalVenta > 0}"
+                                  th:text="'Total: $' + ${#numbers.formatDecimal(o.totalVenta, 1, 'POINT', 0, 'NONE')}"></span>
+                            <small class="text-muted" th:if="${o.filtrada}">(con los filtros se ven solo algunos productos)</small>
+                        </div>
+                        <div class="acciones-orden">
+                            <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank"
+                               class="btn btn-sm btn-dark">🖨️ Imprimir todo</a>
+                            <form th:action="@{/taller/eliminar-orden/{n}(n=${o.numero})}" method="post"
+                                  class="d-inline form-eliminar-pedido"
+                                  th:data-desc="${o.descripcionEliminar}"
+                                  onsubmit="return confirm('¿Seguro que deseas eliminar TODA esta orden? Esta acción no se puede deshacer.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar toda la orden">🗑️ Orden</button>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            <th:block th:each="p, iter : ${o.items}">
+                <tr class="fila-datos" th:classappend="${o.esGrupo} ? 'fila-de-orden'">
                     <td>
                         <button type="button" class="btn-toggle-detalle" th:data-target="'detalle-' + ${p.id}">▸</button>
                     </td>
@@ -212,6 +244,7 @@
                     </td>
                 </tr>
             </th:block>
+          </th:block>
         </tbody>
     </table>
     </div>
@@ -233,7 +266,7 @@
            th:href="@{/taller/pedidos(estado=${estadoActivo}, desde=${desde}, hasta=${hasta}, anio=${anio}, buscar=${buscar}, distribuidor=${distribuidor}, tipo=${tipoFiltro}, sistema=${sistemaFiltro}, pagina=${paginaActual + 1})}">Siguiente →</a>
     </div>
 
-    <script src="/js/fabrica/pedidos.js?v=4"></script>
+    <script src="/js/fabrica/pedidos.js?v=5"></script>
 </div>
 
 </div>

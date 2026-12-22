@@ -285,6 +285,7 @@ function htmlFila(idx) {
                        class="form-control form-control-sm campo-soportes-union" style="width:70px">
             </label>
             <button type="button" class="toggle-manual" onclick="toggleManual(this)">⚙ Selección manual de material</button>
+            <span class="precio-producto" title="Precio de venta (Precios de venta)">💲 —</span>
         </div>
         <div class="previsualizacion mt-2">
             <span class="cargando">Completa ancho, alto y color para ver el material necesario.</span>
@@ -592,6 +593,8 @@ function prepararFormularioAntesDeEnviar(form) {
         if (rieles.length) renumerarFilas(rieles);
         const telasVenta = Array.from(form.querySelectorAll('.fila-tela-venta'));
         if (telasVenta.length) renumerarFilas(telasVenta);
+        const insumosVenta = Array.from(form.querySelectorAll('.fila-insumo-venta'));
+        if (insumosVenta.length) renumerarFilas(insumosVenta);
         renumerarExtras(form);
     });
 }
@@ -725,7 +728,7 @@ function actualizarInfoInsumoVenta(select) {
     }
 }
 
-let filaRielIndex = 1;
+let filaRielIndex = 0;
 let extraIndexRiel = 0;
 
 async function calcularRielPreviewFila(fila) {
@@ -835,23 +838,23 @@ function htmlFilaRiel(idx) {
         <div class="row align-items-end g-2 mb-1">
             <div class="col-md-3">
                 <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Descripción</label>
-                <input type="text" name="descripciones" class="form-control form-control-sm" placeholder="Ej: riel sala principal">
+                <input type="text" name="rielDescripciones" class="form-control form-control-sm" placeholder="Ej: riel sala principal">
             </div>
             <div class="col-md-1">
                 <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Cant.</label>
-                <input type="number" name="cantidades" class="form-control form-control-sm campo-cantidad-riel" value="1" min="1" required>
+                <input type="number" name="rielCantidades" class="form-control form-control-sm campo-cantidad-riel" value="1" min="1" required>
             </div>
             <div class="col-md-2">
                 <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Ancho (m)</label>
-                <input type="number" step="0.001" name="anchos" class="form-control form-control-sm campo-ancho-riel" required>
+                <input type="number" step="0.001" name="rielAnchos" class="form-control form-control-sm campo-ancho-riel" required>
             </div>
             <div class="col-md-2">
                 <label class="form-label fw-bold mb-1" style="font-size:0.82rem">Alto (m)</label>
-                <input type="number" step="0.001" name="alturas" class="form-control form-control-sm campo-alto-riel" placeholder="opcional">
+                <input type="number" step="0.001" name="rielAlturas" class="form-control form-control-sm campo-alto-riel" placeholder="opcional">
             </div>
             <div class="col-md-2 text-center">
                 <label class="form-label fw-bold mb-1 d-block" style="font-size:0.82rem">Lleva polea</label>
-                <input type="checkbox" name="usaPolea[${idx}]" value="true" class="form-check-input fs-5 campo-usa-polea-riel">
+                <input type="checkbox" name="rielUsaPolea[${idx}]" value="true" class="form-check-input fs-5 campo-usa-polea-riel">
             </div>
             <div class="col-md-2 text-end">
                 <button type="button" class="btn btn-outline-danger btn-sm mt-3"
@@ -862,7 +865,7 @@ function htmlFilaRiel(idx) {
         <div class="row g-2 mt-2">
             <div class="col-md-6 campo-baston-riel" style="display:none;">
                 <label class="form-label">Bastón</label>
-                <select name="bastonElegido[${idx}]" class="form-select form-select-sm">
+                <select name="rielBastonElegido[${idx}]" class="form-select form-select-sm">
                     <option value="Bastón 0.80">Bastón 0.80</option>
                     <option value="Bastón 1.20">Bastón 1.20</option>
                     <option value="Bastón 1.50">Bastón 1.50</option>
@@ -870,7 +873,7 @@ function htmlFilaRiel(idx) {
             </div>
             <div class="col-md-6">
                 <label class="form-label">Abre hacia</label>
-                <select name="ladoApertura[${idx}]" class="form-select form-select-sm campo-lado-apertura-riel">
+                <select name="rielLadoApertura[${idx}]" class="form-select form-select-sm campo-lado-apertura-riel">
                     <option value="Izquierda">Izquierda</option>
                     <option value="Derecha">Derecha</option>
                     <option value="Hacia los extremos">Hacia los extremos</option>
@@ -878,6 +881,7 @@ function htmlFilaRiel(idx) {
             </div>
         </div>
 
+        <div class="text-end mt-1"><span class="precio-producto" title="Precio de venta (Precios de venta)">💲 —</span></div>
         <div class="previsualizacion-riel previsualizacion mt-2">
             <span class="cargando">Completa el ancho para ver el corte estimado.</span>
         </div>
@@ -907,7 +911,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (fila0) {
         engancharEventosFila(fila0);
         actualizarSelectsManualFila(fila0);
+    } else if (document.getElementById('formOrden') && !filasProducto().length) {
+        // Pedido completo: arranca con una persiana (se puede quitar con ✕ si el pedido no lleva)
+        agregarFila();
     }
+    prepararResumenOrden();
 
     // Si se agrega o se quita un producto, se recalcula toda la orden
     const contenedorProductos = document.getElementById('contenedor-productos');
@@ -923,3 +931,232 @@ document.addEventListener('DOMContentLoaded', () => {
         engancharEventosFilaRiel(filaRiel0);
     }
 });
+
+
+// ═══════════════════════════════════════════════════════════════════════
+// PEDIDO COMPLETO (templates/fabrica/nuevo_pedido.html, form #formOrden)
+// Resumen de lo que lleva el pedido y aviso si se intenta guardar vacío.
+// ═══════════════════════════════════════════════════════════════════════
+
+function contarOrden() {
+    const unidades = (selector, campo) => Array.from(document.querySelectorAll(selector)).reduce((t, f) => {
+        const c = parseInt((f.querySelector(campo) || {}).value, 10);
+        return t + (isNaN(c) || c < 1 ? 1 : c);
+    }, 0);
+    const lineasVenta = Array.from(document.querySelectorAll('#formOrden .linea-venta')).filter(f => {
+        const ancho = f.querySelector('.vt-ancho'), alto = f.querySelector('.vt-alto');
+        if (ancho && alto) return (parseFloat(ancho.value) || 0) > 0 && (parseFloat(alto.value) || 0) > 0;
+        const cant = f.querySelector('.vi-cantidad');
+        return cant && (parseFloat(cant.value) || 0) > 0;
+    }).length;
+    return {
+        filasPersiana: document.querySelectorAll('#contenedor-productos .fila-producto').length,
+        persianas: unidades('#contenedor-productos .fila-producto', '.campo-cantidad'),
+        filasRiel: document.querySelectorAll('#contenedor-rieles .fila-riel').length,
+        rieles: unidades('#contenedor-rieles .fila-riel', '.campo-cantidad-riel'),
+        venta: lineasVenta
+    };
+}
+
+// ── Precios de venta (los mismos de "Precios de venta"; el servidor los vuelve a poner al guardar) ──
+
+const plataOrden = n => '$' + new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
+
+/** ¿Se escogió "Precio mayorista" como tipo de venta? (si no, es venta normal) */
+function esPrecioMayorista() {
+    const chk = document.getElementById('chkMayorista');
+    return !!(chk && chk.checked);
+}
+
+/**
+ * Precio que de verdad se usa para una clave (igual que PrecioVentaServicio.valorEfectivo):
+ * mayorista vacío → el normal; persiana con cabezal vacía → la de sin cabezal. null = sin precio.
+ */
+function precioVentaEfectivo(clave) {
+    const P = (typeof preciosVenta !== 'undefined' && preciosVenta) ? preciosVenta : {};
+    if (!clave) return null;
+    if (P[clave] != null && P[clave] !== '') return Number(P[clave]);
+    if (clave.startsWith('MAY_')) return precioVentaEfectivo(clave.substring(4));
+    if (clave.startsWith('PERSIANA_CAB_')) return precioVentaEfectivo('PERSIANA_' + clave.substring(13));
+    return null;
+}
+
+/** La clave de la lista que toca (normal o mayorista). */
+function claveDeLista(clave) {
+    return esPrecioMayorista() ? 'MAY_' + clave : clave;
+}
+
+/** Ancho del rollo que usa la persiana (igual que Pedido.getAnchoComercialUsado: alto + 20 cm). */
+function anchoRolloPersiana(alto) {
+    const largo = Math.round((alto + 0.20) * 1000) / 1000;
+    if (largo <= 1.83) return 1.83;
+    if (largo <= 2.50) return 2.50;
+    return 3.00;
+}
+
+function numeroCampo(fila, selector) {
+    const el = fila.querySelector(selector);
+    const n = parseFloat(String(el ? el.value : '').replace(',', '.'));
+    return isNaN(n) ? 0 : n;
+}
+
+function cantidadCampo(fila, selector) {
+    const c = parseInt((fila.querySelector(selector) || {}).value, 10);
+    return isNaN(c) || c < 1 ? 1 : c;
+}
+
+/** Precio de una fila de persiana: { unidad, total, sinPrecio, medidas }. */
+function precioFilaPersiana(fila) {
+    const ancho = numeroCampo(fila, '.campo-ancho'), alto = numeroCampo(fila, '.campo-alto');
+    const cant = cantidadCampo(fila, '.campo-cantidad');
+    if (!ancho || !alto) return { unidad: 0, total: 0, sinPrecio: false, medidas: false };
+    const cabezal = !!(fila.querySelector('.campo-cabezal') || {}).checked;
+    const clave = 'PERSIANA_' + (cabezal ? 'CAB_' : '') + anchoRolloPersiana(alto).toFixed(2);
+    const valor = precioVentaEfectivo(claveDeLista(clave));
+    if (!valor) return { unidad: 0, total: 0, sinPrecio: true, medidas: true };
+    const unidad = Math.round(ancho * alto * valor);
+    return { unidad, total: unidad * cant, cant, sinPrecio: false, medidas: true };
+}
+
+/** Precio de una fila de riel: valor por metro de ancho (con polea o con bastón). */
+function precioFilaRiel(fila) {
+    const ancho = numeroCampo(fila, '.campo-ancho-riel');
+    const cant = cantidadCampo(fila, '.campo-cantidad-riel');
+    if (!ancho) return { unidad: 0, total: 0, sinPrecio: false, medidas: false };
+    const polea = !!(fila.querySelector('.campo-usa-polea-riel') || {}).checked;
+    const valor = precioVentaEfectivo(claveDeLista(polea ? 'RIEL_POLEA' : 'RIEL_BASTON'));
+    if (!valor) return { unidad: 0, total: 0, sinPrecio: true, medidas: true };
+    const unidad = Math.round(ancho * valor);
+    return { unidad, total: unidad * cant, cant, sinPrecio: false, medidas: true };
+}
+
+function pintarPrecioFila(fila, r) {
+    const el = fila.querySelector('.precio-producto');
+    if (!el) return;
+    el.classList.toggle('sin-precio', r.sinPrecio);
+    if (!r.medidas) el.textContent = '💲 —';
+    else if (r.sinPrecio) el.textContent = '💲 Sin precio (ponlo en Precios de venta)';
+    else el.textContent = '💲 ' + plataOrden(r.unidad) + (r.cant > 1 ? ' c/u · ' + plataOrden(r.total) : '');
+}
+
+/** Lo que vale todo: persianas, rieles, venta directa, descuento y total. */
+function calcularTotalesOrden() {
+    let persianas = 0, rieles = 0;
+    const faltan = [];
+    document.querySelectorAll('#contenedor-productos .fila-producto').forEach((f, i) => {
+        const r = precioFilaPersiana(f);
+        pintarPrecioFila(f, r);
+        persianas += r.total;
+        if (r.sinPrecio) faltan.push('persiana ' + (i + 1));
+    });
+    document.querySelectorAll('#contenedor-rieles .fila-riel').forEach((f, i) => {
+        const r = precioFilaRiel(f);
+        pintarPrecioFila(f, r);
+        rieles += r.total;
+        if (r.sinPrecio) faltan.push('riel ' + (i + 1));
+    });
+    const venta = Number(window.totalVentaDirectaActual || 0);
+    const subtotal = persianas + rieles + venta;
+
+    let descuento = 0;
+    const chk = document.getElementById('chkDescuento');
+    if (chk && chk.checked) {
+        const v = parseFloat(String((document.getElementById('descuentoValor') || {}).value || '').replace(',', '.')) || 0;
+        const tipo = (document.getElementById('descuentoTipo') || {}).value;
+        descuento = tipo === 'VALOR' ? v : subtotal * Math.min(v, 100) / 100;
+        descuento = Math.round(Math.min(Math.max(descuento, 0), subtotal));
+    }
+    return { persianas, rieles, venta, subtotal, descuento, total: subtotal - descuento, faltan };
+}
+
+function actualizarResumenOrden() {
+    const texto = document.getElementById('textoResumenOrden');
+    if (!texto) return;
+    const c = contarOrden();
+    const partes = [];
+    if (c.persianas) partes.push(c.persianas + (c.persianas === 1 ? ' persiana' : ' persianas'));
+    if (c.rieles) partes.push(c.rieles + (c.rieles === 1 ? ' riel' : ' rieles'));
+    if (c.venta) partes.push('venta directa (' + c.venta + (c.venta === 1 ? ' línea' : ' líneas') + ')');
+    texto.textContent = partes.length ? partes.join(' · ') : 'nada todavía';
+    const poner = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+    poner('contadorPersianas', c.persianas);
+    poner('contadorRieles', c.rieles);
+    poner('contadorVenta', c.venta);
+
+    const t = calcularTotalesOrden();
+    poner('totalPersianas', plataOrden(t.persianas));
+    poner('totalRieles', plataOrden(t.rieles));
+    poner('totalVenta', plataOrden(t.venta));
+    poner('subtotalOrden', plataOrden(t.subtotal));
+    poner('descuentoOrden', t.descuento > 0 ? '− ' + plataOrden(t.descuento) : '$0');
+    poner('totalOrden', plataOrden(t.total));
+    const mostrar = (id, si) => { const el = document.getElementById(id); if (el) el.style.display = si ? '' : 'none'; };
+    mostrar('totalPersianasFila', c.filasPersiana > 0);
+    mostrar('totalRielesFila', c.filasRiel > 0);
+    mostrar('totalVentaFila', c.venta > 0);
+    mostrar('etiquetaMayorista', esPrecioMayorista());
+    const aviso = document.getElementById('avisoSinPrecio');
+    if (aviso) {
+        aviso.style.display = t.faltan.length ? '' : 'none';
+        aviso.textContent = t.faltan.length
+            ? '⚠ Sin precio de venta: ' + t.faltan.join(', ') + '. Se guardan igual, pero con valor $0 (ponlo en 💲 Precios de venta).'
+            : '';
+    }
+}
+
+function prepararResumenOrden() {
+    const form = document.getElementById('formOrden');
+    if (!form) return;
+    let t = null;
+    const programar = () => { clearTimeout(t); t = setTimeout(actualizarResumenOrden, 150); };
+    form.addEventListener('input', programar);
+    form.addEventListener('change', programar);
+    form.addEventListener('click', programar);   // los ✕ que quitan filas
+    ['contenedor-productos', 'contenedor-rieles', 'contenedorTelaVenta', 'contenedorInsumoVenta'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(programar).observe(el, { childList: true });
+    });
+    // Descuento: los campos solo se pueden llenar si está marcado
+    const chkDescuento = document.getElementById('chkDescuento');
+    if (chkDescuento) {
+        chkDescuento.addEventListener('change', () => {
+            ['descuentoValor', 'descuentoTipo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = !chkDescuento.checked;
+            });
+            if (chkDescuento.checked) document.getElementById('descuentoValor').focus();
+        });
+    }
+    // Tipo de venta (normal o precio mayorista): cambian los precios de todo
+    // (la venta directa escucha "cambio-mayorista")
+    form.querySelectorAll('input[name="mayorista"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const ayuda = document.getElementById('ayudaTipoVenta');
+            if (ayuda) ayuda.textContent = esPrecioMayorista()
+                ? 'Todo el pedido sale con los precios MAYORISTAS de "Precios de venta".'
+                : 'Precios normales de "Precios de venta".';
+            document.dispatchEvent(new CustomEvent('cambio-mayorista', { detail: { mayorista: esPrecioMayorista() } }));
+            programar();
+        });
+    });
+    form.addEventListener('submit', (e) => {
+        const c = contarOrden();
+        if (!c.filasPersiana && !c.filasRiel && !c.venta) {
+            e.preventDefault();
+            alert('El pedido está vacío: agrega al menos una persiana, un riel o algo de venta directa.');
+            return;
+        }
+        if (chkDescuento && chkDescuento.checked) {
+            const v = parseFloat(String(document.getElementById('descuentoValor').value || '').replace(',', '.')) || 0;
+            const tipo = document.getElementById('descuentoTipo').value;
+            if (v <= 0) {
+                e.preventDefault();
+                alert('Marcaste "Hacer descuento": escribe cuánto (o quita la marca).');
+            } else if (tipo === 'PORCENTAJE' && v > 100) {
+                e.preventDefault();
+                alert('El descuento no puede pasar del 100 %.');
+            }
+        }
+    });
+    actualizarResumenOrden();
+}
