@@ -1480,6 +1480,36 @@ public class PedidoControlador {
             List<VentaDirectaLinea> lineas = ventaDirectaLineaRepository.findByPedidoIdOrderByOrdenAsc(id);
             h.put("lineasVenta", lineas);
             h.put("totalVenta", lineas.stream().mapToDouble(VentaDirectaLinea::getTotal).sum());
+            // Cuadros de corte de la venta: cada tela vendida (de qué rollo o retazo sale) y los
+            // insumos por metro (de qué pieza). Los registros de tela van en el mismo orden que las telas.
+            List<VentaDirectaLinea> lineasTela = lineas.stream().filter(l -> "TELA".equals(l.getTipo())).collect(Collectors.toList());
+            List<Map<String, Object>> cortesTela = new ArrayList<>();
+            List<Map<String, Object>> cortesInsumo = new ArrayList<>();
+            int t = 0;
+            for (MaterialUsado m : historial) {
+                String tipo = m.getTipoMaterial() != null ? m.getTipoMaterial() : "";
+                String fuente = m.getFuenteDescripcion() != null ? m.getFuenteDescripcion() : "";
+                Map<String, Object> c = new HashMap<>();
+                c.put("fuente", fuente.contains("(") ? fuente.substring(0, fuente.indexOf('(')).trim() : fuente);
+                c.put("detalle", fuente.contains("(") ? fuente.substring(fuente.indexOf('(')).trim() : "");
+                c.put("usado", m.getMetrosUsados());
+                c.put("sobrante", m.getMetrosSobrantes());
+                if ("TELA".equals(tipo) || "RETAZO".equals(tipo)) {
+                    VentaDirectaLinea l = t < lineasTela.size() ? lineasTela.get(t) : null;
+                    t++;
+                    c.put("tela", l != null ? l.getDescripcion() : "Tela");
+                    c.put("medida", l != null && l.getMedida() != null ? l.getMedida() : "");
+                    c.put("esRetazo", "RETAZO".equals(tipo));
+                    c.put("m2", m.getMetrosCuadrados());
+                    cortesTela.add(c);
+                } else if (m.getPiezaInsumoId() != null && !InventarioServicio.esExtra(m)) {
+                    c.put("material", nombresAmigables != null && nombresAmigables.get(tipo) != null
+                            ? nombresAmigables.get(tipo) : (String) c.get("fuente"));
+                    cortesInsumo.add(c);
+                }
+            }
+            h.put("cortesTelaVenta", cortesTela);
+            h.put("cortesInsumoVenta", cortesInsumo);
             return h;
         }
 

@@ -112,3 +112,14 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
 .fila-orden td.celda-estado-orden { text-align: center; vertical-align: middle; border-left: 0 !important; }
 .estado-orden { font-size: 0.78rem; padding: 4px 10px; }
 .estado-producto { font-size: 0.68rem; }
+
+/* Botones de la cabecera del pedido, todos del mismo alto y en línea
+   (Finalizar y Despachar van dentro de un formulario: sin margen y alineados igual que los demás) */
+.cabecera-orden .acciones-orden { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cabecera-orden .acciones-orden form { display: inline-flex; margin: 0; }
+.cabecera-orden .acciones-orden .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 28px; padding: 0 10px; margin: 0;
+    font-size: 0.8rem; line-height: 1; white-space: nowrap;
+}
+.cabecera-orden .acciones-orden .btn:disabled { opacity: 0.5; }

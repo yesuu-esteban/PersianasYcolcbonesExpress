@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=9">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=10">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -142,14 +142,14 @@
                                 <form th:action="@{/taller/orden/{n}/ensamblado(n=${o.numero})}" method="post" class="d-inline">
                                     <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
                                     <button type="submit" class="btn btn-sm" th:classappend="${o.finalizada} ? 'btn-success' : 'btn-outline-success'"
-                                            th:title="${o.finalizada} ? 'Devolver todo el pedido a pendiente' : 'Finalizar todo el pedido'">Finalizar</button>
+                                            th:title="${o.finalizada} ? 'Devolver todo el pedido a pendiente' : 'Finalizar todo el pedido'">✔ Finalizar</button>
                                 </form>
                                 <form th:action="@{/taller/orden/{n}/despachado(n=${o.numero})}" method="post" class="d-inline">
                                     <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
                                     <button type="submit" class="btn btn-sm"
                                             th:classappend="${o.despachada} ? 'btn-primary' : 'btn-outline-primary'"
                                             th:disabled="${!o.finalizada}"
-                                            th:title="${!o.finalizada} ? 'Primero debes finalizar el pedido' : 'Despachar todo el pedido'">Despachar</button>
+                                            th:title="${!o.finalizada} ? 'Primero debes finalizar el pedido' : 'Despachar todo el pedido'">🚚 Despachar</button>
                                 </form>
                             </th:block>
                             <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank"

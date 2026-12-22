@@ -181,3 +181,6 @@
 .hoja-producto .separador-producto { margin: 6px 0 4px; }
 .hoja-producto .grid-etiquetas { margin-bottom: 0; grid-auto-rows: auto; }
 .hoja-producto .grid-etiquetas .etiqueta { min-height: 0; }
+
+/* Venta directa: cuadros de corte (tela con su rollo o retazo, insumos por metro) */
+.grid-cortes-venta { margin-top: 8px; }

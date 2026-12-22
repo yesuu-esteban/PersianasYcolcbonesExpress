@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
-    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=4">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=5">
 </head>
 <body>
 
@@ -155,6 +155,38 @@
                     </tr>
                 </tfoot>
             </table>
+        </div>
+
+        <!-- Cuadros de corte: cada tela vendida con su rollo o retazo, y los insumos que se cortan por metro -->
+        <div class="grid-etiquetas grid-cortes-venta"
+             th:if="${(cortesTelaVenta != null and !#lists.isEmpty(cortesTelaVenta)) or (cortesInsumoVenta != null and !#lists.isEmpty(cortesInsumoVenta))}">
+            <div class="etiqueta" th:each="c, i : ${cortesTelaVenta}">
+                <h3 th:text="'✂️ Corte de Tela' + (${#lists.size(cortesTelaVenta) > 1} ? ' ' + ${i.count} : '')">✂️ Corte de Tela</h3>
+                <p><strong>Tela:</strong> <span th:text="${c['tela']}"></span></p>
+                <p><strong>Medida corte:</strong> <span th:text="${c['medida']}"></span>
+                   <span th:if="${c['m2'] != null}" th:text="' (' + ${#numbers.formatDecimal(c['m2'], 1, 'POINT', 2, 'COMMA')} + ' m²)'"></span></p>
+                <div class="fila-origen-tela" th:classappend="${c['esRetazo']} ? 'origen-retazo' : 'origen-rollo'">
+                    <p>
+                        <strong th:text="${c['esRetazo']} ? 'Retazo:' : 'Rollo:'">Rollo:</strong>
+                        <span th:text="${c['fuente']}"></span>
+                        <span class="badge-id-original" th:unless="${#strings.isEmpty(c['detalle'])}" th:text="${c['detalle']}"></span>
+                        <span class="badge-origen" th:classappend="${c['esRetazo']} ? 'badge-retazo-origen' : 'badge-rollo-origen'"
+                              th:text="${c['esRetazo']} ? '✂ RETAZO' : '🧵 ROLLO'"></span>
+                    </p>
+                    <p th:unless="${c['esRetazo']}"><strong>Se cortan:</strong>
+                        <span th:text="${#numbers.formatDecimal(c['usado'], 1, 'POINT', 2, 'COMMA')} + ' m de largo'"></span>
+                        <span th:if="${c['sobrante'] != null}"> · Sobrante: <strong th:text="${#numbers.formatDecimal(c['sobrante'], 1, 'POINT', 2, 'COMMA')} + ' m'"></strong></span>
+                    </p>
+                </div>
+            </div>
+            <div class="etiqueta" th:unless="${cortesInsumoVenta == null or #lists.isEmpty(cortesInsumoVenta)}">
+                <h3>📏 Cortes de insumos</h3>
+                <p th:each="c : ${cortesInsumoVenta}">
+                    <strong th:text="${c['material']} + ':'"></strong>
+                    <span th:text="${#numbers.formatDecimal(c['usado'], 1, 'POINT', 3, 'COMMA')} + ' m'"></span>
+                    <span class="badge-id-original" th:unless="${#strings.isEmpty(c['detalle'])}" th:text="${c['detalle']}"></span>
+                </p>
+            </div>
         </div>
 
         <!-- En la impresión de todo el pedido no va (solo lo que se vendió) -->
