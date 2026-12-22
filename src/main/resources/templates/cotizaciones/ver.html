@@ -46,14 +46,11 @@
         </div>
     </div>
 
-    <!-- Mapa de la dirección -->
-    <div class="card shadow-sm mb-3">
+    <!-- Mapa: solo si se puso la ubicación exacta (link o coordenadas). Con solo la dirección no sale. -->
+    <div class="card shadow-sm mb-3" th:if="${cita.tieneUbicacion}">
         <div class="card-body">
             <h5 class="mb-2">🗺 Ubicación</h5>
-            <div th:if="${!cita.tieneUbicacion}" class="text-muted small">
-                No hay dirección ni ubicación. Edita la cita y escribe la dirección o pega el link de ubicación.
-            </div>
-            <th:block th:if="${cita.tieneUbicacion}">
+            <th:block>
                 <div class="mapa-cita" th:if="${!#strings.isEmpty(cita.urlMapaEmbebido)}">
                     <iframe th:src="${cita.urlMapaEmbebido}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                             title="Mapa de la dirección" allowfullscreen></iframe>

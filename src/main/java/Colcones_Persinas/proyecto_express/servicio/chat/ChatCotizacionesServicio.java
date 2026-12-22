@@ -478,7 +478,7 @@ public class ChatCotizacionesServicio {
         static CitaVista de(CitaCotizacion c) {
             return new CitaVista(c.getId(), c.getHoraTexto(), c.getHoraFinTexto(), nz(c.getNombreCliente()),
                     nz(c.getCelular()), nz(c.getDireccion()), nz(c.getBarrio()), nz(c.getAsesor()), nz(c.getVendedor()), nz(c.getNotas()),
-                    nz(c.getUrlMapa()));
+                    c.isTieneUbicacion() ? nz(c.getUrlMapa()) : "");   // "Ver en el mapa" solo con ubicación exacta
         }
 
         private static String nz(String s) { return s == null ? "" : s.trim(); }

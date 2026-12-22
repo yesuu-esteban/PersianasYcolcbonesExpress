@@ -145,10 +145,13 @@ public class CitaCotizacion {
         return sb.append(", Colombia").toString();
     }
 
-    /** ¿Hay algo para mostrar en el mapa? */
+    /**
+     * ¿Se puso la UBICACIÓN EXACTA (link o coordenadas)? Solo entonces se muestra el mapa,
+     * el botón de abrirlo y la línea 🗺 del mensaje de WhatsApp. Con solo la dirección, no.
+     */
     @Transient
     public boolean isTieneUbicacion() {
-        return !vacio(ubicacion) || !vacio(getTextoDireccionMapa());
+        return !vacio(ubicacion);
     }
 
     /** El punto del mapa: las coordenadas que escribieron o, si no, las encontradas con la dirección. */
