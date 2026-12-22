@@ -281,7 +281,7 @@
         return html;
     }
 
-    function agregarExtra(valor, nombreLibre, cantidad) {
+    function agregarExtra(valor, nombreLibre, cantidad, precio) {
         const cont = document.getElementById('contenedorExtras');
         const i = extraIndex++;
         cont.insertAdjacentHTML('beforeend', `
@@ -293,9 +293,16 @@
                 <div class="col-md-3 caja-libre" style="display:none;">
                     <input type="text" name="extraNombreLibre[${i}]" class="form-control form-control-sm" placeholder="Nombre del insumo">
                 </div>
-                <div class="col-md-2">
-                    <input type="number" step="0.01" min="0" name="extraCantidad[${i}]" class="form-control form-control-sm cant-extra" placeholder="Cantidad">
+                <div class="col-md-1">
+                    <input type="number" step="0.01" min="0" name="extraCantidad[${i}]" class="form-control form-control-sm cant-extra" placeholder="Cant.">
                 </div>
+                <div class="col-md-2">
+                    <div class="input-group input-group-sm" title="Precio por unidad (o por metro)">
+                        <span class="input-group-text">$</span>
+                        <input type="number" step="1" min="0" name="extraPrecio[${i}]" class="form-control precio-extra" placeholder="Precio">
+                    </div>
+                </div>
+                <div class="col-md-1 text-end small fw-semibold subtotal-extra">$0</div>
                 <div class="col-md-2 caja-pieza-extra" style="display:none;">
                     <select name="extraPiezaId[${i}]" class="form-select form-select-sm sel-pieza-extra"><option value="auto">⚡ Automático</option></select>
                 </div>
@@ -310,9 +317,34 @@
         if (valor != null) sel.value = String(valor);
         if (nombreLibre) fila.querySelector('[name^=extraNombreLibre]').value = nombreLibre;
         if (cantidad != null) fila.querySelector('.cant-extra').value = cantidad;
-        sel.addEventListener('change', () => infoExtra(fila));
-        fila.querySelector('.btn-quitar-extra').addEventListener('click', () => fila.remove());
+        const inputPrecio = fila.querySelector('.precio-extra');
+        if (precio != null) { inputPrecio.value = precio; inputPrecio.dataset.tocado = '1'; }   // el que se cobró
+        inputPrecio.addEventListener('input', () => { inputPrecio.dataset.tocado = '1'; });
+        sel.addEventListener('change', () => { inputPrecio.dataset.tocado = ''; infoExtra(fila); ponerPrecioExtra(fila); recalcular(); });
+        fila.querySelector('.btn-quitar-extra').addEventListener('click', () => { fila.remove(); recalcular(); });
         infoExtra(fila);
+        ponerPrecioExtra(fila);
+        recalcular();
+    }
+
+    /** Precio de "Precios de venta" (normal o mayorista) si no se escribió a mano ni venía del pedido. */
+    function ponerPrecioExtra(fila) {
+        const input = fila.querySelector('.precio-extra');
+        if (input.dataset.tocado === '1') return;
+        const id = fila.querySelector('.sel-extra').value;
+        const v = id && id !== 'libre' ? precioEfectivo(deLista('INSUMO_' + id)) : null;
+        input.value = v != null ? String(v) : '';
+    }
+
+    /** Suma de los insumos adicionales (y el subtotal de cada fila). */
+    function totalExtras() {
+        let total = 0;
+        document.querySelectorAll('#contenedorExtras .fila-extra-edicion').forEach(f => {
+            const sub = Math.round(num(f.querySelector('.cant-extra').value) * num(f.querySelector('.precio-extra').value));
+            f.querySelector('.subtotal-extra').textContent = plata(sub);
+            total += sub;
+        });
+        return total;
     }
 
     function infoExtra(fila) {
@@ -473,6 +505,8 @@
         document.querySelectorAll('.fila-venta').forEach(f => {
             if (!f.classList.contains('quitada')) { subtotal += num(f.dataset.total); ventas++; }
         });
+        const extras = totalExtras();
+        subtotal += extras;
         let descuento = 0;
         const chk = document.getElementById('chkDescuento');
         if (chk && chk.checked) {
@@ -490,6 +524,7 @@
         if (persianas) partes.push(persianas + (persianas === 1 ? ' persiana' : ' persianas'));
         if (rieles) partes.push(rieles + (rieles === 1 ? ' riel' : ' rieles'));
         if (ventas) partes.push('venta directa');
+        if (extras) partes.push('insumos adicionales ' + plata(extras));
         poner('textoResumenOrden', partes.length ? partes.join(' · ') : 'nada (quitaste todo)');
         const etq = document.getElementById('etiquetaMayorista');
         if (etq) etq.style.display = esMayorista() ? '' : 'none';
@@ -516,9 +551,14 @@
     // Insumos adicionales: los que ya tiene el pedido
     (extrasExistentes || []).forEach(ex => {
         const enCatalogo = ex.insumoId != null && (catalogoInsumos || []).some(ins => String(ins.id) === String(ex.insumoId));
-        agregarExtra(enCatalogo ? ex.insumoId : 'libre', enCatalogo ? '' : ex.nombre, ex.cantidad);
+        agregarExtra(enCatalogo ? ex.insumoId : 'libre', enCatalogo ? '' : ex.nombre, ex.cantidad, ex.precio);
     });
-    document.getElementById('btnAgregarExtra').addEventListener('click', () => agregarExtra(null, '', null));
+    document.getElementById('btnAgregarExtra').addEventListener('click', () => agregarExtra(null, '', null, null));
+    // Si cambian a/desde precio mayorista, los insumos que no se escribieron a mano toman el otro precio
+    form.querySelectorAll('input[name="mayorista"]').forEach(r => r.addEventListener('change', () => {
+        document.querySelectorAll('#contenedorExtras .fila-extra-edicion').forEach(ponerPrecioExtra);
+        recalcular();
+    }));
 
     // Venta directa: quitar / deshacer
     document.querySelectorAll('.fila-venta').forEach(f => {

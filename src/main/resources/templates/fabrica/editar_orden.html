@@ -104,8 +104,8 @@
             <input type="hidden" name="editarExtras" value="true">
             <p class="fw-bold mb-1">➕ Insumos adicionales del pedido</p>
             <p class="text-muted mb-2" style="font-size:0.82rem;">
-                Material extra fuera del cálculo automático. Al guardar se devuelve lo de antes al inventario
-                y se descuenta otra vez lo que quede en esta lista.
+                Material extra fuera del cálculo automático. Su precio se suma al total del pedido. Al guardar se
+                devuelve lo de antes al inventario y se descuenta otra vez lo que quede en esta lista.
             </p>
             <div id="contenedorExtras"></div>
             <button type="button" class="btn btn-sm btn-outline-dark mt-1" id="btnAgregarExtra">+ Agregar insumo extra</button>
@@ -169,7 +169,7 @@
     const opcionesControl    = /*[[${opcionesControl}]]*/ [];
     const extrasExistentes   = /*[[${extrasExistentes}]]*/ [];
 </script>
-<script src="/js/fabrica/editar_orden.js?v=2"></script>
+<script src="/js/fabrica/editar_orden.js?v=3"></script>
 </div>
 
 </div>

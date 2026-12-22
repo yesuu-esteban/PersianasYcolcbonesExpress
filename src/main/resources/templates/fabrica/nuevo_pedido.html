@@ -119,7 +119,7 @@
             <p class="fw-bold mb-2">➕ Insumos adicionales (opcional)</p>
             <p class="text-muted mb-2" style="font-size:0.82rem;">
                 Material extra que no entra en el cálculo automático de ningún producto. Va una sola vez para
-                todo el pedido y se descuenta del inventario igual que el resto.
+                todo el pedido, se descuenta del inventario igual que el resto y su precio se suma al total.
             </p>
             <div id="contenedorExtras"></div>
             <button type="button" class="btn btn-sm btn-outline-dark mt-1" onclick="agregarFilaExtra()">+ Agregar insumo extra</button>
@@ -135,6 +135,7 @@
                     <tr id="totalPersianasFila"><td>🧵 Persianas</td><td class="num" id="totalPersianas">$0</td></tr>
                     <tr id="totalRielesFila"><td>🪟 Rieles</td><td class="num" id="totalRieles">$0</td></tr>
                     <tr id="totalVentaFila"><td>💵 Venta directa</td><td class="num" id="totalVenta">$0</td></tr>
+                    <tr id="totalExtrasFila" style="display:none"><td>➕ Insumos adicionales</td><td class="num" id="totalExtras">$0</td></tr>
                     <tr class="fila-subtotal"><td>Subtotal</td><td class="num" id="subtotalOrden">$0</td></tr>
                     <tr class="fila-descuento">
                         <td>
@@ -178,7 +179,7 @@
     const preciosVenta        = /*[[${preciosVenta}]]*/        {};
 </script>
 
-<script src="/js/fabrica/nuevo_pedido.js?v=8"></script>
+<script src="/js/fabrica/nuevo_pedido.js?v=9"></script>
 <script src="/js/fabrica/venta_directa.js?v=7"></script>
 </div>
 

@@ -167,7 +167,9 @@ public class OrdenServicio {
         public boolean isFiltrada() { return items.size() < completos.size(); }
         public String getResumen() { return resumenProductos(completos); }
         /** Suma de los precios de los productos, antes del descuento. */
-        public double getSubtotal() { return totalVenta(completos); }
+        public double getSubtotal() { return totalVenta(completos) + (datos != null ? datos.getValorExtras() : 0.0); }
+        /** Lo que se cobra por los insumos adicionales del pedido. */
+        public double getValorExtras() { return datos != null ? datos.getValorExtras() : 0.0; }
         public double getDescuento() { return datos != null ? datos.descuentoSobre(getSubtotal()) : 0.0; }
         public String getTextoDescuento() { return datos != null ? datos.getTextoDescuento() : ""; }
         /** Lo que paga el cliente: subtotal menos el descuento. */

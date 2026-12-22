@@ -43,6 +43,43 @@ public class OrdenPedido {
     @Column(name = "descuento_valor")
     private Double descuentoValor;
 
+    /** Lo que se cobra por los insumos adicionales de la orden (suma de cantidad × precio). */
+    @Column(name = "total_extras")
+    private Double totalExtras;
+
+    /**
+     * Precio con que se cobró cada insumo adicional, para volver a mostrarlo al editar.
+     * Formato: "INS:12=5000;LIB:silicona=3000" (INS = insumo del catálogo por id, LIB = escrito a mano).
+     */
+    @Column(name = "precios_extras", length = 2000)
+    private String preciosExtras;
+
+    /** Total de los insumos adicionales (0 si no hay). */
+    @Transient
+    public double getValorExtras() {
+        return totalExtras != null ? totalExtras : 0.0;
+    }
+
+    /** Clave de un insumo adicional para guardar su precio. */
+    public static String claveExtra(Integer insumoId, String nombreLibre) {
+        if (insumoId != null) return "INS:" + insumoId;
+        String n = nombreLibre != null ? nombreLibre.trim().toLowerCase(Locale.ROOT) : "";
+        return "LIB:" + n.replace(";", ",").replace("=", "-");
+    }
+
+    /** El precio con que se cobró ese insumo adicional (null si no se guardó). */
+    public Double precioExtra(Integer insumoId, String nombreLibre) {
+        if (preciosExtras == null || preciosExtras.isBlank()) return null;
+        String clave = claveExtra(insumoId, nombreLibre);
+        for (String parte : preciosExtras.split(";")) {
+            int igual = parte.lastIndexOf('=');
+            if (igual > 0 && parte.substring(0, igual).equals(clave)) {
+                try { return Double.parseDouble(parte.substring(igual + 1)); } catch (NumberFormatException e) { return null; }
+            }
+        }
+        return null;
+    }
+
     @Transient
     public boolean isEsMayorista() {
         return Boolean.TRUE.equals(mayorista);

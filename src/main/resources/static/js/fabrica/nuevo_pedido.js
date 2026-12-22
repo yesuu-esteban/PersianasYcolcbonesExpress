@@ -628,9 +628,16 @@ function filaExtraHtml(idx) {
            <div class="col-md-4 campo-libre-extra" style="display:none;">
               <input type="text" name="extraNombreLibre[${idx}]" class="form-control form-control-sm" placeholder="Nombre del insumo">
             </div>
-            <div class="col-md-2">
-                <input type="number" step="0.01" min="0" name="extraCantidad[${idx}]" class="form-control form-control-sm campo-cantidad-insumo-venta" placeholder="Cantidad">
+            <div class="col-md-1">
+                <input type="number" step="0.01" min="0" name="extraCantidad[${idx}]" class="form-control form-control-sm campo-cantidad-insumo-venta" placeholder="Cant.">
             </div>
+            <div class="col-md-2">
+                <div class="input-group input-group-sm" title="Precio por unidad (o por metro)">
+                    <span class="input-group-text">$</span>
+                    <input type="number" step="1" min="0" name="extraPrecio[${idx}]" class="form-control campo-precio-extra" placeholder="Precio">
+                </div>
+            </div>
+            <div class="col-md-1 text-end small fw-semibold subtotal-extra">$0</div>
             <div class="col-md-1">
                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.fila-extra').remove()">✕</button>
             </div>
@@ -649,6 +656,36 @@ function filaExtraHtml(idx) {
 
 function actualizarInfoExtra(select) {
     actualizarInfoInsumoVenta(select);
+    ponerPrecioExtra(select.closest('.fila-extra'));
+}
+
+/**
+ * Precio del insumo adicional: el de "Precios de venta" (normal o mayorista) si no se escribió a mano.
+ * Lo que se escriba se respeta. Se suma al total del pedido.
+ */
+function ponerPrecioExtra(fila) {
+    if (!fila) return;
+    const input = fila.querySelector('.campo-precio-extra');
+    if (!input || input.dataset.tocado === '1') return;
+    const sel = fila.querySelector('.select-extra-insumo');
+    const id = sel ? sel.value : '';
+    const v = id && id !== 'libre' && typeof precioVentaEfectivo === 'function'
+        ? precioVentaEfectivo(claveDeLista('INSUMO_' + id)) : null;
+    input.value = v != null ? String(v) : '';
+}
+
+/** Lo que suman los insumos adicionales (y pinta el subtotal de cada fila). */
+function totalExtrasOrden() {
+    let total = 0;
+    document.querySelectorAll('#contenedorExtras .fila-extra').forEach(f => {
+        const cant = parseFloat(String((f.querySelector('.campo-cantidad-insumo-venta') || {}).value || '').replace(',', '.')) || 0;
+        const precio = parseFloat(String((f.querySelector('.campo-precio-extra') || {}).value || '').replace(',', '.')) || 0;
+        const sub = Math.round(cant * precio);
+        const el = f.querySelector('.subtotal-extra');
+        if (el) el.textContent = typeof plataOrden === 'function' ? plataOrden(sub) : '$' + sub;
+        total += sub;
+    });
+    return total;
 }
 
 function toggleLibre(select) {
@@ -1056,7 +1093,8 @@ function calcularTotalesOrden() {
         if (r.sinPrecio) faltan.push('riel ' + (i + 1));
     });
     const venta = Number(window.totalVentaDirectaActual || 0);
-    const subtotal = persianas + rieles + venta;
+    const extras = totalExtrasOrden();
+    const subtotal = persianas + rieles + venta + extras;
 
     let descuento = 0;
     const chk = document.getElementById('chkDescuento');
@@ -1066,7 +1104,7 @@ function calcularTotalesOrden() {
         descuento = tipo === 'VALOR' ? v : subtotal * Math.min(v, 100) / 100;
         descuento = Math.round(Math.min(Math.max(descuento, 0), subtotal));
     }
-    return { persianas, rieles, venta, subtotal, descuento, total: subtotal - descuento, faltan };
+    return { persianas, rieles, venta, extras, subtotal, descuento, total: subtotal - descuento, faltan };
 }
 
 function actualizarResumenOrden() {
@@ -1087,6 +1125,7 @@ function actualizarResumenOrden() {
     poner('totalPersianas', plataOrden(t.persianas));
     poner('totalRieles', plataOrden(t.rieles));
     poner('totalVenta', plataOrden(t.venta));
+    poner('totalExtras', plataOrden(t.extras));
     poner('subtotalOrden', plataOrden(t.subtotal));
     poner('descuentoOrden', t.descuento > 0 ? '− ' + plataOrden(t.descuento) : '$0');
     poner('totalOrden', plataOrden(t.total));
@@ -1094,6 +1133,7 @@ function actualizarResumenOrden() {
     mostrar('totalPersianasFila', c.filasPersiana > 0);
     mostrar('totalRielesFila', c.filasRiel > 0);
     mostrar('totalVentaFila', c.venta > 0);
+    mostrar('totalExtrasFila', document.querySelectorAll('#contenedorExtras .fila-extra').length > 0);
     mostrar('etiquetaMayorista', esPrecioMayorista());
     const aviso = document.getElementById('avisoSinPrecio');
     if (aviso) {
@@ -1112,7 +1152,7 @@ function prepararResumenOrden() {
     form.addEventListener('input', programar);
     form.addEventListener('change', programar);
     form.addEventListener('click', programar);   // los ✕ que quitan filas
-    ['contenedor-productos', 'contenedor-rieles', 'contenedorTelaVenta', 'contenedorInsumoVenta'].forEach(id => {
+    ['contenedor-productos', 'contenedor-rieles', 'contenedorTelaVenta', 'contenedorInsumoVenta', 'contenedorExtras'].forEach(id => {
         const el = document.getElementById(id);
         if (el) new MutationObserver(programar).observe(el, { childList: true });
     });
@@ -1129,8 +1169,13 @@ function prepararResumenOrden() {
     }
     // Tipo de venta (normal o precio mayorista): cambian los precios de todo
     // (la venta directa escucha "cambio-mayorista")
+    // Precio de un insumo adicional escrito a mano: se respeta
+    form.addEventListener('input', e => {
+        if (e.target.classList && e.target.classList.contains('campo-precio-extra')) e.target.dataset.tocado = '1';
+    });
     form.querySelectorAll('input[name="mayorista"]').forEach(radio => {
         radio.addEventListener('change', () => {
+            document.querySelectorAll('#contenedorExtras .fila-extra').forEach(ponerPrecioExtra);
             const ayuda = document.getElementById('ayudaTipoVenta');
             if (ayuda) ayuda.textContent = esPrecioMayorista()
                 ? 'Todo el pedido sale con los precios MAYORISTAS de "Precios de venta".'

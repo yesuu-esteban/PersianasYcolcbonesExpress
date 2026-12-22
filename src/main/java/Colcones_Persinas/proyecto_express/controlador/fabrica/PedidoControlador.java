@@ -584,6 +584,7 @@ public class PedidoControlador {
             }
             asignarOrden(todos);
             inventarioServicio.procesarExtras(todos.get(0), extras);
+            ponerPreciosExtras(datos, extras);
             datos.setId(todos.get(0).getOrdenClave());
             ordenServicio.guardarDatos(datos);
         } catch (InventarioServicio.MaterialInsuficienteException e) {
@@ -593,7 +594,7 @@ public class PedidoControlador {
         }
 
         int preciosNuevos = (hayVenta && guardarPrecios) ? guardarPreciosVenta(venta, mayorista) : 0;
-        double subtotal = OrdenServicio.totalVenta(todos);
+        double subtotal = OrdenServicio.totalVenta(todos) + datos.getValorExtras();
         double total = subtotal - datos.descuentoSobre(subtotal);
 
         List<String> partes = new ArrayList<>();
@@ -1125,6 +1126,7 @@ public class PedidoControlador {
             String insumoIdStr = allParams.getOrDefault("extraInsumoId[" + i + "]", "").trim();
             String nombreLibre = allParams.getOrDefault("extraNombreLibre[" + i + "]", "").trim();
             String piezaIdStr  = allParams.getOrDefault("extraPiezaId[" + i + "]", "auto").trim();
+            Double precio      = numeroONulo(allParams.get("extraPrecio[" + i + "]"));
             i++;
             if (cantidadStr.isEmpty()) continue;
             double cantidad;
@@ -1138,9 +1140,33 @@ public class PedidoControlador {
                 try { ex.insumoId = Integer.parseInt(insumoIdStr); } catch (NumberFormatException ignored) {}
             }
             ex.piezaId = parsearIdManual(piezaIdStr);
+            ex.precio = precio != null && precio > 0 ? precio : null;
             lista.add(ex);
         }
         return lista;
+    }
+
+    /** Lo que se cobra por los insumos adicionales: suma de cantidad × precio. */
+    private static double totalDeExtras(List<InventarioServicio.ExtraInsumo> extras) {
+        double t = 0;
+        if (extras != null) for (InventarioServicio.ExtraInsumo ex : extras) {
+            if (ex.precio != null && ex.precio > 0) t += Math.round(ex.cantidad * ex.precio);
+        }
+        return t;
+    }
+
+    /** Guarda en la orden el total y el precio de cada insumo adicional. */
+    private static void ponerPreciosExtras(OrdenPedido datos, List<InventarioServicio.ExtraInsumo> extras) {
+        StringBuilder sb = new StringBuilder();
+        if (extras != null) for (InventarioServicio.ExtraInsumo ex : extras) {
+            if (ex.precio == null || ex.precio <= 0) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(OrdenPedido.claveExtra(ex.insumoId, ex.nombreLibre)).append('=').append(ex.precio);
+        }
+        String texto = sb.toString();
+        datos.setPreciosExtras(texto.isEmpty() ? null : (texto.length() > 2000 ? texto.substring(0, 2000) : texto));
+        double total = totalDeExtras(extras);
+        datos.setTotalExtras(total > 0 ? total : null);
     }
 
     private double parsearDoubleSeguro(String texto, double porDefecto) {
@@ -1381,7 +1407,8 @@ public class PedidoControlador {
                 sinCosto++;
             }
         }
-        double subtotal = OrdenServicio.totalVenta(items);
+        double extrasValor = (ordenCompleta && datos != null) ? datos.getValorExtras() : 0.0;
+        double subtotal = OrdenServicio.totalVenta(items) + extrasValor;
         double descuento = (ordenCompleta && datos != null) ? datos.descuentoSobre(subtotal) : 0.0;
 
         model.addAttribute("ordenNumero", ordenNumero);
@@ -1391,6 +1418,7 @@ public class PedidoControlador {
         model.addAttribute("ordenTexto", OrdenServicio.resumenProductos(items));
         model.addAttribute("ordenFilas", filas);
         model.addAttribute("ordenSubtotal", subtotal);
+        model.addAttribute("ordenExtras", extrasValor);
         model.addAttribute("ordenDescuento", descuento);
         model.addAttribute("ordenTextoDescuento", datos != null && descuento > 0 ? datos.getTextoDescuento() : "");
         model.addAttribute("ordenTotal", subtotal - descuento);
@@ -1829,7 +1857,17 @@ public class PedidoControlador {
         model.addAttribute("filasPersianas", filasPersianas);
         model.addAttribute("filasRieles", filasRieles);
         model.addAttribute("ventas", ventas);
-        model.addAttribute("extrasExistentes", new ArrayList<>(extras.values()));
+        OrdenPedido datosExtras = ordenServicio.datosDe(items.get(0).getOrdenClave());
+        List<Map<String, Object>> extrasConPrecio = new ArrayList<>();
+        for (InventarioServicio.ExtraExistente e : extras.values()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("insumoId", e.insumoId);
+            m.put("nombre", e.nombre);
+            m.put("cantidad", e.cantidad);
+            m.put("precio", datosExtras != null ? datosExtras.precioExtra(e.insumoId, e.insumoId == null ? e.nombre : null) : null);
+            extrasConPrecio.add(m);
+        }
+        model.addAttribute("extrasExistentes", extrasConPrecio);
         model.addAttribute("listaColores", colores);
         model.addAttribute("preciosVenta", precioVentaServicio.mapa());
         // Para la selección manual de material y los insumos adicionales (igual que en "Registrar pedido")
@@ -2150,6 +2188,7 @@ public class PedidoControlador {
                 for (Pedido p : quedan) if (!p.isVentaDirecta()) { receptor = p; break; }
                 if (receptor == null) receptor = quedan.get(0);
                 inventarioServicio.procesarExtras(receptor, extrasNuevos);
+                ponerPreciosExtras(datos, extrasNuevos);
             }
             ordenServicio.guardarDatos(datos);
         } catch (InventarioServicio.MaterialInsuficienteException e) {
@@ -2158,7 +2197,7 @@ public class PedidoControlador {
             return volver;
         }
 
-        double subtotal = OrdenServicio.totalVenta(quedan);
+        double subtotal = OrdenServicio.totalVenta(quedan) + datos.getValorExtras();
         double total = subtotal - datos.descuentoSobre(subtotal);
         List<String> partes = new ArrayList<>();
         if (!recalcular.isEmpty()) partes.add(recalcular.size() + " producto(s) recalculados");
