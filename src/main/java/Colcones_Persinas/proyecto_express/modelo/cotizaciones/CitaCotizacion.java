@@ -199,23 +199,23 @@ public class CitaCotizacion {
         return !vacio(ubicacion) && ubicacion.trim().toLowerCase(Locale.ROOT).startsWith("http");
     }
 
-    /** Mensaje que se manda al grupo de WhatsApp. */
+    /** Mensaje que se manda al grupo de WhatsApp (sin "Cliente:", "Celular:"…: cada dato ya va con su emoji). */
     @Transient
     public String getMensajeWhatsapp() {
         StringBuilder sb = new StringBuilder();
         sb.append("📋 *NUEVA COTIZACIÓN*\n");
         sb.append("📅 ").append(getFechaTexto()).append("\n");
         sb.append("🕘 ").append(getHoraTexto()).append(" – ").append(getHoraFinTexto()).append("\n");
-        sb.append("👤 Cliente: ").append(texto(nombreCliente)).append("\n");
-        if (!vacio(celular)) sb.append("📱 Celular: ").append(celular.trim()).append("\n");
+        sb.append("👤 ").append(texto(nombreCliente)).append("\n");
+        if (!vacio(celular)) sb.append("📱 ").append(celular.trim()).append("\n");
         if (!vacio(direccion) || !vacio(barrio)) {
-            sb.append("📍 Dirección: ").append(texto(direccion));
+            sb.append("📍 ").append(texto(direccion));
             if (!vacio(barrio)) sb.append(vacio(direccion) ? "" : " — ").append(barrio.trim());
             sb.append("\n");
         }
-        if (isTieneUbicacion() && !getUrlMapa().isEmpty()) sb.append("🗺 Ubicación: ").append(getUrlMapa()).append("\n");
-        if (!vacio(asesor)) sb.append("🧑‍💼 Asesor: ").append(asesor.trim()).append("\n");
-        if (!vacio(vendedor)) sb.append("🤝 Vendedor: ").append(vendedor.trim()).append("\n");
+        if (isTieneUbicacion() && !getUrlMapa().isEmpty()) sb.append("🗺 ").append(getUrlMapa()).append("\n");
+        if (!vacio(asesor)) sb.append("🧑‍💼 ").append(asesor.trim()).append("\n");
+        if (!vacio(vendedor)) sb.append("🤝 ").append(vendedor.trim()).append("\n");
         if (!vacio(notas)) sb.append("📝 Notas: ").append(notas.trim()).append("\n");
         return sb.toString().trim();
     }
