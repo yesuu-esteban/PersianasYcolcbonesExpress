@@ -136,9 +136,29 @@
                                   th:text="'Total: $' + ${#numbers.formatDecimal(o.totalVenta, 1, 'POINT', 0, 'NONE')}"></span>
                             <small class="text-muted" th:if="${o.filtrada}">(con los filtros se ven solo algunos productos)</small>
                         </div>
+                        <!-- UNA sola fila de botones para todo el pedido -->
                         <div class="acciones-orden">
+                            <span class="badge"
+                                  th:classappend="${o.estado == 'Despachado'} ? 'bg-success' : (${o.estado == 'Finalizado'} ? 'bg-info text-dark' : (${o.estado == 'En proceso'} ? 'bg-warning text-dark' : 'bg-secondary'))"
+                                  th:text="${o.estado}">Pendiente</span>
+                            <th:block th:unless="${o.soloVenta}">
+                                <form th:action="@{/taller/orden/{n}/ensamblado(n=${o.numero})}" method="post" class="d-inline">
+                                    <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
+                                    <button type="submit" class="btn btn-sm" th:classappend="${o.finalizada} ? 'btn-success' : 'btn-outline-success'"
+                                            th:title="${o.finalizada} ? 'Devolver todo el pedido a pendiente' : 'Finalizar todo el pedido'">Finalizar</button>
+                                </form>
+                                <form th:action="@{/taller/orden/{n}/despachado(n=${o.numero})}" method="post" class="d-inline">
+                                    <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${o.despachada} ? 'btn-primary' : 'btn-outline-primary'"
+                                            th:disabled="${!o.finalizada}"
+                                            th:title="${!o.finalizada} ? 'Primero debes finalizar el pedido' : 'Despachar todo el pedido'">Despachar</button>
+                                </form>
+                            </th:block>
                             <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank"
-                               class="btn btn-sm btn-dark">🖨️ Imprimir todo</a>
+                               class="btn btn-sm btn-dark" title="Imprimir la orden de pedido y los cortes">🖨️ Imprimir</a>
+                            <a th:href="@{/taller/editar-orden/{n}(n=${o.numero})}"
+                               class="btn btn-sm btn-outline-primary" title="Editar todo el pedido">✏️ Editar</a>
                             <form th:action="@{/taller/eliminar-orden/{n}(n=${o.numero})}" method="post"
                                   class="d-inline form-eliminar-pedido"
                                   th:data-desc="${o.descripcionEliminar}"
@@ -179,6 +199,8 @@
                               th:text="${p.estado}"></span>
                     </td>
                     <td>
+                      <!-- En un pedido (orden) los botones van una sola vez, arriba en la cabecera -->
+                      <th:block th:unless="${o.esGrupo}">
                         <form th:action="@{/taller/actualizar/{id}/ensamblado(id=${p.id})}" method="post" class="d-inline">
                             <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
                             <button type="submit" class="btn btn-sm" th:classappend="${p.ensamblado} ? 'btn-success' : 'btn-outline-success'">Finalizar</button>
@@ -190,7 +212,7 @@
                                     th:disabled="${!p.ensamblado}"
                                     th:title="${!p.ensamblado} ? 'Primero debes finalizar el pedido' : ''">Despachar</button>
                         </form>
-                        <!-- Imprime TODO el pedido (resumen de la orden + la hoja de cada producto), no solo este producto -->
+                        <!-- Imprime la orden de pedido y los cortes -->
                         <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank" class="btn btn-sm btn-dark ms-1"
                            th:title="${o.totalProductos > 1} ? 'Imprimir todo el pedido #' + ${o.numero} + ' (' + ${o.totalProductos} + ' productos)' : 'Imprimir'">🖨️</a>
                         <a th:href="@{/taller/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary ms-1"
@@ -202,6 +224,7 @@
                             <button type="submit" class="btn btn-sm btn-outline-danger ms-1 btn-eliminar-pedido"
                                     title="Eliminar pedido">🗑️</button>
                         </form>
+                      </th:block>
                     </td>
                 </tr>
                 <tr class="fila-detalle" th:id="'detalle-' + ${p.id}" th:classappend="${o.esGrupo} ? 'detalle-de-orden'">

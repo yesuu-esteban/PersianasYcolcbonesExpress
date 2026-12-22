@@ -166,3 +166,12 @@
 }
 .op-aviso { display: block; font-size: 0.6rem; color: #8a1c1c; }
 .op-nota { display: block; font-size: 0.6rem; color: #666; margin-top: 2px; }
+
+/* Los cortes van seguidos de la orden de pedido (sin dejar media hoja en blanco):
+   el bloque se puede partir entre hojas; lo que no se parte es cada grupo (Telas, Tuberías…). */
+.etiqueta.bloque-orden { break-inside: auto !important; page-break-inside: auto !important; }
+.orden-pedido { margin-bottom: 6px; }
+@media print {
+    .tabla-cortes th, .tabla-cortes td { padding: 1px 4px; }
+    .grupo-cortes { margin-top: 5px; }
+}

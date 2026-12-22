@@ -1,0 +1,22 @@
+/* Pantalla: templates/fabrica/editar_orden.html (usa también nuevo_pedido.css) */
+
+.fila-edicion {
+    border: 1px solid #dfe5ec;
+    border-left: 4px solid #212529;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: #fff;
+}
+.fila-edicion.fila-nueva { border-left-color: #0dcaf0; background: #f3fcff; }
+.fila-edicion .flags-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.85rem; }
+
+/* Producto marcado para quitar */
+.fila-edicion .aviso-quitada { display: none; color: #842029; font-size: 0.82rem; margin-top: 4px; }
+.fila-edicion.quitada { background: #fbe9eb; border-left-color: #dc3545; }
+.fila-edicion.quitada .row,
+.fila-edicion.quitada .flags-row { opacity: 0.45; pointer-events: none; }
+.fila-edicion.quitada .aviso-quitada { display: block; }
+.fila-edicion.fila-venta.quitada .d-flex > div:first-child { opacity: 0.45; text-decoration: line-through; }
+
+.lista-venta { margin: 2px 0 4px; padding-left: 18px; font-size: 0.85rem; }

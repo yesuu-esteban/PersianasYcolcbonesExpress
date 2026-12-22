@@ -174,6 +174,34 @@ public class OrdenServicio {
         public double getTotalVenta() { return getSubtotal() - getDescuento(); }
         public boolean isMayorista() { return datos != null && datos.isEsMayorista(); }
         public String getTelefono() { return datos != null && datos.getTelefono() != null ? datos.getTelefono() : ""; }
+        /** Lo que se fabrica (la venta directa nace finalizada y despachada, no cuenta para el estado). */
+        private List<Pedido> fabricados() {
+            List<Pedido> r = new ArrayList<>();
+            for (Pedido p : completos) if (!p.isVentaDirecta()) r.add(p);
+            return r.isEmpty() ? completos : r;
+        }
+        /** Todos los productos de la orden están finalizados (ensamblados). */
+        public boolean isFinalizada() {
+            for (Pedido p : fabricados()) if (!Boolean.TRUE.equals(p.getEnsamblado())) return false;
+            return true;
+        }
+        /** Todos los productos de la orden están despachados. */
+        public boolean isDespachada() {
+            for (Pedido p : fabricados()) if (!Boolean.TRUE.equals(p.getDespachado())) return false;
+            return true;
+        }
+        /** Estado de toda la orden: Despachado, Finalizado, En proceso (unos sí y otros no) o Pendiente. */
+        public String getEstado() {
+            if (isDespachada()) return "Despachado";
+            if (isFinalizada()) return "Finalizado";
+            for (Pedido p : fabricados()) if (Boolean.TRUE.equals(p.getEnsamblado())) return "En proceso";
+            return "Pendiente";
+        }
+        /** Solo venta directa (no hay nada que finalizar ni despachar). */
+        public boolean isSoloVenta() {
+            for (Pedido p : completos) if (!p.isVentaDirecta()) return false;
+            return true;
+        }
         public String getDistribuidor() { return completos.get(0).getNombreDecorador(); }
         public String getCliente() { return completos.get(0).getNombreClienteFinal(); }
         public String getFecha() { return completos.get(0).getFechaCreacionFormateada(); }

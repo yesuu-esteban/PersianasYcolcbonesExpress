@@ -1855,7 +1855,23 @@ public class InventarioServicio {
     // ═══════════════════════════════════════════════════════════════
 
     public void revertirMaterialDe(int pedidoId) {
-        List<MaterialUsado> registros = materialUsadoRepository.findByPedidoIdOrderByFechaAsc(pedidoId);
+        revertirRegistros(materialUsadoRepository.findByPedidoIdOrderByFechaAsc(pedidoId));
+    }
+
+    /**
+     * Devuelve al inventario lo que usó el producto, MENOS sus insumos extra (que se quedan como
+     * estaban, anotados al mismo pedido). Lo usa "Editar orden": al cambiar las medidas de un
+     * producto se vuelve a calcular su material, pero los extras de la orden no se tocan.
+     */
+    public void revertirMaterialSinExtras(int pedidoId) {
+        List<MaterialUsado> registros = new ArrayList<>();
+        for (MaterialUsado m : materialUsadoRepository.findByPedidoIdOrderByFechaAsc(pedidoId)) {
+            if (!esExtra(m)) registros.add(m);
+        }
+        revertirRegistros(registros);
+    }
+
+    private void revertirRegistros(List<MaterialUsado> registros) {
         if (registros.isEmpty()) return;
 
         for (MaterialUsado m : registros) {
