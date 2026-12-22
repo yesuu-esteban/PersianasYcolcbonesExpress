@@ -56,6 +56,7 @@ public class PedidoControlador {
     @Autowired private VentaDirectaLineaRepository ventaDirectaLineaRepository;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private OrdenServicio ordenServicio;
+    @Autowired private org.thymeleaf.ITemplateEngine motorPlantillas;   // para armar la impresión aquí mismo
 
     /**
      * Vista previa al EDITAR un pedido: calcula como si el material que ya tiene ese
@@ -1477,27 +1478,50 @@ public class PedidoControlador {
      * Imprimir TODA la orden en una sola impresión: resumen de lo que lleva, todos los cortes
      * juntos (telas, tuberías, perfilería, cadenillas, rieles…) y después la hoja de cada producto.
      */
-    @GetMapping("/imprimir-orden/{ordenId}")
-    public String imprimirOrden(@PathVariable("ordenId") int ordenId, Model model, RedirectAttributes redirectAttributes) {
-        List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
-        if (items.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "Esa orden ya no existe.");
-            return "redirect:/taller/pedidos";
+    @GetMapping(value = "/imprimir-orden/{ordenId}", produces = "text/html;charset=UTF-8")
+    @ResponseBody
+    public String imprimirOrden(@PathVariable("ordenId") int ordenId) {
+        // La página se arma aquí mismo (y no dejando que Spring la arme después) para que, si algo
+        // falla, se vea el motivo en pantalla. Si no, Spring manda a la página de error y, como esa
+        // página pide sesión, parecía que "se cerraba la sesión".
+        try {
+            List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
+            if (items.isEmpty()) return paginaAviso("Ese pedido (#" + ordenId + ") ya no existe.");
+            Map<String, String> nombres = construirNombresAmigables();
+            List<Map<String, Object>> hojas = new ArrayList<>();
+            Map<Integer, List<MaterialUsado>> historialPorPedido = new HashMap<>();
+            for (Pedido p : items) {
+                Map<String, Object> h = armarHoja(p, nombres);
+                hojas.add(h);
+                @SuppressWarnings("unchecked")
+                List<MaterialUsado> hist = (List<MaterialUsado>) h.get("historialMaterial");
+                historialPorPedido.put(p.getId(), hist);
+            }
+            org.springframework.ui.ExtendedModelMap model = new org.springframework.ui.ExtendedModelMap();
+            ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
+                    ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
+            model.addAttribute("cortes", OrdenServicio.cortesConsolidados(items, historialPorPedido, nombres));
+            return motorPlantillas.process("fabrica/imprimir_orden",
+                    new org.thymeleaf.context.Context(java.util.Locale.of("es", "CO"), model));
+        } catch (Exception e) {
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Imprimir pedido " + ordenId + "] " + causa);
+            e.printStackTrace();
+            return paginaAviso("No se pudo armar la impresión del pedido #" + ordenId + ". Motivo: "
+                    + causa.getClass().getSimpleName() + (causa.getMessage() != null ? " — " + causa.getMessage() : ""));
         }
-        Map<String, String> nombres = construirNombresAmigables();
-        List<Map<String, Object>> hojas = new ArrayList<>();
-        Map<Integer, List<MaterialUsado>> historialPorPedido = new HashMap<>();
-        for (Pedido p : items) {
-            Map<String, Object> h = armarHoja(p, nombres);
-            hojas.add(h);
-            @SuppressWarnings("unchecked")
-            List<MaterialUsado> hist = (List<MaterialUsado>) h.get("historialMaterial");
-            historialPorPedido.put(p.getId(), hist);
-        }
-        ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
-                ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
-        model.addAttribute("cortes", OrdenServicio.cortesConsolidados(items, historialPorPedido, nombres));
-        return "fabrica/imprimir_orden";
+    }
+
+    /** Pagina sencilla con un aviso y el botón para volver (sin plantilla, así siempre se puede mostrar). */
+    private static String paginaAviso(String texto) {
+        String t = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>Imprimir pedido</title></head>"
+                + "<body style=\"font-family:sans-serif;padding:24px\">"
+                + "<div style=\"background:#fbe9eb;border:1px solid #dc3545;border-radius:6px;padding:14px;color:#842029;max-width:900px\">"
+                + "⚠ " + t + "</div>"
+                + "<p><a href=\"/taller/pedidos\">← Volver a pedidos</a></p>"
+                + "<script src=\"/js/token-nav.js\"></script></body></html>";
     }
 
     /**
