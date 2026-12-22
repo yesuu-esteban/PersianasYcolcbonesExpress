@@ -313,79 +313,8 @@
 
     </div><!-- /grid-etiquetas FABRICACIÓN -->
 
-    <!-- Desglose del costo de fabricación real, ítem por ítem -->
-    <!-- En la impresión de toda la orden no sale: ahí el costo va en uno solo, en la orden de pedido -->
-    <div class="etiqueta etiqueta-full"
-         th:if="${enOrden == null and resultadoCostoFabricacion != null and not #lists.isEmpty(resultadoCostoFabricacion.lineas)}">
-        <h3>🧮 Desglose de Costo de Fabricación</h3>
-        <table class="desglose-tabla">
-            <thead>
-                <tr><th>Ítem</th><th>Fórmula</th><th>Valor</th></tr>
-            </thead>
-            <tbody>
-                <tr th:each="l : ${resultadoCostoFabricacion.lineas}">
-                    <td th:text="${l.nombre}"></td>
-                    <td th:text="${l.formula}"></td>
-                    <td th:text="${l.disponible} ? ('$' + ${#numbers.formatDecimal(l.valor, 1, 'POINT', 0, 'NONE')}) : 'Sin precio definido'"></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Registro de material utilizado -->
-    <div class="etiqueta etiqueta-full" th:unless="${pedido.isVentaDirecta()}">
-        <h3>📋 Registro de material utilizado</h3>
-        <div style="display:flex;gap:4px 14px;margin-bottom:4px;font-size:0.64rem;background:#f8f9fa;border-radius:4px;padding:3px 7px;flex-wrap:wrap;">
-            <span style="min-width:0;"><strong>Dist.:</strong> <span th:text="${pedido.nombreDecorador}"></span></span>
-            <span style="min-width:0;"><strong>Cliente:</strong> <span th:text="${pedido.nombreClienteFinal}"></span></span>
-            <span style="min-width:0;"><strong>Desc.:</strong> <span th:text="${pedido.descripcion}"></span></span>
-        </div>
-
-        <p class="sin-material" th:if="${historialMaterial == null or #lists.isEmpty(historialMaterial)}">
-            Sin registros de material.
-        </p>
-
-        <table class="tabla-material" th:if="${historialMaterial != null and not #lists.isEmpty(historialMaterial)}">
-            <thead>
-                <tr>
-                    <th>Tipo</th>
-                    <th>Fuente / Pieza usada</th>
-                    <th># y medida original</th>
-                    <th>Cant.</th>
-                    <th>Und.</th>
-                    <th>Sobrante</th>
-                    <th>Selección</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="m : ${historialMaterial}"
-                    th:classappend="${m.tipoMaterial=='RETAZO'}?'fila-tela-retazo':(${m.tipoMaterial=='TELA'}?'fila-tela-rollo':(${m.tipoMaterial=='EXTRA'}?'fila-extra':(${#strings.startsWith(m.tipoMaterial,'TERMINAL') or m.tipoMaterial=='ACOPLE' or m.tipoMaterial=='CONECTOR' or m.tipoMaterial=='TOPE_CONTROL'}?'fila-incluida':'')))">
-                    <td>
-                        <span th:text="${nombresAmigables != null and nombresAmigables.get(m.tipoMaterial) != null} ? ${nombresAmigables.get(m.tipoMaterial)} : ${m.tipoMaterial}"></span>
-                        <span class="nota-incluido"
-                              th:if="${#strings.startsWith(m.tipoMaterial,'TERMINAL') or m.tipoMaterial=='ACOPLE' or m.tipoMaterial=='CONECTOR' or m.tipoMaterial=='TOPE_CONTROL'}">
-                            ya incluido en el precio de Mecanismo
-                        </span>
-                    </td>
-                    <td th:text="${#strings.contains(m.fuenteDescripcion,'(')} ? ${#strings.substringBefore(m.fuenteDescripcion,'(')} : ${m.fuenteDescripcion}"></td>
-                    <td>
-                        <span class="badge-id-original"
-                              th:if="${#strings.contains(m.fuenteDescripcion,'(')}"
-                              th:text="'('+${#strings.substringAfter(m.fuenteDescripcion,'(')}"></span>
-                        <span th:unless="${#strings.contains(m.fuenteDescripcion,'(')}">—</span>
-                    </td>
-                    <td th:text="${m.metrosUsados}"></td>
-                    <td th:text="${m.piezaInsumoId != null ? 'm' : (m.metrosCuadrados != null ? 'm²' : 'und.')}"></td>
-                    <td th:text="${m.metrosSobrantes}"></td>
-                    <td>
-                        <span class="badge-seleccion"
-                              th:classappend="${m.seleccionManual}?'badge-seleccion-manual':'badge-seleccion-auto'"
-                              th:text="${m.seleccionManual}?'Manual':'Auto'"></span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <!-- Ya no van el "Desglose de Costo de Fabricación" ni el "Registro de material utilizado":
+         el costo sale en uno solo en la orden de pedido y los cortes en "Cortes de toda la orden". -->
 
     </th:block><!-- /hoja -->
 

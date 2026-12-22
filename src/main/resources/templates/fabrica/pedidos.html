@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=6">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=7">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -190,7 +190,9 @@
                                     th:disabled="${!p.ensamblado}"
                                     th:title="${!p.ensamblado} ? 'Primero debes finalizar el pedido' : ''">Despachar</button>
                         </form>
-                        <a th:href="@{/taller/imprimir/{id}(id=${p.id})}" target="_blank" class="btn btn-sm btn-dark ms-1">🖨️</a>
+                        <!-- Imprime TODO el pedido (resumen de la orden + la hoja de cada producto), no solo este producto -->
+                        <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank" class="btn btn-sm btn-dark ms-1"
+                           th:title="${o.totalProductos > 1} ? 'Imprimir todo el pedido #' + ${o.numero} + ' (' + ${o.totalProductos} + ' productos)' : 'Imprimir'">🖨️</a>
                         <a th:href="@{/taller/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary ms-1"
                            th:unless="${p.isVentaDirecta()}">✏️</a>
                         <form th:action="@{/taller/eliminar/{id}(id=${p.id})}" method="post"
@@ -202,7 +204,7 @@
                         </form>
                     </td>
                 </tr>
-                <tr class="fila-detalle" th:id="'detalle-' + ${p.id}">
+                <tr class="fila-detalle" th:id="'detalle-' + ${p.id}" th:classappend="${o.esGrupo} ? 'detalle-de-orden'">
                     <td colspan="11">
                         <div class="ficha-box" th:if="${p.isVentaDirecta()}">
                             <strong>Venta directa</strong> · <span th:text="${p.descripcion}"></span><br>
@@ -244,6 +246,8 @@
                     </td>
                 </tr>
             </th:block>
+            <!-- Cierre de la orden: así se ve dónde termina un pedido y empieza el otro -->
+            <tr class="fin-orden" th:if="${o.esGrupo}"><td colspan="11"></td></tr>
           </th:block>
         </tbody>
     </table>

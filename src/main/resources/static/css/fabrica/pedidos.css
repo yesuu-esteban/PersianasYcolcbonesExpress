@@ -85,3 +85,20 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
     padding: 1px 7px;
 }
 .descuento-orden { font-size: 0.78rem; color: #8a1c1c; }
+
+/* ── Todo el pedido junto: cabecera, productos y cierre forman un solo bloque ── */
+.fila-orden td {
+    background: #e3eaf3 !important;
+    border-top: 3px solid #212529 !important;
+    border-left: 6px solid #212529 !important;
+}
+.fila-de-orden > td { background: #fafcff; }
+.fila-de-orden > td:first-child,
+.detalle-de-orden > td:first-child { border-left: 6px solid #212529 !important; }
+.fin-orden td {
+    padding: 0 !important;
+    height: 10px;
+    background: transparent !important;
+    border-top: 3px solid #212529 !important;
+    border-left: 0 !important;
+}

@@ -16,6 +16,8 @@ import Colcones_Persinas.proyecto_express.servicio.fabrica.InventarioServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.OrdenServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.PrecioVentaServicio;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
@@ -487,18 +489,11 @@ public class PedidoControlador {
             @RequestParam(required = false, defaultValue = "false") boolean hacerDescuento,
             @RequestParam(required = false) String descuentoTipo,
             @RequestParam(required = false) String descuentoValor,
-            // Persianas
-            @RequestParam(required = false) List<String> descripciones,
-            @RequestParam(required = false) List<Integer> cantidades,
-            @RequestParam(required = false) List<Double> anchos,
-            @RequestParam(required = false) List<Double> alturas,
-            @RequestParam(required = false) List<String> colores,
-            @RequestParam(required = false) List<String> mandos,
-            // Rieles de onda serena
-            @RequestParam(required = false) List<String> rielDescripciones,
-            @RequestParam(required = false) List<Integer> rielCantidades,
-            @RequestParam(required = false) List<String> rielAnchos,
-            @RequestParam(required = false) List<String> rielAlturas,
+            // Las listas de persianas (descripciones, anchos…) y de rieles (rielDescripciones, rielAltura…)
+            // se leen directo de "request": así una casilla vacía (el alto del riel, que es opcional) o una
+            // descripción con coma no descuadran las filas. (Spring, cuando llega un solo valor, lo parte por
+            // las comas y un valor vacío lo vuelve una lista vacía.)
+            HttpServletRequest request,
             // Venta directa
             @RequestParam(required = false) String ventaDescripcion,
             @RequestParam(required = false, defaultValue = "false") boolean guardarPrecios,
@@ -519,11 +514,17 @@ public class PedidoControlador {
         List<InventarioServicio.SeleccionManual> selecciones = new ArrayList<>();   // solo de las persianas
         int persianas;
         try {
-            armarPersianas(decorador, cliente, fechaInicioElegida, vacia(descripciones), vacia(cantidades),
-                    vacia(anchos), vacia(alturas), vacia(colores), vacia(mandos), allParams, fabricados, selecciones);
+            armarPersianas(decorador, cliente, fechaInicioElegida,
+                    textos(request, "descripciones"), enteros(request, "cantidades"),
+                    decimales(request, "anchos", "El ancho de la persiana"),
+                    decimales(request, "alturas", "El alto de la persiana"),
+                    textos(request, "colores"), textos(request, "mandos"),
+                    allParams, fabricados, selecciones);
             persianas = fabricados.size();
-            armarRieles(decorador, cliente, fechaInicioElegida, vacia(rielDescripciones), vacia(rielCantidades),
-                    vacia(rielAnchos), vacia(rielAlturas), allParams, "riel", fabricados);
+            armarRieles(decorador, cliente, fechaInicioElegida,
+                    textos(request, "rielDescripciones"), enteros(request, "rielCantidades"),
+                    textos(request, "rielAnchos"), textos(request, "rielAlturas"),
+                    allParams, "riel", fabricados);
         } catch (ErrorFormulario e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/taller/nuevo";
@@ -775,6 +776,40 @@ public class PedidoControlador {
 
     private static <T> List<T> vacia(List<T> lista) {
         return lista != null ? lista : new ArrayList<>();
+    }
+
+    /** Todos los valores del campo, tal cual llegaron (también los vacíos), en orden. */
+    private static List<String> textos(HttpServletRequest request, String nombre) {
+        String[] v = request.getParameterValues(nombre);
+        List<String> r = new ArrayList<>();
+        if (v != null) for (String x : v) r.add(x != null ? x.trim() : "");
+        return r;
+    }
+
+    /** Cantidades: vacío o malo = null (se toma como 1). */
+    private static List<Integer> enteros(HttpServletRequest request, String nombre) {
+        List<Integer> r = new ArrayList<>();
+        for (String x : textos(request, nombre)) {
+            try {
+                r.add(x.isEmpty() ? null : Integer.parseInt(x));
+            } catch (NumberFormatException e) {
+                r.add(null);
+            }
+        }
+        return r;
+    }
+
+    /** Medidas obligatorias ("1,5" o "1.5"). Si una está vacía o mala, avisa cuál. */
+    private static List<Double> decimales(HttpServletRequest request, String nombre, String queEs) {
+        List<Double> r = new ArrayList<>();
+        int i = 0;
+        for (String x : textos(request, nombre)) {
+            i++;
+            Double v = numeroONulo(x);
+            if (v == null || v <= 0) throw new ErrorFormulario(queEs + " #" + i + " está vacío o no es válido.");
+            r.add(v);
+        }
+        return r;
     }
 
     /** "a, b y c". */
@@ -1109,7 +1144,7 @@ public class PedidoControlador {
 
     private double parsearDoubleSeguro(String texto, double porDefecto) {
         if (texto == null || texto.isBlank()) return porDefecto;
-        try { return Double.parseDouble(texto); } catch (NumberFormatException e) { return porDefecto; }
+        try { return Double.parseDouble(texto.trim().replace(',', '.')); } catch (NumberFormatException e) { return porDefecto; }
     }
 
     // ═══════════════════════════════════════════════════════════════
