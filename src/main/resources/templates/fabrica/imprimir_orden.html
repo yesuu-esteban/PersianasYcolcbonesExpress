@@ -1,169 +1,153 @@
 <!DOCTYPE html>
+<!--
+  Impresión de TODA una orden (PedidoControlador → /taller/imprimir-orden/{ordenId}):
+   1. ORDEN DE PEDIDO (parte "ordenDePedido", la misma de la impresión de un solo producto):
+      como la hoja de papel, una fila por producto con su valor, el total al cliente y el
+      costo de fabricación de todo el pedido.
+   2. Todos los cortes juntos: telas, tuberías, perfilería, cadenillas, rieles, accesorios…
+   (Ya no van las hojas de cada producto: con la orden y los cortes es suficiente.)
+-->
 <html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
+    <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=3">
+</head>
 <body>
 
-<div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='✏️ Editar pedido')}">
-
-<div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/nuevo_pedido.css?v=4">
-    <link rel="stylesheet" href="/css/fabrica/editar_orden.css?v=1">
-
-    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
-
-    <!--
-      EDITAR TODO EL PEDIDO EN UN SOLO LADO (PedidoControlador → /taller/editar-orden/{n}):
-      datos, tipo de venta, descuento, cada persiana, cada riel y la venta directa.
-      Se guarda todo junto: si al recalcular algo no alcanza el material, no se cambia nada.
-    -->
-    <form id="formEditarOrden" th:action="@{/taller/editar-orden/{n}(n=${ordenNumero})}" method="post"
-          class="bg-white p-4 shadow-sm border rounded">
-
-        <h4 class="mb-3">🧾 Pedido <span th:text="'#' + ${ordenNumero}"></span></h4>
-
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-bold" for="campoDistribuidor">Nombre del Distribuidor</label>
-                <input type="text" id="campoDistribuidor" name="nombreDecorador" class="form-control" required
-                       th:value="${primero.nombreDecorador}">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold" for="campoCliente">Nombre del Cliente Final</label>
-                <input type="text" id="campoCliente" name="nombreClienteFinal" class="form-control" required
-                       th:value="${primero.nombreClienteFinal}">
-            </div>
+    <!-- ═══ 1. ORDEN DE PEDIDO ═══ -->
+    <th:block th:fragment="ordenDePedido">
+    <div class="orden-pedido">
+        <div class="op-titulo">
+            <span>ORDEN DE PEDIDO <strong th:text="'#' + ${ordenNumero}">#1</strong></span>
+            <span class="op-mayorista" th:if="${ordenDatos != null and ordenDatos.esMayorista}">🏷️ PRECIO MAYORISTA</span>
         </div>
-        <div class="row mb-2">
-            <div class="col-md-4">
-                <label class="form-label fw-bold" for="campoTelefono">Teléfono <small class="text-muted">(opcional)</small></label>
-                <input type="tel" id="campoTelefono" name="telefono" class="form-control" th:value="${datos.telefono}">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold d-block">Tipo de venta</label>
-                <div class="btn-group w-100 selector-tipo-venta" role="group" aria-label="Tipo de venta">
-                    <input type="radio" class="btn-check" name="mayorista" value="false" id="tipoVentaNormal" th:checked="${!datos.esMayorista}">
-                    <label class="btn btn-outline-success" for="tipoVentaNormal">💲 Venta normal</label>
-                    <input type="radio" class="btn-check" name="mayorista" value="true" id="chkMayorista" th:checked="${datos.esMayorista}">
-                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio mayorista</label>
-                </div>
-                <small class="d-block text-muted mt-1">Si lo cambias, se vuelven a poner los precios de persianas y rieles.</small>
-            </div>
+        <div class="op-datos">
+            <div><span class="op-etq">Distribuidor</span><span th:text="${ordenItems[0].nombreDecorador}"></span></div>
+            <div><span class="op-etq">Cliente final</span><span th:text="${ordenItems[0].nombreClienteFinal}"></span></div>
+            <div><span class="op-etq">Teléfono</span><span th:text="${ordenDatos != null and ordenDatos.telefono != null} ? ${ordenDatos.telefono} : '—'"></span></div>
+            <div><span class="op-etq">Fecha</span><span th:text="${ordenItems[0].fechaCreacionFormateada}"></span></div>
         </div>
 
-        <!-- ═══ PERSIANAS ═══ -->
-        <section class="seccion-orden">
-            <div class="titulo-seccion-orden">
-                <h5>🧵 Persianas</h5>
-                <span class="contador-seccion" id="contadorPersianas">0</span>
-            </div>
-            <div id="contenedorPersianas"></div>
-            <button type="button" class="btn btn-info btn-sm mt-1" id="btnAgregarPersiana">+ Agregar persiana</button>
-        </section>
+        <table class="tabla-op">
+            <thead>
+                <tr>
+                    <th class="c-num">#</th>
+                    <th class="c-tipo">Tipo de producto</th>
+                    <th class="c-med">Ancho</th>
+                    <th class="c-med">Alto</th>
+                    <th>Color</th>
+                    <th>Mando</th>
+                    <th>Rollo</th>
+                    <th>Corte de tela</th>
+                    <th>Tubería</th>
+                    <th>Perfil</th>
+                    <th>Insumos adicionales</th>
+                    <th class="c-valor">Valor total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="f : ${ordenFilas}">
+                    <td class="c-num" th:text="${f['numero']}">1</td>
+                    <td class="c-tipo">
+                        <strong th:text="${f['tipo']}">Persiana</strong>
+                        <span class="op-desc" th:unless="${#strings.isEmpty(f['descripcion'])}" th:text="${f['descripcion']}"></span>
+                    </td>
+                    <td class="c-med" th:text="${f['ancho']}"></td>
+                    <td class="c-med" th:text="${f['alto']}"></td>
+                    <td th:text="${f['color']}"></td>
+                    <td><div th:each="x : ${f['mando']}" th:text="${x}"></div></td>
+                    <td th:text="${f['rollo']}"></td>
+                    <td th:text="${f['corteTela']}"></td>
+                    <td><div th:each="x : ${f['tuberia']}" th:text="${x}"></div></td>
+                    <td><div th:each="x : ${f['perfil']}" th:text="${x}"></div></td>
+                    <td><div th:each="x : ${f['insumos']}" th:text="${x}"></div></td>
+                    <td class="c-valor" th:text="${f['valor'] > 0} ? ('$' + ${#numbers.formatDecimal(f['valor'], 1, 'POINT', 0, 'COMMA')}) : 'sin precio'"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr th:if="${ordenDescuento > 0}">
+                    <td colspan="11" class="op-derecha">Subtotal</td>
+                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenSubtotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+                <tr th:if="${ordenDescuento > 0}" class="op-fila-descuento">
+                    <td colspan="11" class="op-derecha" th:text="'Descuento (' + ${ordenTextoDescuento} + ')'">Descuento</td>
+                    <td class="c-valor" th:text="'− $' + ${#numbers.formatDecimal(ordenDescuento, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+                <tr class="op-fila-total">
+                    <td colspan="11" class="op-derecha">VALOR TOTAL <small>(cliente final)</small></td>
+                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenTotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
+            </tfoot>
+        </table>
 
-        <!-- ═══ RIELES ═══ -->
-        <section class="seccion-orden">
-            <div class="titulo-seccion-orden">
-                <h5>🪟 Rieles de onda serena</h5>
-                <span class="contador-seccion" id="contadorRieles">0</span>
+        <div class="op-pie">
+            <div class="op-costo">
+                🧮 <strong>Costo de fabricación</strong>
+                <span th:text="${#lists.size(ordenFilas) > 1} ? '(todo el pedido)' : ''"></span>:
+                <strong th:text="'$' + ${#numbers.formatDecimal(ordenCosto, 1, 'POINT', 0, 'COMMA')}"></strong>
+                <th:block th:each="c : ${ordenCostos}">
+                    <span class="op-aviso" th:unless="${c['resultado'].completo}"
+                          th:text="'⚠ ' + ${c['producto']} + ': faltan precios (' + ${#strings.listJoin(c['resultado'].itemsFaltantes, ', ')} + ')'"></span>
+                </th:block>
+                <span class="op-nota" th:if="${ordenSinCosto > 0}">Rieles y venta directa no tienen costo de fabricación calculado.</span>
             </div>
-            <div id="contenedorRieles"></div>
-            <button type="button" class="btn btn-info btn-sm mt-1" id="btnAgregarRiel">+ Agregar riel</button>
-        </section>
-
-        <!-- ═══ VENTA DIRECTA (solo se puede quitar) ═══ -->
-        <section class="seccion-orden" th:unless="${#lists.isEmpty(ventas)}">
-            <div class="titulo-seccion-orden">
-                <h5>💵 Venta directa</h5>
+            <div class="op-nota" th:if="${!ordenCompleta}">
+                Este producto es parte del Pedido #<span th:text="${ordenNumero}"></span>: el descuento y el total del
+                pedido salen en "🖨️ Imprimir todo".
             </div>
-            <div class="fila-edicion fila-venta" th:each="v : ${ventas}" th:attr="data-total=${v['pedido'].precioVenta}">
-                <input type="hidden" name="vId" th:value="${v['pedido'].id}">
-                <input type="hidden" name="vQuitar" value="false" class="campo-quitar">
-                <div class="d-flex justify-content-between align-items-start gap-2">
-                    <div>
-                        <strong th:text="${#strings.isEmpty(v['pedido'].descripcion)} ? 'Venta directa' : ${v['pedido'].descripcion}"></strong>
-                        <ul class="lista-venta">
-                            <li th:each="l : ${v['lineas']}">
-                                <span th:text="${l.descripcion}"></span>
-                                <span th:unless="${#strings.isEmpty(l.medida)}" th:text="${l.medida}"></span>
-                                · <span th:text="${#numbers.formatDecimal(l.cantidad, 1, 'POINT', 2, 'COMMA')} + ' ' + ${l.unidad}"></span>
-                                · $<span th:text="${#numbers.formatDecimal(l.total, 1, 'POINT', 0, 'COMMA')}"></span>
-                            </li>
-                        </ul>
-                        <small class="text-muted">La venta directa no se edita aquí: si algo cambió, quítala y agrégala en un pedido nuevo.</small>
-                    </div>
-                    <div class="text-end">
-                        <span class="precio-producto" th:text="'💲 $' + ${#numbers.formatDecimal(v['pedido'].precioVenta, 1, 'POINT', 0, 'COMMA')}"></span>
-                        <button type="button" class="btn btn-outline-danger btn-sm d-block ms-auto mt-2 btn-quitar">Quitar del pedido</button>
-                    </div>
-                </div>
-            </div>
-        </section>
+        </div>
+    </div>
+    </th:block><!-- /ordenDePedido -->
 
-        <!-- Insumos adicionales de la orden: se quedan como están -->
-        <section class="seccion-orden seccion-extras" th:unless="${#lists.isEmpty(extras)}">
-            <p class="fw-bold mb-1">➕ Insumos adicionales del pedido</p>
-            <ul class="lista-venta mb-1">
-                <li th:each="e : ${extras}"
-                    th:text="(${#strings.contains(e.fuenteDescripcion,'(')} ? ${#strings.substringBefore(e.fuenteDescripcion,'(')} : ${e.fuenteDescripcion}) + ' (' + ${e.metrosUsados} + ')'"></li>
-            </ul>
-            <small class="text-muted">Se quedan como están (no se devuelven ni se vuelven a descontar).</small>
-        </section>
+    <!-- ═══ 2. Todos los cortes de la orden, por material ═══ -->
+    <div class="etiqueta etiqueta-full bloque-orden">
+        <h3>✂️ Cortes de toda la orden</h3>
+        <p class="sin-material" th:if="${#lists.isEmpty(cortes)}">Esta orden no tiene material registrado.</p>
 
-        <!-- ═══ TOTAL Y DESCUENTO ═══ -->
-        <div class="resumen-orden">
-            <strong>🧾 Este pedido lleva:</strong> <span id="textoResumenOrden"></span>
-            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio mayorista</span>
-            <table class="tabla-totales-orden mt-2">
-                <tbody>
-                    <tr><td>Subtotal</td><td class="num" id="subtotalOrden">$0</td></tr>
-                    <tr class="fila-descuento">
-                        <td>
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" name="hacerDescuento" value="true" id="chkDescuento"
-                                           th:checked="${datos.tieneDescuento}">
-                                    <label class="form-check-label" for="chkDescuento">✂️ Hacer descuento</label>
-                                </div>
-                                <div class="input-group input-group-sm" style="width:240px">
-                                    <input type="number" min="0" step="0.01" name="descuentoValor" id="descuentoValor"
-                                           class="form-control" placeholder="Cuánto"
-                                           th:value="${datos.descuentoValor}" th:disabled="${!datos.tieneDescuento}">
-                                    <select name="descuentoTipo" id="descuentoTipo" class="form-select" style="max-width:120px"
-                                            th:disabled="${!datos.tieneDescuento}">
-                                        <option value="PORCENTAJE" th:selected="${datos.descuentoTipo != 'VALOR'}">%</option>
-                                        <option value="VALOR" th:selected="${datos.descuentoTipo == 'VALOR'}">$ pesos</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="num" id="descuentoOrden">$0</td>
+        <div class="grupo-cortes" th:each="g : ${cortes}">
+            <div class="titulo-grupo" th:text="${g.titulo}">Telas</div>
+            <table class="tabla-material tabla-orden tabla-cortes">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Material</th>
+                        <th>De dónde se corta</th>
+                        <th># y medida original</th>
+                        <th class="num">Cant.</th>
+                        <th>Und.</th>
+                        <th class="num">Sobrante</th>
                     </tr>
-                    <tr class="fila-total"><td>VALOR TOTAL <small>(cliente final)</small></td><td class="num" id="totalOrden">$0</td></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${g.lineas}">
+                        <td th:text="${l.producto}"></td>
+                        <td th:text="${l.material}"></td>
+                        <td th:text="${l.pieza}"></td>
+                        <td><span class="badge-id-original" th:if="${!#strings.isEmpty(l.detalle)}" th:text="${l.detalle}"></span></td>
+                        <td class="num"><strong th:text="${l.cantidadTexto}"></strong></td>
+                        <td th:text="${l.unidad}"></td>
+                        <td class="num" th:text="${l.sobranteTexto}"></td>
+                    </tr>
                 </tbody>
             </table>
-            <div class="small text-muted mt-1">
-                Al guardar: lo que cambió de medidas, color, cabezal, polea… devuelve su material y se vuelve a calcular.
-                Si algo no alcanza en el inventario, no se cambia nada.
+            <div class="totales-grupo">
+                <span th:each="t : ${g.totales}" th:text="${t}"></span>
             </div>
         </div>
+    </div>
 
-        <div class="mt-3">
-            <button type="submit" class="btn btn-success w-100">💾 Guardar cambios del pedido</button>
-            <a href="/taller/pedidos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
-        </div>
-    </form>
-
-<script th:inline="javascript">
-    const filasPersianas  = /*[[${filasPersianas}]]*/ [];
-    const filasRieles     = /*[[${filasRieles}]]*/ [];
-    const listaColores    = /*[[${listaColores}]]*/ [];
-    const preciosVenta    = /*[[${preciosVenta}]]*/ {};
-    const eraMayorista    = /*[[${datos.esMayorista}]]*/ false;
-</script>
-<script src="/js/fabrica/editar_orden.js?v=1"></script>
-</div>
-
-</div>
-
+    <div class="no-print" style="margin-top:8px; display:flex; gap:8px;">
+        <button onclick="window.history.length > 1 ? window.history.back() : (window.location.href='/taller/pedidos')"
+                style="padding:6px 18px;font-size:0.85rem;cursor:pointer;border:1px solid #6c757d;border-radius:4px;background:#fff;color:#333;">
+            ← Volver
+        </button>
+        <button onclick="window.print()"
+                style="padding:6px 18px;font-size:0.85rem;cursor:pointer;border:1px solid #333;border-radius:4px;background:#212529;color:#fff;">
+            🖨️ Imprimir todo
+        </button>
+    </div>
+    <script src="/js/token-nav.js"></script>
 </body>
 </html>

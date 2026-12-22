@@ -1480,7 +1480,8 @@ public class PedidoControlador {
      */
     @GetMapping(value = "/imprimir-orden/{ordenId}", produces = "text/html;charset=UTF-8")
     @ResponseBody
-    public String imprimirOrden(@PathVariable("ordenId") int ordenId) {
+    public String imprimirOrden(@PathVariable("ordenId") int ordenId, HttpServletRequest request,
+                                jakarta.servlet.http.HttpServletResponse response) {
         // La página se arma aquí mismo (y no dejando que Spring la arme después) para que, si algo
         // falla, se vea el motivo en pantalla. Si no, Spring manda a la página de error y, como esa
         // página pide sesión, parecía que "se cerraba la sesión".
@@ -1501,8 +1502,11 @@ public class PedidoControlador {
             ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
                     ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
             model.addAttribute("cortes", OrdenServicio.cortesConsolidados(items, historialPorPedido, nombres));
+            // Contexto "web" (como el que usa Spring), así funcionan también los enlaces @{...} de la plantilla
+            org.thymeleaf.web.servlet.IServletWebExchange exchange = org.thymeleaf.web.servlet.JakartaServletWebApplication
+                    .buildApplication(request.getServletContext()).buildExchange(request, response);
             return motorPlantillas.process("fabrica/imprimir_orden",
-                    new org.thymeleaf.context.Context(java.util.Locale.of("es", "CO"), model));
+                    new org.thymeleaf.context.WebContext(exchange, java.util.Locale.of("es", "CO"), model));
         } catch (Exception e) {
             Throwable causa = e;
             while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
