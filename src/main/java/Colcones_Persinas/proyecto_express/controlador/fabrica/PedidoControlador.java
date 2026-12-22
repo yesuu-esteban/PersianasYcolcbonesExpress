@@ -154,10 +154,8 @@ public class PedidoControlador {
                             || (p.getFechaCreacion() != null && p.getFechaCreacion().getYear() == anio))
                     .filter(p -> buscarNorm.isEmpty() || coincideBusqueda(p, buscarNorm))
                     .filter(p -> distribuidorFiltro == null || distribuidorFiltro.equalsIgnoreCase(p.getNombreDecorador()))
-                    .filter(p -> tipoFiltroNorm == null || tipoFiltroNorm.equalsIgnoreCase(p.getTipo()))
-                    .filter(p -> sistemaFiltroNorm == null
-                            || p.isRielOndaSerena() || p.isVentaDirecta()
-                            || ("con_cabezal".equalsIgnoreCase(sistemaFiltroNorm) == Boolean.TRUE.equals(p.getUsaCabezal())))
+                    .filter(p -> coincideProducto(p, tipoFiltroNorm))
+                    .filter(p -> coincideSistema(p, sistemaFiltroNorm))
                     .collect(Collectors.toList());
 
             // Una tarjeta por ORDEN (lo que se guardó junto: persianas, rieles y venta directa).
@@ -238,6 +236,33 @@ public class PedidoControlador {
             model.addAttribute("costoFabricacionRealPorPedido", new HashMap<>());
         }
         return "fabrica/pedidos";
+    }
+
+    /** Filtro "Producto": FABRICACION = persianas, RIEL_ONDA_SERENA = rieles, VENTA_DIRECTA = venta directa. */
+    private static boolean coincideProducto(Pedido p, String tipo) {
+        if (tipo == null) return true;
+        switch (tipo.toUpperCase(java.util.Locale.ROOT)) {
+            case "RIEL_ONDA_SERENA": return p.isRielOndaSerena();
+            case "VENTA_DIRECTA":    return p.isVentaDirecta();
+            case "FABRICACION":      return !p.isRielOndaSerena() && !p.isVentaDirecta();
+            default:                 return true;
+        }
+    }
+
+    /**
+     * Filtro "Sistema": con/sin cabezal es de las persianas y con polea/con bastón de los rieles.
+     * Si se escoge uno, solo salen los productos que lo tienen (ya no se cuelan los de otro tipo).
+     */
+    private static boolean coincideSistema(Pedido p, String sistema) {
+        if (sistema == null) return true;
+        boolean persiana = !p.isRielOndaSerena() && !p.isVentaDirecta();
+        switch (sistema.toLowerCase(java.util.Locale.ROOT)) {
+            case "con_cabezal": return persiana && Boolean.TRUE.equals(p.getUsaCabezal());
+            case "sin_cabezal": return persiana && !Boolean.TRUE.equals(p.getUsaCabezal());
+            case "con_polea":   return p.isRielOndaSerena() && Boolean.TRUE.equals(p.getUsaPolea());
+            case "con_baston":  return p.isRielOndaSerena() && !Boolean.TRUE.equals(p.getUsaPolea());
+            default:            return true;
+        }
     }
 
     private boolean coincideBusqueda(Pedido p, String buscarNorm) {

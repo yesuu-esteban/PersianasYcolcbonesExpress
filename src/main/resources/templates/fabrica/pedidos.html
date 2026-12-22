@@ -57,20 +57,27 @@
             </select>
         </div>
         <div>
-            <label>Tipo de pedido</label>
-            <select name="tipo" class="form-select form-select-sm">
+            <label>Producto</label>
+            <select name="tipo" id="filtroProducto" class="form-select form-select-sm">
                 <option value="">Todos</option>
-                <option value="FABRICACION" th:selected="${tipoFiltro == 'FABRICACION'}">Fabricación</option>
-                <option value="RIEL_ONDA_SERENA" th:selected="${tipoFiltro == 'RIEL_ONDA_SERENA'}">Riel Onda Serena</option>
-                <option value="VENTA_DIRECTA" th:selected="${tipoFiltro == 'VENTA_DIRECTA'}">Venta Directa</option>
+                <option value="FABRICACION" th:selected="${tipoFiltro == 'FABRICACION'}">🧵 Persianas</option>
+                <option value="RIEL_ONDA_SERENA" th:selected="${tipoFiltro == 'RIEL_ONDA_SERENA'}">🪟 Rieles de onda serena</option>
+                <option value="VENTA_DIRECTA" th:selected="${tipoFiltro == 'VENTA_DIRECTA'}">💵 Venta directa</option>
             </select>
         </div>
         <div>
             <label>Sistema</label>
-            <select name="sistema" class="form-select form-select-sm">
+            <!-- Depende del producto: persianas (con/sin cabezal) o rieles (con polea/con bastón) -->
+            <select name="sistema" id="filtroSistema" class="form-select form-select-sm">
                 <option value="">Todos</option>
-                <option value="con_cabezal" th:selected="${sistemaFiltro == 'con_cabezal'}">Con cabezal</option>
-                <option value="sin_cabezal" th:selected="${sistemaFiltro == 'sin_cabezal'}">Sin cabezal</option>
+                <optgroup label="🧵 Persianas" data-producto="FABRICACION">
+                    <option value="con_cabezal" th:selected="${sistemaFiltro == 'con_cabezal'}">Con cabezal</option>
+                    <option value="sin_cabezal" th:selected="${sistemaFiltro == 'sin_cabezal'}">Sin cabezal</option>
+                </optgroup>
+                <optgroup label="🪟 Rieles" data-producto="RIEL_ONDA_SERENA">
+                    <option value="con_polea" th:selected="${sistemaFiltro == 'con_polea'}">Con polea</option>
+                    <option value="con_baston" th:selected="${sistemaFiltro == 'con_baston'}">Con bastón</option>
+                </optgroup>
             </select>
         </div>
         <div>
@@ -269,7 +276,7 @@
            th:href="@{/taller/pedidos(estado=${estadoActivo}, desde=${desde}, hasta=${hasta}, anio=${anio}, buscar=${buscar}, distribuidor=${distribuidor}, tipo=${tipoFiltro}, sistema=${sistemaFiltro}, pagina=${paginaActual + 1})}">Siguiente →</a>
     </div>
 
-    <script src="/js/fabrica/pedidos.js?v=5"></script>
+    <script src="/js/fabrica/pedidos.js?v=6"></script>
 </div>
 
 </div>

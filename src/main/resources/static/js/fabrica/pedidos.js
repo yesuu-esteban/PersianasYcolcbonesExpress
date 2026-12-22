@@ -95,3 +95,33 @@ function enviarEliminar(url, devolverMaterial) {
     document.body.appendChild(form);
     form.submit();
 }
+
+
+/* ── Filtros: el "Sistema" depende del "Producto" ─────────────────────────
+ * Persianas → Con cabezal / Sin cabezal. Rieles → Con polea / Con bastón.
+ * Venta directa no tiene sistema. Si el sistema escogido no es del producto, vuelve a "Todos". */
+(function () {
+    const producto = document.getElementById('filtroProducto');
+    const sistema = document.getElementById('filtroSistema');
+    if (!producto || !sistema) return;
+    function ajustar() {
+        const p = producto.value;
+        sistema.querySelectorAll('optgroup').forEach(g => {
+            const sirve = !p || g.dataset.producto === p;
+            g.hidden = !sirve;
+            g.disabled = !sirve;
+        });
+        const elegido = sistema.selectedOptions[0];
+        if (elegido && elegido.parentElement.tagName === 'OPTGROUP' && elegido.parentElement.disabled) sistema.value = '';
+        sistema.disabled = p === 'VENTA_DIRECTA';
+        if (sistema.disabled) sistema.value = '';
+    }
+    producto.addEventListener('change', ajustar);
+    // Si se escoge un sistema sin haber escogido producto, el producto se pone solo
+    sistema.addEventListener('change', () => {
+        const op = sistema.selectedOptions[0];
+        const g = op && op.parentElement.tagName === 'OPTGROUP' ? op.parentElement : null;
+        if (g && !producto.value) { producto.value = g.dataset.producto; ajustar(); }
+    });
+    ajustar();
+})();
