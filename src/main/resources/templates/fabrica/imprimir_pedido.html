@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
-    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=3">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=4">
 </head>
 <body>
 
@@ -157,7 +157,8 @@
             </table>
         </div>
 
-        <div class="etiqueta etiqueta-full">
+        <!-- En la impresión de todo el pedido no va (solo lo que se vendió) -->
+        <div class="etiqueta etiqueta-full" th:if="${enOrden == null}">
             <h3>📦 Así quedó el inventario</h3>
             <p class="sin-material" th:if="${historialMaterial == null or #lists.isEmpty(historialMaterial)}">
                 Esta venta no descontó material.

@@ -1501,7 +1501,7 @@ public class PedidoControlador {
             org.springframework.ui.ExtendedModelMap model = new org.springframework.ui.ExtendedModelMap();
             ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
                     ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
-            model.addAttribute("cortes", OrdenServicio.cortesConsolidados(items, historialPorPedido, nombres));
+            model.addAttribute("hojas", hojas);   // los cuadros de cada producto (corte de tela, perfilería, despacho)
             // Contexto "web" (como el que usa Spring), así funcionan también los enlaces @{...} de la plantilla
             org.thymeleaf.web.servlet.IServletWebExchange exchange = org.thymeleaf.web.servlet.JakartaServletWebApplication
                     .buildApplication(request.getServletContext()).buildExchange(request, response);

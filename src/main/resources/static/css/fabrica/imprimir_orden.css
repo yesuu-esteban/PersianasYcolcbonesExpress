@@ -175,3 +175,9 @@
     .tabla-cortes th, .tabla-cortes td { padding: 1px 4px; }
     .grupo-cortes { margin-top: 5px; }
 }
+
+/* Cuadros de cada producto en la impresión de todo el pedido: compactos y sin partirse entre hojas */
+.hoja-producto { break-inside: avoid; page-break-inside: avoid; margin-bottom: 4px; }
+.hoja-producto .separador-producto { margin: 6px 0 4px; }
+.hoja-producto .grid-etiquetas { margin-bottom: 0; grid-auto-rows: auto; }
+.hoja-producto .grid-etiquetas .etiqueta { min-height: 0; }
