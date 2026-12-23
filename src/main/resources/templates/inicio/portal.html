@@ -112,9 +112,9 @@
                 </div>
             </a>
 
-            <!-- RECIBOS SABANA (sede La Calera): lo ven el administrador general (ADMIN) y Giovanny (SABANA) -->
+            <!-- RECIBOS SABANA (sede La Calera): SOLO lo ven Fabián, Giovanny y el SUPER USUARIO (ningún otro ADMIN) -->
             <a class="module-card" th:href="@{/recibos/sabana}"
-               sec:authorize="hasRole('ADMIN') or (hasRole('SABANA') and authentication.name.equalsIgnoreCase('giovanny'))">
+               sec:authorize="hasRole('SUPERUSUARIO') or (hasRole('ADMIN') and authentication.name.equalsIgnoreCase('Fabian')) or (hasRole('SABANA') and authentication.name.equalsIgnoreCase('giovanny'))">
                 <div class="module-content">
                     <span class="module-category">Módulo de Caja</span>
                     <h2>Recibos Sabana</h2>
@@ -123,9 +123,9 @@
                 </div>
             </a>
 
-            <!-- CALENDARIO DE COTIZACIONES: lo ven el ADMIN, Fabián y Yuli (recepcionista). "admin2" es SOLO PARA PROBAR: bórralo después -->
+            <!-- CALENDARIO DE COTIZACIONES: lo ven el SUPER USUARIO, Fabián y Yuli (recepcionista). "admin2" es SOLO PARA PROBAR: bórralo después -->
             <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('ADMIN') or authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('yuli') or authentication.name.equalsIgnoreCase('admin2')">
+               sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('yuli') or authentication.name.equalsIgnoreCase('admin2')">
                 <div class="module-content">
                     <span class="module-category">Agenda</span>
                     <h2>Calendario de Cotizaciones</h2>
@@ -180,8 +180,8 @@
                 </div>
             </a>
 
-            <!-- USUARIOS: crear, editar, desactivar o eliminar cuentas (solo el administrador general) -->
-            <a class="module-card" th:href="@{/usuarios}" sec:authorize="hasRole('ADMIN')">
+            <!-- USUARIOS: crear, editar, desactivar o eliminar cuentas (SOLO el super usuario) -->
+            <a class="module-card" th:href="@{/usuarios}" sec:authorize="hasRole('SUPERUSUARIO')">
                 <div class="module-content">
                     <span class="module-category">Administración</span>
                     <h2>Usuarios</h2>

@@ -126,13 +126,13 @@ public class ChatAlmacenServicio {
         if (esAdminGeneralConectado(usuario)) return true;
         return esAdminFijo(usuario) || integranteRepository.findByUsernameIgnoreCase(usuario.trim()).isPresent();
     }
-    /** El administrador general (rol ADMIN) que está conectado ve y maneja todo, aunque no esté en el chat. */
+    /** El SUPER USUARIO (rol SUPERUSUARIO) que está conectado ve y maneja todo, aunque no esté en el chat. */
     private static boolean esAdminGeneralConectado(String usuario) {
         org.springframework.security.core.Authentication auth =
                 org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getName() == null || usuario == null) return false;
         if (!auth.getName().trim().equalsIgnoreCase(usuario.trim())) return false;
-        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERUSUARIO".equals(a.getAuthority()));
     }
 
 
