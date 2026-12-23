@@ -62,6 +62,7 @@ public class UsuarioInicializador implements CommandLineRunner {
         quitarUsuario("tiendaadmin2");
         quitarUsuario("juanpablo");
         quitarUsuario("brayan");
+        quitarUsuario("yuli");      // (borra también UsuarioRecepcionInicializador.java, que la creaba)
 
         // ── El Mono se llama Andrés (el usuario para entrar sigue siendo "Mono") ──
         cambiarNombreVisible("Mono", "Andrés", "Mono", "Mono Vendedor");

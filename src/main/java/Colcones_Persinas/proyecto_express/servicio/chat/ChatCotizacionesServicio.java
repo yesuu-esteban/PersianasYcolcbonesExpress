@@ -40,7 +40,7 @@ import java.util.Set;
  *  - Si agregan o mueven una cita en un día que ya se publicó, sale además un aviso en el chat.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
  *  - Integrantes: los que agreguen los administradores. Siempre están los que usan el calendario
- *    (Fabián y Yuli).
+ *    (Fabián).
  *  - Roles: ADMINISTRADOR (agrega y quita gente, borra mensajes de cualquiera, nombra o quita
  *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián es
  *    administradores siempre; a los demás los nombra un administrador con el botón 👥.
@@ -95,7 +95,7 @@ public class ChatCotizacionesServicio {
                 .map(i -> Boolean.TRUE.equals(i.getAdministrador())).orElse(false);
     }
 
-    /** Los que usan el calendario (Fabián, Yuli…) están siempre en el chat: no se pueden quitar. */
+    /** Los que usan el calendario (Fabián) están siempre en el chat: no se pueden quitar. */
     public boolean esFijo(String usuario) {
         return usuario != null && (esAdminFijo(usuario)
                 || CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario)));
@@ -179,7 +179,7 @@ public class ChatCotizacionesServicio {
 
     public void quitar(String usuario) {
         if (esFijo(usuario)) {
-            throw new IllegalArgumentException("Fabián y los que manejan el calendario (Yuli) siempre están en el chat.");
+            throw new IllegalArgumentException("Fabián siempre está en el chat.");
         }
         integranteRepository.findByUsernameIgnoreCase(usuario == null ? "" : usuario.trim())
                 .ifPresent(integranteRepository::delete);

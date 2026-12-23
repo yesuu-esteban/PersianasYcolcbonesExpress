@@ -35,7 +35,7 @@ import java.time.temporal.TemporalAdjusters;
  *
  *  - Horario: lunes a sábado, de 8:30 am a 6:00 pm, en espacios de 30 minutos
  *    (el primero 8:30 y el último 5:30). Un cliente por espacio.
- *  - Lo usan Fabián y Yuli (la recepcionista, rol TIENDA): ella agenda y ve la agenda.
+ *  - Lo usan Fabián y el super usuario (admin).
  *    Los demás vuelven al portal. El acceso es por USUARIO, no por rol.
  *  - Al guardar una cita sale el botón para mandarla al grupo de WhatsApp con el
  *    mensaje ya escrito (WhatsApp no deja que un programa escriba solo en un grupo).
@@ -48,9 +48,8 @@ public class CotizacionControlador {
     /**
      * Usuarios que pueden usar el calendario (en minúscula). También quedan fijos en el chat de cotizaciones.
      *  - fabian: el administrador.
-     *  - yuli:   la recepcionista (rol TIENDA): agenda y ve la agenda.
      */
-    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "yuli");
+    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian");
 
     /** Los que agregan o quitan gente del chat de cotizaciones (además del super usuario). */
     public static final Set<String> ADMINISTRADORES_CHAT = Set.of("fabian");
