@@ -12,7 +12,7 @@
         <strong>costo de fabricación</strong> es otra cosa y está en <a href="/inventario/precios">🧮 Precios fabricación</a>. Cámbialos aquí cuando quieras: lo que guardes
         es lo que sale escrito por defecto en los pedidos nuevos. Los pedidos que ya estaban hechos conservan su precio.
         <br>
-        <strong>Precio mayorista:</strong> es el que se usa cuando al crear el pedido se marca <em>🏷️ Precio mayorista</em>.
+        <strong>Precio distribuidor:</strong> es el que se usa cuando al crear el pedido se marca <em>🏷️ Precio distribuidor</em>.
         Si lo dejas vacío, se usa el precio normal.
         <strong>Con cabezal:</strong> si lo dejas vacío, se usa el de sin cabezal.
     </div>
@@ -51,7 +51,7 @@
                     <p class="text-muted small mb-2">Valor del m² según el ancho del rollo que usa la persiana, sin cabezal y con cabezal.</p>
                     <table class="table table-sm align-middle mb-0 tabla-precios">
                         <thead>
-                            <tr><th></th><th class="col-precio">Precio normal</th><th class="col-precio col-mayorista">🏷️ Precio mayorista</th></tr>
+                            <tr><th></th><th class="col-precio">Precio normal</th><th class="col-precio col-mayorista">🏷️ Precio distribuidor</th></tr>
                         </thead>
                         <tbody>
                             <tr th:each="f : ${persianas}" th:classappend="${#strings.startsWith(f.clave, 'PERSIANA_CAB_')} ? 'fila-con-cabezal'">
@@ -68,7 +68,7 @@
                     <p class="text-muted small mb-2">Valor del m² cuando se vende la tela sola (venta directa).</p>
                     <table class="table table-sm align-middle mb-0 tabla-precios">
                         <thead>
-                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Distribuidor</th></tr>
                         </thead>
                         <tbody>
                             <tr th:each="f : ${telas}">
@@ -85,7 +85,7 @@
                     <p class="text-muted small mb-2">Valor por metro de ancho del riel, según si va con polea (cordón) o con bastón.</p>
                     <table class="table table-sm align-middle mb-0 tabla-precios">
                         <thead>
-                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                            <tr><th></th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Distribuidor</th></tr>
                         </thead>
                         <tbody>
                             <tr th:each="f : ${rieles}">
@@ -106,7 +106,7 @@
                     </p>
                     <table class="table table-sm align-middle mb-0 tabla-precios" th:unless="${#lists.isEmpty(insumos)}">
                         <thead>
-                            <tr><th>Insumo</th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Mayorista</th></tr>
+                            <tr><th>Insumo</th><th class="col-precio">Normal</th><th class="col-precio col-mayorista">🏷️ Distribuidor</th></tr>
                         </thead>
                         <tbody>
                             <tr th:each="f : ${insumos}">

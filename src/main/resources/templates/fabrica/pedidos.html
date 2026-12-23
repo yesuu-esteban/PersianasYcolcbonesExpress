@@ -136,7 +136,7 @@
                             <small class="text-muted" th:text="${o.fecha}"></small>
                             <small class="text-muted" th:unless="${#strings.isEmpty(o.telefono)}" th:text="'📞 ' + ${o.telefono}"></small>
                             <span class="badge bg-light text-dark border" th:text="${o.resumen}"></span>
-                            <span class="badge-mayorista" th:if="${o.mayorista}">🏷️ Mayorista</span>
+                            <span class="badge-mayorista" th:if="${o.mayorista}">🏷️ Distribuidor</span>
                             <span class="descuento-orden" th:if="${o.descuento > 0}"
                                   th:text="'Subtotal $' + ${#numbers.formatDecimal(o.subtotal, 1, 'POINT', 0, 'NONE')} + ' − ' + ${o.textoDescuento} + ' de descuento'"></span>
                             <span class="total-orden" th:if="${o.totalVenta > 0}"

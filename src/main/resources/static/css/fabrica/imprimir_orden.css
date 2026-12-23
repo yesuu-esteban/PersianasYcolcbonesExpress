@@ -137,17 +137,16 @@
     letter-spacing: 0.02em;
     vertical-align: bottom;
 }
-.tabla-op .c-num { width: 2.2%; text-align: center; }
-.tabla-op .c-tipo { width: 11%; }
-.tabla-op .c-med { width: 4.3%; text-align: right; white-space: nowrap; }
-.tabla-op th:nth-child(5) { width: 6.5%; }   /* color */
-.tabla-op th:nth-child(6) { width: 9%; }     /* mando */
-.tabla-op th:nth-child(7) { width: 9.5%; }   /* rollo */
-.tabla-op th:nth-child(8) { width: 8.5%; }   /* corte de tela */
-.tabla-op th:nth-child(9) { width: 10.5%; }  /* tubería */
-.tabla-op th:nth-child(10) { width: 13%; }   /* perfil */
-.tabla-op th:nth-child(11) { width: 11%; }   /* insumos */
-.tabla-op .c-valor { width: 9.9%; text-align: right; white-space: nowrap; }
+/* Columnas: # · Tipo · Ancho · Alto · Color · Mando · [Insumos · Valor insumos] · Valor total · Costo de fabricación */
+.tabla-op .c-num { width: 3%; text-align: center; }
+.tabla-op .c-tipo { width: 22%; }
+.tabla-op .c-med { width: 6%; text-align: right; white-space: nowrap; }
+.tabla-op th:nth-child(5) { width: 9%; }     /* color */
+.tabla-op th:nth-child(6) { width: 11%; }    /* mando */
+.tabla-op .c-valor { width: 11%; text-align: right; white-space: nowrap; }
+.tabla-op .c-costo { background: #fffbea; color: #4a3700; }
+.tabla-op thead .c-costo { background: #f3e3a6; }
+.op-fila-suma td { font-weight: 700; background: #fafafa; }
 .tabla-op td > div + div { border-top: 1px dotted #bbb; margin-top: 1px; padding-top: 1px; }
 .op-desc { display: block; color: #444; font-size: 0.58rem; }
 .tabla-op tfoot td { border: 1px solid #444; font-size: 0.66rem; }
@@ -157,6 +156,7 @@
 .op-fila-total small { font-weight: 400; font-size: 0.6rem; }
 
 .op-pie { margin-top: 6px; font-size: 0.68rem; }
+.op-pie:empty, .op-costo:empty { display: none; }
 .op-costo {
     background: #fff8e1;
     border-left: 4px solid #dc9b00;

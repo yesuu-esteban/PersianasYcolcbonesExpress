@@ -97,7 +97,7 @@
         const est = input.dataset.estandar === '' ? null : Number(input.dataset.estandar);
         const val = input.value.trim() === '' ? null : num(input.value);
         const guardar = document.getElementById('chkGuardarPrecios');
-        const lista = mayorista() ? 'Precio mayorista' : 'Precio estándar';
+        const lista = mayorista() ? 'Precio distribuidor' : 'Precio estándar';
         if (!etiqueta) etiqueta = input.dataset.etiqueta || '';
         if (est == null && val == null) {
             marcar(ayuda, 'sin');

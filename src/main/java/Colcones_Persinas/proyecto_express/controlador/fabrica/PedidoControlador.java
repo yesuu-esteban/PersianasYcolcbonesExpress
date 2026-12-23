@@ -627,7 +627,7 @@ public class PedidoControlador {
         if (rieles > 0) partes.add(rieles + (rieles == 1 ? " riel" : " rieles"));
         if (hayVenta) partes.add("venta directa");
         redirectAttributes.addFlashAttribute("mensaje", "Pedido #" + todos.get(0).getOrdenClave() + " guardado: "
-                + unirConY(partes) + (mayorista ? " (precio mayorista)" : "")
+                + unirConY(partes) + (mayorista ? " (precio distribuidor)" : "")
                 + ". Valor total: " + plata(total)
                 + (datos.isTieneDescuento() ? " (con " + datos.getTextoDescuento() + " de descuento)" : "")
                 + ". Todo el material quedó descontado."
@@ -1414,18 +1414,27 @@ public class PedidoControlador {
         List<Map<String, Object>> costos = new ArrayList<>();
         BigDecimal costoTotal = BigDecimal.ZERO;
         int sinCosto = 0;
-        // Insumos adicionales: en la orden completa van en su propia fila (con precio), no dentro del primer producto
-        boolean extrasAparte = ordenCompleta;
+        double sumaInsumosLineas = 0.0;
+        boolean hayInsumos = false;
+        boolean faltanPrecios = false;
         for (int i = 0; i < items.size(); i++) {
             Pedido p = items.get(i);
             Map<String, Object> hoja = hojas.get(i);
-            Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja, !extrasAparte);
+            // Los insumos adicionales van en sus propias columnas (no dentro de la fila del producto)
+            Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja, false);
             fila.put("etiqueta", OrdenServicio.etiquetaProducto(i + 1, p));
-            filas.add(fila);
+
+            // ── Costo de fabricación de ESTE producto ──
             Object resultado = hoja.get("resultadoCostoFabricacion");
+            Double costoFila = null;
             if (resultado != null) {
-                BigDecimal t = calculadoraCostoFabricacionServicio.calcular(p).getTotal();
-                if (t != null) costoTotal = costoTotal.add(t);
+                var calculo = calculadoraCostoFabricacionServicio.calcular(p);
+                BigDecimal t = calculo.getTotal();
+                if (t != null) {
+                    costoTotal = costoTotal.add(t);
+                    costoFila = t.doubleValue();
+                }
+                if (!calculo.isCompleto()) faltanPrecios = true;
                 Map<String, Object> c = new HashMap<>();
                 c.put("producto", fila.get("etiqueta"));
                 c.put("resultado", resultado);
@@ -1433,35 +1442,39 @@ public class PedidoControlador {
             } else {
                 sinCosto++;
             }
-        }
-        double extrasValor = (ordenCompleta && datos != null) ? datos.getValorExtras() : 0.0;
-        if (extrasAparte) {
-            List<String> lineas = new ArrayList<>();
-            for (Pedido p : items) {
-                if (p.isVentaDirecta()) continue;   // las líneas "otro" de la venta directa van en su propia fila
+            fila.put("costo", costoFila);
+
+            // ── Insumos adicionales de este producto: uno por línea, con su valor (precio × cantidad) ──
+            List<Map<String, Object>> lineas = new ArrayList<>();
+            if (!p.isVentaDirecta()) {   // las líneas "otro" de la venta directa ya van en la venta
                 for (InventarioServicio.ExtraExistente e : inventarioServicio.extrasParaEditar(p.getId())) {
                     boolean porMetro = e.insumoId != null && insumoRepository.findById(e.insumoId)
                             .map(x -> Boolean.TRUE.equals(x.getTieneMedida())).orElse(false);
                     Double precio = datos != null ? datos.precioExtra(e.insumoId, e.insumoId == null ? e.nombre : null) : null;
                     String cant = (Math.abs(e.cantidad - Math.rint(e.cantidad)) < 0.0005 ? String.valueOf(Math.round(e.cantidad))
                             : String.format(java.util.Locale.of("es", "CO"), "%.2f", e.cantidad)) + (porMetro ? " m" : " und.");
-                    lineas.add(e.nombre + " · " + cant + (precio != null && precio > 0 ? " × " + plata(precio) : ""));
+                    Map<String, Object> l = new HashMap<>();
+                    l.put("texto", e.nombre + " · " + cant);
+                    Double valor = precio != null && precio > 0 ? (double) Math.round(precio * e.cantidad) : null;
+                    l.put("valor", valor);
+                    if (valor != null) sumaInsumosLineas += valor;
+                    lineas.add(l);
                 }
             }
-            if (!lineas.isEmpty() || extrasValor > 0) {
-                Map<String, Object> f = new HashMap<>();
-                f.put("numero", "➕");
-                f.put("tipo", "Insumos adicionales");
-                f.put("descripcion", "");
-                for (String k : List.of("ancho", "alto", "color", "rollo", "corteTela")) f.put(k, "—");
-                for (String k : List.of("mando", "tuberia", "perfil")) f.put(k, List.of("—"));
-                f.put("insumos", lineas.isEmpty() ? List.of("—") : lineas);
-                f.put("valor", extrasValor);
-                f.put("etiqueta", "Insumos adicionales");
-                filas.add(f);
-            }
+            if (!lineas.isEmpty()) hayInsumos = true;
+            fila.put("insumosLineas", lineas);
+            filas.add(fila);
         }
-        double subtotal = OrdenServicio.totalVenta(items) + extrasValor;
+
+        // Valor de los insumos: el que quedó guardado en la orden (igual al del formulario);
+        // si no hay, la suma de lo que se ve en la tabla.
+        double extrasValor;
+        if (ordenCompleta && datos != null && datos.getValorExtras() > 0) extrasValor = datos.getValorExtras();
+        else extrasValor = sumaInsumosLineas;
+        if (extrasValor > 0) hayInsumos = true;
+
+        double totalProductos = OrdenServicio.totalVenta(items);
+        double subtotal = totalProductos + extrasValor;
         double descuento = (ordenCompleta && datos != null) ? datos.descuentoSobre(subtotal) : 0.0;
 
         model.addAttribute("ordenNumero", ordenNumero);
@@ -1470,6 +1483,8 @@ public class PedidoControlador {
         model.addAttribute("ordenCompleta", ordenCompleta);
         model.addAttribute("ordenTexto", OrdenServicio.resumenProductos(items));
         model.addAttribute("ordenFilas", filas);
+        model.addAttribute("ordenHayInsumos", hayInsumos);
+        model.addAttribute("ordenTotalProductos", totalProductos);
         model.addAttribute("ordenSubtotal", subtotal);
         model.addAttribute("ordenExtras", extrasValor);
         model.addAttribute("ordenDescuento", descuento);
@@ -1478,6 +1493,7 @@ public class PedidoControlador {
         model.addAttribute("ordenCosto", costoTotal.doubleValue());
         model.addAttribute("ordenCostos", costos);
         model.addAttribute("ordenSinCosto", sinCosto);
+        model.addAttribute("ordenFaltanPrecios", faltanPrecios);
     }
 
     /**

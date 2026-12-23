@@ -1178,7 +1178,7 @@ function prepararResumenOrden() {
             document.querySelectorAll('#contenedorExtras .fila-extra').forEach(ponerPrecioExtra);
             const ayuda = document.getElementById('ayudaTipoVenta');
             if (ayuda) ayuda.textContent = esPrecioMayorista()
-                ? 'Todo el pedido sale con los precios MAYORISTAS de "Precios de venta".'
+                ? 'Todo el pedido sale con los precios de DISTRIBUIDOR de "Precios de venta".'
                 : 'Precios normales de "Precios de venta".';
             document.dispatchEvent(new CustomEvent('cambio-mayorista', { detail: { mayorista: esPrecioMayorista() } }));
             programar();

@@ -357,8 +357,8 @@ public class OrdenServicio {
         String rollo = "—", corteTela = "—";
 
         if (persiana) {
+            // En la orden solo va el lado del mando (derecho / izquierdo); el mecanismo sale en la hoja
             mando.add(texto(p.getLadoControl()));
-            if (p.getTipoControl() != null && !p.getTipoControl().isBlank()) mando.add(p.getTipoControl());
             if (Boolean.TRUE.equals(p.getEnrolladoContrario())) mando.add("🔄 Al contrario");
 
             MaterialUsado tela = (MaterialUsado) hoja.get("materialTela");
@@ -378,7 +378,6 @@ public class OrdenServicio {
             }
         } else if (riel) {
             mando.add("Abre: " + texto(p.getLadoApertura()));
-            mando.add(Boolean.TRUE.equals(p.getUsaPolea()) ? "Con polea" : "Bastón: " + texto(p.getBastonElegido()));
             MaterialUsado mr = (MaterialUsado) hoja.get("materialRiel");
             tuberia.add((mr != null ? pieza(mr) : "Riel") + " · " + corte(p.getCorteRiel()) + " m");
             MaterialUsado roachina = (MaterialUsado) hoja.get("materialRielPines");
@@ -411,6 +410,8 @@ public class OrdenServicio {
                 insumos.add(pieza(m) + " · " + cantidad(num(m.getMetrosUsados()), unidad(m)));
             }
         }
+        // Lo que se vende en una venta directa va debajo del tipo de producto
+        f.put("detalle", venta ? new ArrayList<>(insumos) : new ArrayList<String>());
         if (insumos.isEmpty()) insumos.add("—");
 
         f.put("mando", mando);

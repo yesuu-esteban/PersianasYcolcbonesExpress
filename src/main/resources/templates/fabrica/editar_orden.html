@@ -44,7 +44,7 @@
                     <input type="radio" class="btn-check" name="mayorista" value="false" id="tipoVentaNormal" th:checked="${!datos.esMayorista}">
                     <label class="btn btn-outline-success" for="tipoVentaNormal">💲 Venta normal</label>
                     <input type="radio" class="btn-check" name="mayorista" value="true" id="chkMayorista" th:checked="${datos.esMayorista}">
-                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio mayorista</label>
+                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio distribuidor</label>
                 </div>
                 <small class="d-block text-muted mt-1">Si lo cambias, se vuelven a poner los precios de persianas y rieles.</small>
             </div>
@@ -139,7 +139,7 @@
         <!-- ═══ TOTAL Y DESCUENTO ═══ -->
         <div class="resumen-orden">
             <strong>🧾 Este pedido lleva:</strong> <span id="textoResumenOrden"></span>
-            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio mayorista</span>
+            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio distribuidor</span>
             <table class="tabla-totales-orden mt-2">
                 <tbody>
                     <tr><td>Subtotal</td><td class="num" id="subtotalOrden">$0</td></tr>
@@ -195,7 +195,7 @@
     const extrasExistentes   = /*[[${extrasExistentes}]]*/ [];
 </script>
 <script src="/js/fabrica/editar_orden.js?v=4"></script>
-<script src="/js/fabrica/venta_directa.js?v=8"></script>
+<script src="/js/fabrica/venta_directa.js?v=9"></script>
 </div>
 
 </div>

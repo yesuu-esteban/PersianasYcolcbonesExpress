@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
-    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=5">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=6">
 </head>
 <body>
 
@@ -21,7 +21,7 @@
     <div class="orden-pedido">
         <div class="op-titulo">
             <span>ORDEN DE PEDIDO <strong th:text="'#' + ${ordenNumero}">#1</strong></span>
-            <span class="op-mayorista" th:if="${ordenDatos != null and ordenDatos.esMayorista}">🏷️ PRECIO MAYORISTA</span>
+            <span class="op-mayorista" th:if="${ordenDatos != null and ordenDatos.esMayorista}">🏷️ PRECIO DISTRIBUIDOR</span>
         </div>
         <div class="op-datos">
             <div><span class="op-etq">Distribuidor</span><span th:text="${ordenItems[0].nombreDecorador}"></span></div>
@@ -30,7 +30,8 @@
             <div><span class="op-etq">Fecha</span><span th:text="${ordenItems[0].fechaCreacionFormateada}"></span></div>
         </div>
 
-        <table class="tabla-op">
+        <table class="tabla-op" th:with="hayIns=${ordenHayInsumos},
+                                         nIzq=${hayIns ? 8 : 6}">
             <thead>
                 <tr>
                     <th class="c-num">#</th>
@@ -39,12 +40,10 @@
                     <th class="c-med">Alto</th>
                     <th>Color</th>
                     <th>Mando</th>
-                    <th>Rollo</th>
-                    <th>Corte de tela</th>
-                    <th>Tubería</th>
-                    <th>Perfil</th>
-                    <th>Insumos adicionales</th>
+                    <th th:if="${hayIns}">Insumos adicionales</th>
+                    <th th:if="${hayIns}" class="c-valor">Valor insumos</th>
                     <th class="c-valor">Valor total</th>
+                    <th class="c-valor c-costo">Costo de fabricación</th>
                 </tr>
             </thead>
             <tbody>
@@ -53,46 +52,61 @@
                     <td class="c-tipo">
                         <strong th:text="${f['tipo']}">Persiana</strong>
                         <span class="op-desc" th:unless="${#strings.isEmpty(f['descripcion'])}" th:text="${f['descripcion']}"></span>
+                        <span class="op-desc" th:each="x : ${f['detalle']}" th:text="${x}"></span>
                     </td>
                     <td class="c-med" th:text="${f['ancho']}"></td>
                     <td class="c-med" th:text="${f['alto']}"></td>
                     <td th:text="${f['color']}"></td>
                     <td><div th:each="x : ${f['mando']}" th:text="${x}"></div></td>
-                    <td th:text="${f['rollo']}"></td>
-                    <td th:text="${f['corteTela']}"></td>
-                    <td><div th:each="x : ${f['tuberia']}" th:text="${x}"></div></td>
-                    <td><div th:each="x : ${f['perfil']}" th:text="${x}"></div></td>
-                    <td><div th:each="x : ${f['insumos']}" th:text="${x}"></div></td>
+                    <td th:if="${hayIns}">
+                        <div th:each="l : ${f['insumosLineas']}" th:text="${l['texto']}"></div>
+                        <span th:if="${#lists.isEmpty(f['insumosLineas'])}">—</span>
+                    </td>
+                    <td th:if="${hayIns}" class="c-valor">
+                        <div th:each="l : ${f['insumosLineas']}"
+                             th:text="${l['valor'] != null} ? ('$' + ${#numbers.formatDecimal(l['valor'], 1, 'POINT', 0, 'COMMA')}) : 'sin precio'"></div>
+                        <span th:if="${#lists.isEmpty(f['insumosLineas'])}">—</span>
+                    </td>
                     <td class="c-valor" th:text="${f['valor'] > 0} ? ('$' + ${#numbers.formatDecimal(f['valor'], 1, 'POINT', 0, 'COMMA')}) : 'sin precio'"></td>
+                    <td class="c-valor c-costo" th:text="${f['costo'] != null} ? ('$' + ${#numbers.formatDecimal(f['costo'], 1, 'POINT', 0, 'COMMA')}) : '—'"></td>
                 </tr>
             </tbody>
             <tfoot>
-                <!-- Los insumos adicionales van como una fila más de la tabla (con su precio) -->
+                <!-- Sumas de cada columna -->
+                <tr class="op-fila-suma">
+                    <td th:colspan="${hayIns ? 7 : 6}" class="op-derecha">Suma</td>
+                    <td th:if="${hayIns}" class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenExtras, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenTotalProductos, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="c-valor c-costo" th:text="'$' + ${#numbers.formatDecimal(ordenCosto, 1, 'POINT', 0, 'COMMA')}"></td>
+                </tr>
                 <tr th:if="${ordenDescuento > 0}">
-                    <td colspan="11" class="op-derecha">Subtotal</td>
+                    <td th:colspan="${nIzq}" class="op-derecha"
+                        th:text="${hayIns} ? 'Subtotal (productos + insumos)' : 'Subtotal'">Subtotal</td>
                     <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenSubtotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="c-costo"></td>
                 </tr>
                 <tr th:if="${ordenDescuento > 0}" class="op-fila-descuento">
-                    <td colspan="11" class="op-derecha" th:text="'Descuento (' + ${ordenTextoDescuento} + ')'">Descuento</td>
+                    <td th:colspan="${nIzq}" class="op-derecha" th:text="'Descuento (' + ${ordenTextoDescuento} + ')'">Descuento</td>
                     <td class="c-valor" th:text="'− $' + ${#numbers.formatDecimal(ordenDescuento, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="c-costo"></td>
                 </tr>
                 <tr class="op-fila-total">
-                    <td colspan="11" class="op-derecha">VALOR TOTAL <small>(cliente final)</small></td>
+                    <td th:colspan="${nIzq}" class="op-derecha">
+                        VALOR TOTAL <small th:text="${hayIns} ? '(productos + insumos · cliente final)' : '(cliente final)'">(cliente final)</small>
+                    </td>
                     <td class="c-valor" th:text="'$' + ${#numbers.formatDecimal(ordenTotal, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="c-valor c-costo"><small>Costo:</small> <span th:text="'$' + ${#numbers.formatDecimal(ordenCosto, 1, 'POINT', 0, 'COMMA')}"></span></td>
                 </tr>
             </tfoot>
         </table>
 
-        <div class="op-pie">
-            <div class="op-costo">
-                🧮 <strong>Costo de fabricación</strong>
-                <span th:text="${#lists.size(ordenFilas) > 1} ? '(todo el pedido)' : ''"></span>:
-                <strong th:text="'$' + ${#numbers.formatDecimal(ordenCosto, 1, 'POINT', 0, 'COMMA')}"></strong>
+        <div class="op-pie" th:if="${ordenFaltanPrecios or ordenSinCosto > 0 or !ordenCompleta}">
+            <div class="op-costo" th:if="${ordenFaltanPrecios or ordenSinCosto > 0}">
                 <th:block th:each="c : ${ordenCostos}">
                     <span class="op-aviso" th:unless="${c['resultado'].completo}"
-                          th:text="'⚠ ' + ${c['producto']} + ': faltan precios (' + ${#strings.listJoin(c['resultado'].itemsFaltantes, ', ')} + ')'"></span>
+                          th:text="'⚠ ' + ${c['producto']} + ': faltan precios de fabricación (' + ${#strings.listJoin(c['resultado'].itemsFaltantes, ', ')} + ')'"></span>
                 </th:block>
-                <span class="op-nota" th:if="${ordenSinCosto > 0}">Rieles y venta directa no tienen costo de fabricación calculado.</span>
+                <span class="op-nota" th:if="${ordenSinCosto > 0}">Rieles y venta directa no tienen costo de fabricación calculado (—).</span>
             </div>
             <div class="op-nota" th:if="${!ordenCompleta}">
                 Este producto es parte del Pedido #<span th:text="${ordenNumero}"></span>: el descuento y el total del

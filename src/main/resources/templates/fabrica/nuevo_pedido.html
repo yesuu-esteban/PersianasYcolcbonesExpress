@@ -39,12 +39,12 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-bold d-block">Tipo de venta</label>
-                <!-- Por defecto es venta normal. Solo si se escoge "Precio mayorista" se usan los precios mayoristas. -->
+                <!-- Por defecto es venta normal. Solo si se escoge "Precio distribuidor" se usan los precios de distribuidor. -->
                 <div class="btn-group w-100 selector-tipo-venta" role="group" aria-label="Tipo de venta">
                     <input type="radio" class="btn-check" name="mayorista" value="false" id="tipoVentaNormal" checked>
                     <label class="btn btn-outline-success" for="tipoVentaNormal">💲 Venta normal</label>
                     <input type="radio" class="btn-check" name="mayorista" value="true" id="chkMayorista">
-                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio mayorista</label>
+                    <label class="btn btn-outline-warning" for="chkMayorista">🏷️ Precio distribuidor</label>
                 </div>
                 <small class="d-block text-muted mt-1" id="ayudaTipoVenta">Precios normales de "Precios de venta".</small>
             </div>
@@ -128,7 +128,7 @@
         <!-- ═══ RESUMEN, TOTAL Y DESCUENTO ═══ -->
         <div class="resumen-orden" id="resumenOrden">
             <strong>🧾 Este pedido lleva:</strong> <span id="textoResumenOrden">nada todavía</span>
-            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio mayorista</span>
+            <span class="badge-mayorista ms-1" id="etiquetaMayorista" style="display:none">🏷️ Precio distribuidor</span>
 
             <table class="tabla-totales-orden mt-2">
                 <tbody>
@@ -179,8 +179,8 @@
     const preciosVenta        = /*[[${preciosVenta}]]*/        {};
 </script>
 
-<script src="/js/fabrica/nuevo_pedido.js?v=9"></script>
-<script src="/js/fabrica/venta_directa.js?v=8"></script>
+<script src="/js/fabrica/nuevo_pedido.js?v=10"></script>
+<script src="/js/fabrica/venta_directa.js?v=9"></script>
 </div>
 
 </div>
