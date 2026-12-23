@@ -1,144 +1,236 @@
-/* Pantalla: templates/instalaciones/panel.html */
+/* Pantalla: templates/instalaciones/panel.html  (mismo estilo del calendario de cotizaciones) */
 
-:root {
-    --bg-card: #2a1b42; --bg-input: #1e1330; --accent: #ec1561; --accent-light: #ff4d94;
-    --gold: #ffc107; --texto: #f4f0fb; --texto-suave: #cbb8e0;
-}
-* { font-family: 'Poppins', sans-serif; }
-body { background: linear-gradient(160deg, #1a0f2e 0%, #241536 100%); color: #fff; padding: 24px; min-height: 100vh; }
-
-.marca-header {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    background: var(--bg-card); border: 1px solid rgba(236,21,97,0.35); border-radius: 14px;
-    padding: 16px 24px; margin-bottom: 22px; box-shadow: 0 4px 22px rgba(236,21,97,0.15);
-}
-.marca-header .logo-marca { display: flex; align-items: center; gap: 12px; }
-.marca-header .icono {
-    width: 46px; height: 46px; background: linear-gradient(135deg, var(--accent), #a5107f);
-    border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0;
-}
-.marca-header .titulo-marca { font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
-.marca-header .titulo-marca small { display: block; font-weight: 600; font-size: 0.62rem; color: var(--gold); letter-spacing: 1.2px; margin-top: 2px; }
-
-h2.seccion { font-weight: 700; font-size: 1.15rem; margin: 0 0 4px; }
-.seccion-ayuda { color: var(--texto-suave); font-size: 0.84rem; margin-bottom: 14px; }
-
-.btn-primary { background: linear-gradient(135deg, var(--accent), #b81050) !important; border: none !important; font-weight: 600; box-shadow: 0 3px 10px rgba(236,21,97,0.35); }
-.btn-outline-secondary { color: var(--texto); border-color: rgba(255,255,255,0.25); }
-.btn-outline-secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
-.btn-outline-danger { color: #ff8a80; border-color: rgba(255,255,255,0.25); }
-.btn-outline-danger:hover { background: #e74c3c; color: #fff; }
-.alert-success { background: rgba(46,204,113,0.15); border: 1px solid #2ecc71; color: #7ff0a8; }
-.alert-danger  { background: rgba(231,76,60,0.15); border: 1px solid #e74c3c; color: #ff9a90; }
-.alert-warning { background: rgba(255,193,7,0.12); border: 1px solid var(--gold); color: #ffe08a; }
-.alert-warning a { color: #fff; }
-
-/* ── Instalaciones pendientes ── */
-.pendientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 30px; }
-.pendiente {
-    background: var(--bg-card); border-radius: 12px; padding: 16px; border: 1px solid rgba(13,202,240,0.35);
-    display: flex; flex-direction: column; gap: 4px;
-}
-.pendiente .num { font-size: 0.74rem; font-weight: 700; color: #6fdcf5; letter-spacing: 0.5px; }
-.pendiente .cliente { font-weight: 700; font-size: 1rem; }
-.pendiente .dato { font-size: 0.8rem; color: var(--texto-suave); }
-.pendiente .vencida { color: #ff9a90; font-weight: 600; }
-.pendiente .btn { margin-top: auto; }
-.pendiente .productos { font-size: 0.78rem; color: var(--texto); margin: 4px 0 10px; }
-.sin-pendientes { background: var(--bg-card); border: 1px dashed rgba(255,255,255,0.2); border-radius: 12px; padding: 18px; color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 30px; }
-.contador { background: #0dcaf0; color: #03171c; border-radius: 20px; font-size: 0.78rem; padding: 2px 10px; margin-left: 6px; vertical-align: 2px; }
-
-/* ── Agenda ── */
-.barra-agenda { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
-.selector-instalador { display: flex; flex-wrap: wrap; gap: 8px; }
-.selector-instalador a {
-    padding: 7px 16px; border-radius: 30px; text-decoration: none; font-size: 0.86rem; font-weight: 600;
-    color: var(--texto); background: var(--bg-card); border: 1px solid rgba(255,255,255,0.14);
-}
-.selector-instalador a:hover { border-color: var(--accent-light); }
-.selector-instalador a.activo { background: var(--accent); border-color: var(--accent); color: #fff; }
-.selector-instalador a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.leyenda { display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; color: var(--texto-suave); margin-bottom: 12px; }
-.leyenda span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-
-.caja { background: var(--bg-card); border-radius: 14px; padding: 14px; box-shadow: 0 4px 22px rgba(0,0,0,0.3); }
-.fc {
-    --fc-border-color: rgba(255,255,255,0.10); --fc-page-bg-color: var(--bg-card); --fc-neutral-bg-color: var(--bg-input);
-    --fc-today-bg-color: rgba(236,21,97,0.12); --fc-now-indicator-color: var(--accent-light);
-    --fc-list-event-hover-bg-color: rgba(236,21,97,0.12);
-    --fc-button-bg-color: var(--bg-input); --fc-button-border-color: rgba(255,255,255,0.2);
-    --fc-button-hover-bg-color: #3a2858; --fc-button-hover-border-color: rgba(255,255,255,0.3);
-    --fc-button-active-bg-color: var(--accent); --fc-button-active-border-color: var(--accent);
-    color: var(--texto);
-}
-.fc .fc-toolbar-title { font-size: 1.15rem; font-weight: 700; text-transform: capitalize; }
-.fc a.fc-col-header-cell-cushion, .fc a.fc-daygrid-day-number, .fc .fc-list-day-text, .fc .fc-list-day-side-text { color: var(--texto); text-decoration: none; }
-.fc .fc-list-day-cushion { background: var(--bg-input); }
-.fc .fc-timegrid-slot-label { color: var(--texto-suave); }
-.fc .fc-timegrid-slot-label-cushion { font-size: 0.78rem; }
-.fc a.fc-col-header-cell-cushion { text-transform: capitalize; font-weight: 600; padding: 6px 4px; }
-.fc .fc-day-today .fc-col-header-cell-cushion { color: var(--accent-light); }
-.fc .fc-daygrid-day-frame, .fc .fc-timegrid-slot { cursor: copy; }
-.fc-event { cursor: pointer; font-size: 0.78rem; }
-/* Instalaciones: verde = instalada, rojo = vencida. Los demás trabajos completados: ✓ y más claros. */
-.evento-terminado .fc-event-title::before, .evento-terminado .fc-list-event-title a::before { content: "✓ "; }
-.evento-hecho { opacity: 0.55; }
-.evento-vencido .fc-event-title::before, .evento-vencido .fc-list-event-title a::before { content: "⚠ "; }
-.evento-cancelado { opacity: 0.6; }
-.evento-cancelado .fc-event-title, .evento-cancelado .fc-list-event-title a { text-decoration: line-through; }
-.evento-en-curso { box-shadow: 0 0 0 2px var(--gold); }
-/* Tareas personales del instalador: borde punteado (el jefe solo las ve) */
-.fc-timegrid-event.evento-personal, .fc-daygrid-event.evento-personal { border-style: dashed !important; border-width: 2px !important; border-color: rgba(255,255,255,0.75) !important; }
-.leyenda .grupo { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-.leyenda .grupo strong { color: var(--texto); font-weight: 600; margin-right: 2px; }
-.leyenda .punteado::before { background: transparent !important; border: 2px dashed #fff; }
+body { font-size: 0.95rem; }
 .aviso-carga { display: none; }
 
-/* Leyenda plegable */
-details.leyenda summary { cursor: pointer; color: var(--texto); font-weight: 600; font-size: 0.82rem; list-style: none; margin-bottom: 6px; }
-details.leyenda summary::-webkit-details-marker { display: none; }
-details.leyenda summary::before { content: "▸ "; }
-details.leyenda[open] summary::before { content: "▾ "; }
-details.leyenda summary::after { display: none; }
+/* ═══════ PESTAÑAS DE SEGUIMIENTO ═══════ */
+.seguimiento {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 8px 0;
+    background: #f1f3f5;
+    border-bottom: 1px solid #dee2e6;
+}
+.pestana {
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    padding: 8px 14px;
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #495057;
+    cursor: pointer;
+}
+.pestana:hover { background: #e9ecef; }
+.pestana.activa { background: #fff; border-color: #dee2e6; color: #0d6efd; margin-bottom: -1px; }
+.pestana:focus-visible { outline: 2px solid #0d6efd; outline-offset: -2px; }
+.pestana-suave { font-weight: 500; }
+.cuenta {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 7px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: #0d6efd;
+    color: #fff;
+    font-size: 0.75rem;
+    text-align: center;
+}
+.cuenta-roja { background: #e03131; }
+.cuenta-naranja { background: #f08c00; }
+.cuenta-gris { background: #868e96; }
+.cuenta.cero { background: #ced4da; color: #495057; }
 
-/* ═══ Calendario en celular ═══ */
+.panel-lista { padding: 12px 14px 14px; }
+.ayuda-lista { color: #6c757d; font-size: 0.86rem; margin-bottom: 10px; }
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+}
+.sin-items {
+    grid-column: 1 / -1;
+    border: 1px dashed #ced4da;
+    border-radius: 8px;
+    padding: 14px;
+    color: #6c757d;
+    text-align: center;
+}
+.tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-left: 4px solid #0d6efd;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+.tarjeta-pendientes { border-left-color: #e03131; }
+.tarjeta-garantias { border-left-color: #f08c00; }
+.tarjeta-cancelados { border-left-color: #868e96; }
+.tarjeta-bodega { border-left-color: #0c8599; }
+.tarjeta-cabeza { display: flex; justify-content: space-between; gap: 6px; }
+.tarjeta .num { font-size: 0.72rem; font-weight: 700; color: #0a58ca; letter-spacing: 0.4px; }
+.tarjeta .tipo { font-size: 0.72rem; font-weight: 600; color: #6c757d; }
+.tarjeta .cliente { font-weight: 700; font-size: 1rem; }
+.tarjeta .dato { font-size: 0.82rem; color: #495057; }
+.tarjeta .dato.vencida { color: #c92a2a; font-weight: 600; }
+.tarjeta .productos { font-size: 0.8rem; color: #212529; background: #f8f9fa; border-radius: 6px; padding: 4px 6px; margin-top: 4px; }
+.tarjeta .motivo { font-size: 0.82rem; background: #fff4e6; border-radius: 6px; padding: 4px 6px; margin-top: 4px; }
+.tarjeta-cancelados .motivo { background: #f1f3f5; }
+.tarjeta-pendientes .motivo { background: #fff5f5; color: #c92a2a; }
+.tarjeta .seguimiento-txt { font-size: 0.8rem; color: #2b8a3e; font-weight: 600; margin-top: 2px; }
+.tarjeta-botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ═══════ SELECTOR DE INSTALADOR ═══════ */
+.selector-instalador { display: flex; flex-wrap: wrap; gap: 6px; }
+.selector-instalador a {
+    padding: 5px 14px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #495057;
+    background: #fff;
+    border: 1px solid #ced4da;
+}
+.selector-instalador a:hover { border-color: #0d6efd; color: #0d6efd; }
+.selector-instalador a.activo { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+.titulo-semana { font-size: 0.92rem; }
+
+/* ═══════ CALENDARIO SEMANAL ═══════ */
+.calendario-envoltura {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.cargando { padding: 30px; text-align: center; color: #6c757d; }
+.calendario {
+    width: 100%;
+    min-width: 860px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.calendario th,
+.calendario td {
+    border: 1px solid #e3e6ea;
+    padding: 3px;
+    vertical-align: top;
+    text-align: center;
+    height: 46px;
+}
+.calendario thead th {
+    position: sticky;
+    top: 0;
+    background: #212529;
+    color: #fff;
+    font-weight: 600;
+    padding: 6px 3px;
+    z-index: 1;
+    vertical-align: middle;
+}
+.calendario thead th small { color: #adb5bd; font-weight: 400; }
+.calendario thead th.es-hoy { background: #0d6efd; }
+.calendario thead th.es-hoy small { color: #dbe7ff; }
+.calendario .col-hora {
+    width: 78px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: #495057;
+    background: #f8f9fa;
+    vertical-align: middle;
+}
+.calendario thead .col-hora { background: #212529; color: #fff; }
+.calendario td.pasada { background: #f6f6f6; }
+
+/* "+" para poner una tarea */
+.calendario .libre {
+    display: block;
+    min-height: 38px;
+    line-height: 38px;
+    color: #adb5bd;
+    font-size: 1.2rem;
+    text-decoration: none;
+    border-radius: 6px;
+}
+.calendario .libre:hover { background: #e7f1ff; color: #0d6efd; }
+.calendario .libre.libre-mini {
+    min-height: 0;
+    line-height: 1;
+    padding: 2px 0;
+    font-size: 0.9rem;
+    opacity: 0;
+}
+.calendario td:hover .libre.libre-mini,
+.calendario .libre.libre-mini:focus { opacity: 1; }
+
+/* Cada tarea: una tarjetica; si hay varias a la misma hora van una debajo de otra */
+.tarea {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 4px 6px;
+    margin-bottom: 3px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--c) 14%, #fff);
+    border-left: 4px solid var(--c);
+    color: #212529;
+    text-decoration: none;
+    line-height: 1.2;
+    overflow: hidden;
+}
+.tarea:hover { background: color-mix(in srgb, var(--c) 24%, #fff); color: #000; }
+.tarea:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.tarea-hora { font-size: 0.7rem; font-weight: 700; color: color-mix(in srgb, var(--c) 75%, #000); }
+.tarea-cliente { font-size: 0.82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarea-detalle { font-size: 0.72rem; color: #495057; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tarea-estado { font-size: 0.7rem; font-weight: 700; margin-top: 1px; }
+.tarea.evento-vencido .tarea-estado { color: #c92a2a; }
+.tarea.evento-garantia .tarea-estado { color: #d9480f; }
+.tarea.evento-terminado .tarea-estado { color: #2b8a3e; }
+.tarea.evento-hecho, .tarea.evento-cancelado { opacity: 0.6; }
+.tarea.evento-cancelado .tarea-cliente { text-decoration: line-through; }
+.tarea.evento-personal { border-left-style: dashed; background: #fff; outline: 1px dashed color-mix(in srgb, var(--c) 50%, #fff); }
+
+/* Lista por día (celular) */
+.vista-dias { display: none; padding: 8px; }
+.vista-dias .dia { border-bottom: 1px solid #e9ecef; padding: 8px 2px; }
+.vista-dias .dia:last-child { border-bottom: none; }
+.vista-dias .dia-cabeza { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; }
+.vista-dias .dia.es-hoy .dia-cabeza span { color: #0d6efd; }
+.vista-dias .dia-vacio { color: #adb5bd; font-size: 0.85rem; }
+.vista-dias .tarea { margin-bottom: 6px; }
+.vista-dias .tarea-cliente { white-space: normal; }
+
 @media (max-width: 767.98px) {
-    .fc .fc-header-toolbar { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-bottom: 10px !important; }
-    .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) { grid-column: 1 / -1; grid-row: 1; text-align: center; }
-    .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(3) { justify-self: end; }
-    .fc .fc-toolbar-title { font-size: 1rem !important; }
-    .fc .fc-button { padding: 0.45rem 0.7rem; font-size: 0.82rem; }
-    .fc .fc-list-event-title, .fc .fc-list-event-time { font-size: 0.86rem; white-space: normal; }
-    .fc .fc-list-event td { padding: 10px 8px; }
-    .fc .fc-daygrid-event { font-size: 0.7rem; }
-    .fc .fc-col-header-cell-cushion { font-size: 0.74rem; padding: 4px 2px; }
+    .calendario { display: none; }
+    .vista-dias { display: block; }
+    .pestana { padding: 6px 10px; font-size: 0.82rem; }
 }
 
-/* ═══ Celular ═══ */
-@media (max-width: 767.98px) {
-    body { padding: 10px; }
-    .marca-header { padding: 12px 14px; margin-bottom: 14px; gap: 10px; }
-    .marca-header .icono { width: 38px; height: 38px; font-size: 1.1rem; }
-    .marca-header .titulo-marca { font-size: 0.95rem; }
-    .marca-header .acciones-header { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; }
-    .marca-header .acciones-header .btn { font-size: 0.8rem; padding: 0.5rem 0.3rem; white-space: nowrap; }
-
-    h2.seccion { font-size: 1.02rem; }
-    .seccion-ayuda { font-size: 0.78rem; margin-bottom: 10px; }
-
-    /* Pendientes: fila deslizable de lado, para que el calendario quede a la vista */
-    .pendientes {
-        display: flex; overflow-x: auto; gap: 10px; padding-bottom: 8px; margin: 0 -10px 22px; padding-left: 10px; padding-right: 10px;
-        scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-    }
-    .pendiente { flex: 0 0 82%; scroll-snap-align: start; padding: 14px; }
-    .sin-pendientes { margin-bottom: 22px; font-size: 0.84rem; }
-
-    /* Instaladores: fila deslizable en vez de varias filas de botones */
-    .selector-instalador { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-    .selector-instalador a { white-space: nowrap; padding: 8px 14px; font-size: 0.82rem; }
-    .barra-agenda { margin-bottom: 8px; }
-
-    .leyenda { font-size: 0.74rem; }
-    .caja { padding: 8px; border-radius: 12px; }
+/* ═══════ LEYENDA ═══════ */
+.leyenda { font-size: 0.8rem; color: #6c757d; }
+.leyenda summary { cursor: pointer; font-weight: 600; }
+.leyenda .grupo { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.leyenda span::before {
+    content: "";
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: -1px;
+    background: var(--c);
 }
+.leyenda span.sin-color::before { display: none; }
+.leyenda span.punteado { border: 1px dashed #868e96; border-radius: 4px; padding: 0 6px; }

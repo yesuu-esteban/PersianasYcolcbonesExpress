@@ -76,3 +76,23 @@ h1 { font-weight: 700; font-size: 1.35rem; margin: 10px 0 18px; }
     .btn { padding: 0.65rem; }
     .info-tarea { position: static; }
 }
+
+/* ── Más de 2 instaladores ── */
+.btn-mas-instaladores {
+    color: var(--texto); border: 1px dashed rgba(255,255,255,0.35); background: transparent; font-weight: 600;
+}
+.btn-mas-instaladores:hover, .btn-mas-instaladores[aria-expanded="true"] { background: rgba(255,255,255,0.08); color: #fff; border-style: solid; }
+.mas-instaladores { background: var(--bg-input); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; }
+.lista-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-inst {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 30px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18); font-size: 0.86rem; user-select: none;
+}
+.check-inst:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.check-inst.ocupado { opacity: 0.4; cursor: not-allowed; }
+.check-inst input { accent-color: var(--accent); }
+
+/* ── Razón de garantía / cancelación ── */
+.bloque-motivo { background: rgba(240,140,0,0.12); border: 1px solid rgba(240,140,0,0.55); border-radius: 10px; padding: 10px 12px; }
+.bloque-motivo.cancelada { background: rgba(134,142,150,0.15); border-color: rgba(134,142,150,0.6); }
+.reporte-motivo { background: rgba(240,140,0,0.14); border-color: rgba(240,140,0,0.6); }

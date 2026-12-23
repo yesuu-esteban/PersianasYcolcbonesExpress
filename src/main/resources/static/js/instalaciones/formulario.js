@@ -70,17 +70,67 @@
         if (conPedido) pintarFicha(op);
     }
 
-    // No dejar elegir la misma persona como primer y segundo instalador.
+    // No dejar elegir la misma persona dos veces (primero, segundo y "más instaladores").
+    const btnMas = document.getElementById('btnMasInstaladores');
+    const bloqueMas = document.getElementById('bloqueMasInstaladores');
+    const resumen = document.getElementById('resumenInstaladores');
+    const checksMas = Array.from(document.querySelectorAll('input[name="otrosInstaladoresIds"]'));
+
     function sincronizarInstaladores() {
         Array.from(selInst2.options).forEach(o => {
             o.disabled = o.value !== '' && o.value === selInst1.value;
         });
         if (selInst2.value !== '' && selInst2.value === selInst1.value) selInst2.value = '';
+        checksMas.forEach(c => {
+            const ocupado = c.value === selInst1.value || c.value === selInst2.value;
+            if (ocupado) c.checked = false;
+            c.disabled = ocupado;
+            c.closest('.check-inst').classList.toggle('ocupado', ocupado);
+            c.closest('.check-inst').title = ocupado ? 'Ya está elegido arriba' : '';
+        });
+        const total = (selInst1.value ? 1 : 0) + (selInst2.value ? 1 : 0) + checksMas.filter(c => c.checked).length;
+        if (resumen) {
+            resumen.textContent = total > 2
+                ? total + ' instaladores en esta tarea. La tarea aparece en la agenda de todos.'
+                : 'Pon los instaladores que se necesiten. La tarea aparece en la agenda de todos.';
+        }
     }
+
+    if (btnMas && bloqueMas) {
+        btnMas.addEventListener('click', () => {
+            const abrir = bloqueMas.hidden;
+            bloqueMas.hidden = !abrir;
+            btnMas.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            // Al cerrar se quitan los marcados, para que no se guarden sin verlos
+            if (!abrir) { checksMas.forEach(c => { c.checked = false; }); sincronizarInstaladores(); }
+        });
+    }
+    checksMas.forEach(c => c.addEventListener('change', sincronizarInstaladores));
+
+    // Razón: solo se pide si el estado es En garantía o Cancelada
+    const selEstado = document.getElementById('estado');
+    const bloqueMotivo = document.getElementById('bloqueMotivo');
+    const txtMotivo = document.getElementById('motivoEstado');
+    function actualizarMotivo() {
+        if (!selEstado || !bloqueMotivo) return;
+        const e = selEstado.value;
+        const conRazon = e === 'GARANTIA' || e === 'CANCELADA';
+        bloqueMotivo.hidden = !conRazon;
+        bloqueMotivo.classList.toggle('cancelada', e === 'CANCELADA');
+        txtMotivo.required = conRazon;
+        document.getElementById('lblMotivo').textContent = e === 'GARANTIA'
+            ? '¿Por qué queda en garantía?' : '¿Por qué se cancela?';
+        txtMotivo.placeholder = e === 'GARANTIA'
+            ? 'Ej: la tela llegó manchada y hay que cambiarla'
+            : 'Ej: el cliente pidió cambiar la fecha / no estaba en casa';
+    }
+    if (selEstado) selEstado.addEventListener('change', actualizarMotivo);
 
     document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', actualizar));
     if (selPedido) selPedido.addEventListener('change', actualizar);
     selInst1.addEventListener('change', sincronizarInstaladores);
+    selInst2.addEventListener('change', sincronizarInstaladores);
     actualizar();
     sincronizarInstaladores();
+    actualizarMotivo();
 })();

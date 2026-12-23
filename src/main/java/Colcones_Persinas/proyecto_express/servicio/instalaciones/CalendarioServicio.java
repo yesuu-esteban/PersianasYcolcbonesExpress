@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  * Reglas del módulo de Instalaciones y de la agenda de los instaladores.
  *
  * PERMISOS
- *  - Jefe (TIENDA_ADMIN / ADMIN): asigna los pedidos "En Bodega" a 1 o 2 instaladores y
+ *  - Jefe (TIENDA_ADMIN / ADMIN): asigna los pedidos "En Bodega" a 1 o más instaladores y
  *    pone limpiezas, arreglos, cotizaciones, etc. Edita/elimina SOLO lo que puso él.
  *    Las tareas personales de un instalador las ve, pero NO las puede tocar.
  *  - Instalador: ve su agenda. Agrega tareas PERSONALES (sin pedido de almacén) y edita
@@ -151,7 +151,15 @@ public class CalendarioServicio {
         int duracion = validarDuracion(f.getDuracionMinutos());
 
         List<Usuario> instaladores = resolverInstaladores(f.getInstaladorId(), f.getInstalador2Id(),
-                esNueva ? List.of() : t.getInstaladores());
+                f.getOtrosInstaladoresIds(), esNueva ? List.of() : t.getInstaladores());
+
+        // Garantía o cancelada: hay que escribir la razón (así se lleva el control)
+        String motivo = nvl(f.getMotivoEstado()).trim();
+        if (TareaCalendario.ESTADOS_CON_RAZON.contains(estado) && motivo.isEmpty()) {
+            throw new IllegalArgumentException(TareaCalendario.GARANTIA.equals(estado)
+                    ? "Escribe la razón de la garantía."
+                    : "Escribe la razón por la que se cancela.");
+        }
 
         // ── Pedido: OBLIGATORIO en instalaciones (sale de los pedidos "En Bodega") ──
         PedidoTienda pedido = TareaCalendario.INSTALACION.equals(tipo)
@@ -180,6 +188,8 @@ public class CalendarioServicio {
         t.setFechaProgramada(fecha);
         t.setDuracionMinutos(duracion);
         t.setNotas(nvl(f.getNotas()).trim());
+        t.setMotivoEstado(TareaCalendario.ESTADOS_CON_RAZON.contains(estado)
+                ? (motivo.length() > 500 ? motivo.substring(0, 500) : motivo) : "");
         if (esNueva) {
             t.setOrigen(TareaCalendario.ORIGEN_ADMIN);
             t.setCreadoPor(nvl(usuarioActual));
@@ -238,12 +248,21 @@ public class CalendarioServicio {
 
     /** Valida 1 o 2 instaladores distintos, con rol INSTALADOR y activos. */
     private List<Usuario> resolverInstaladores(Integer id1, Integer id2, List<Usuario> anteriores) {
+        return resolverInstaladores(id1, id2, null, anteriores);
+    }
+
+    /** El principal, el segundo y los de "➕ Más instaladores" (sin repetir a nadie). */
+    private List<Usuario> resolverInstaladores(Integer id1, Integer id2, List<Integer> otros, List<Usuario> anteriores) {
         if (id1 == null) throw new IllegalArgumentException("Elige al menos un instalador.");
         if (id2 != null && id2.equals(id1)) {
             throw new IllegalArgumentException("Elegiste el mismo instalador dos veces.");
         }
+        List<Integer> ids = new ArrayList<>();
+        ids.add(id1);
+        if (id2 != null) ids.add(id2);
+        if (otros != null) for (Integer o : otros) if (o != null && !ids.contains(o)) ids.add(o);
         List<Usuario> lista = new ArrayList<>();
-        for (Integer idInst : (id2 != null ? List.of(id1, id2) : List.of(id1))) {
+        for (Integer idInst : ids) {
             Usuario u = usuarioRepository.findById(idInst)
                     .orElseThrow(() -> new IllegalArgumentException("Uno de los instaladores elegidos no existe."));
             if (!u.isPuedeInstalar()) {
@@ -531,6 +550,134 @@ public class CalendarioServicio {
     }
 
     // ═══════════════════════════════════════════════════════════════
+    // SEGUIMIENTO (pestañas de arriba del panel)
+    // ═══════════════════════════════════════════════════════════════
+
+    private static final DateTimeFormatter FMT_DIA = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", new Locale("es", "CO"));
+    private static final DateTimeFormatter FMT_FECHA_CORTA = DateTimeFormatter.ofPattern("dd/MM/yyyy h:mm a", new Locale("es", "CO"));
+
+    /**
+     * Lo que se ve en las pestañas de arriba del panel:
+     *  - manana:     pedidos En Bodega sin instalación, con entrega MAÑANA (si mañana es domingo, también el lunes).
+     *  - pendientes: lo que lleva MÁS DE UNA SEMANA de atraso: pedidos En Bodega sin instalación con la
+     *                entrega vencida hace más de 7 días, e instalaciones agendadas que hace más de 7 días
+     *                debieron hacerse y no se terminaron.
+     *  - garantias:  instalaciones En garantía, con su razón (y si ya se volvió a instalar).
+     *  - cancelados: tareas canceladas, con su razón.
+     *  - bodega:     todos los pedidos En Bodega sin instalación (por si se necesita uno de otro día).
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> seguimiento() {
+        LocalDate hoy = LocalDate.now(TareaCalendario.ZONA_COLOMBIA);
+        LocalDate manana = hoy.plusDays(1);
+        LocalDate hastaManana = manana.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? manana.plusDays(1) : manana;
+        LocalDate limiteAtraso = hoy.minusDays(7);
+
+        List<PedidoTienda> enBodega = instalacionesPendientes();
+        List<Map<String, Object>> paraManana = new ArrayList<>();
+        List<Map<String, Object>> pendientes = new ArrayList<>();
+        List<Map<String, Object>> bodega = new ArrayList<>();
+        for (PedidoTienda p : enBodega) {
+            Map<String, Object> m = pedidoVista(p);
+            bodega.add(m);
+            if (p.getFechaEntrega() == null) continue;
+            LocalDate entrega = p.getFechaEntrega().toLocalDate();
+            if (!entrega.isBefore(manana) && !entrega.isAfter(hastaManana)) paraManana.add(m);
+            if (entrega.isBefore(limiteAtraso)) {
+                Map<String, Object> atrasado = new LinkedHashMap<>(m);
+                atrasado.put("motivo", "Sin agendar · la entrega era hace " + java.time.temporal.ChronoUnit.DAYS.between(entrega, hoy) + " días");
+                pendientes.add(atrasado);
+            }
+        }
+
+        // Tareas de los últimos 2 años (y lo agendado a futuro) para garantías, canceladas y atrasadas
+        List<TareaCalendario> tareas = tareaRepository.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(
+                hoy.minusYears(2).atStartOfDay(), hoy.plusYears(1).atStartOfDay());
+        List<Map<String, Object>> garantias = new ArrayList<>();
+        List<Map<String, Object>> cancelados = new ArrayList<>();
+        for (int i = tareas.size() - 1; i >= 0; i--) {   // las más nuevas primero
+            TareaCalendario t = tareas.get(i);
+            if (TareaCalendario.GARANTIA.equals(t.getEstado()) && t.isInstalacion()) {
+                Map<String, Object> m = tareaVista(t);
+                // ¿Ya se volvió a instalar ese pedido después de la garantía?
+                if (t.getPedidoTienda() != null) {
+                    int pid = t.getPedidoTienda().getId();
+                    tareas.stream()
+                            .filter(o -> o.getId() != t.getId() && o.isInstalacion() && o.getPedidoTienda() != null
+                                    && o.getPedidoTienda().getId() == pid
+                                    && o.getFechaProgramada().isAfter(t.getFechaProgramada()))
+                            .reduce((a, b) -> b)
+                            .ifPresent(o -> m.put("seguimiento", o.isTerminada()
+                                    ? "✔ Reinstalado el " + o.getFechaProgramada().format(FMT_FECHA_CORTA)
+                                    : "📅 Reagendado para el " + o.getFechaProgramada().format(FMT_FECHA_CORTA)));
+                }
+                garantias.add(m);
+            } else if (TareaCalendario.CANCELADA.equals(t.getEstado())) {
+                cancelados.add(tareaVista(t));
+            } else if (t.isInstalacion() && t.isActiva() && !t.isTerminada()
+                    && t.getFechaProgramada().toLocalDate().isBefore(limiteAtraso)) {
+                Map<String, Object> m = tareaVista(t);
+                m.put("motivo", "Agendada para el " + t.getFechaProgramada().format(FMT_FECHA_CORTA)
+                        + " y no se ha terminado (" + java.time.temporal.ChronoUnit.DAYS.between(t.getFechaProgramada().toLocalDate(), hoy) + " días)");
+                pendientes.add(m);
+            }
+        }
+
+        Map<String, Object> r = new LinkedHashMap<>();
+        String dia = manana.format(FMT_DIA);
+        r.put("tituloManana", Character.toUpperCase(dia.charAt(0)) + dia.substring(1)
+                + (hastaManana.equals(manana) ? "" : " y lunes"));
+        r.put("manana", paraManana);
+        r.put("pendientes", pendientes);
+        r.put("garantias", garantias);
+        r.put("cancelados", cancelados);
+        r.put("bodega", bodega);
+        return r;
+    }
+
+    /** Un pedido de almacén para las tarjetas del panel. */
+    private Map<String, Object> pedidoVista(PedidoTienda p) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("pedidoId", p.getId());
+        m.put("tareaId", null);
+        m.put("cliente", nvl(p.getNombreCliente()));
+        m.put("direccion", nvl(p.getDireccion()));
+        m.put("telefono", nvl(p.getTelefono()));
+        m.put("entrega", p.getFechaEntrega() != null ? p.getFechaEntrega().format(FMT_FECHA_CORTA) : "Sin definir");
+        m.put("entregaVencida", p.getFechaEntrega() != null && p.getFechaEntrega().isBefore(LocalDateTime.now(TareaCalendario.ZONA_COLOMBIA)));
+        m.put("productos", productosDe(p));
+        m.put("url", "/instalaciones/nueva?pedidoId=" + p.getId());
+        m.put("boton", "Agendar instalación");
+        return m;
+    }
+
+    /** Una tarea (garantía, cancelada o atrasada) para las tarjetas del panel. */
+    private Map<String, Object> tareaVista(TareaCalendario t) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        PedidoTienda p = t.getPedidoTienda();
+        m.put("pedidoId", p != null ? p.getId() : null);
+        m.put("tareaId", t.getId());
+        m.put("tipo", t.getTipoEtiqueta());
+        m.put("cliente", t.getTituloMostrado());
+        m.put("direccion", nvl(t.getDireccion()));
+        m.put("telefono", nvl(t.getTelefono()));
+        m.put("fecha", t.getFechaProgramada() != null ? t.getFechaProgramada().format(FMT_FECHA_CORTA) : "");
+        m.put("instaladores", t.getNombresInstaladores());
+        m.put("motivo", nvl(t.getMotivoEstado()));
+        m.put("productos", p != null ? productosDe(p) : "");
+        m.put("url", "/instalaciones/" + t.getId() + "/editar");
+        m.put("boton", "Ver / editar");
+        return m;
+    }
+
+    private static String productosDe(PedidoTienda p) {
+        if (p.getDetalles() == null) return "";
+        return p.getDetalles().stream()
+                .map(d -> nvl(d.getProducto()) + " ×" + d.getCantidad())
+                .collect(Collectors.joining(", "));
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     // FORMATO PARA FULLCALENDAR
     // ═══════════════════════════════════════════════════════════════
 
@@ -546,12 +693,16 @@ public class CalendarioServicio {
         extra.put("instaladores", t.getNombresInstaladores());
         extra.put("direccion", t.getDireccion());
         extra.put("horario", t.getFechaProgramada().format(FMT_HORA) + " – " + t.getFechaFin().format(FMT_HORA));
+        extra.put("cliente", t.getTituloMostrado());
+        extra.put("motivo", nvl(t.getMotivoEstado()));
+        extra.put("color", t.getColor());
 
         List<String> clases = new ArrayList<>();
         if (t.isTerminada()) clases.add("evento-terminado");
         // Trabajos que no son instalaciones: al completarse NO cambian de color, solo se aclaran.
         if (t.isTerminada() && !t.isInstalacion()) clases.add("evento-hecho");
         else if (TareaCalendario.CANCELADA.equals(t.getEstado())) clases.add("evento-cancelado");
+        else if (TareaCalendario.GARANTIA.equals(t.getEstado())) clases.add("evento-garantia");
         else if (t.isVencida()) clases.add("evento-vencido");
         else if (TareaCalendario.EN_CURSO.equals(t.getEstado())) clases.add("evento-en-curso");
         if (!t.isAsignadaPorAdmin()) clases.add("evento-personal");

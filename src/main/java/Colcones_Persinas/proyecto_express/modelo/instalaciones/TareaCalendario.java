@@ -23,7 +23,10 @@ import Colcones_Persinas.proyecto_express.modelo.usuarios.Usuario;
  *   Una INSTALACION puede ir ligada a un pedido de almacén que está "En Bodega";
  *   al terminarla, ese pedido pasa a "Instalado".
  *
- * INSTALADORES: 1 o 2 por tarea (MAX_INSTALADORES). El primero de la lista es el principal.
+ * INSTALADORES: 1 o más por tarea (hasta MAX_INSTALADORES). El primero de la lista es el principal.
+ *
+ * GARANTÍA / CANCELADA: se pone con su RAZÓN (motivoEstado). Una instalación en garantía deja
+ * libre el pedido para volver a agendarlo, y queda en la lista "Garantías" del panel.
  *
  * ORIGEN (quién la puso y, por lo tanto, quién la puede editar/eliminar):
  *   ADMIN      → la puso el jefe (TIENDA_ADMIN / ADMIN). SOLO el jefe la edita o elimina;
@@ -41,7 +44,7 @@ import Colcones_Persinas.proyecto_express.modelo.usuarios.Usuario;
 public class TareaCalendario {
 
     public static final ZoneId ZONA_COLOMBIA = ZoneId.of("America/Bogota");
-    public static final int MAX_INSTALADORES = 2;
+    public static final int MAX_INSTALADORES = 8;
 
     // ── Tipos ──
     public static final String INSTALACION = "INSTALACION";
@@ -56,7 +59,10 @@ public class TareaCalendario {
     public static final String EN_CURSO   = "EN_CURSO";
     public static final String COMPLETADA = "COMPLETADA";
     public static final String CANCELADA  = "CANCELADA";
-    public static final List<String> ESTADOS = List.of(PROGRAMADA, EN_CURSO, COMPLETADA, CANCELADA);
+    public static final String GARANTIA   = "GARANTIA";
+    public static final List<String> ESTADOS = List.of(PROGRAMADA, EN_CURSO, COMPLETADA, GARANTIA, CANCELADA);
+    /** Estados que piden escribir la razón. */
+    public static final List<String> ESTADOS_CON_RAZON = List.of(GARANTIA, CANCELADA);
     public static final List<String> ESTADOS_ACTIVOS = List.of(PROGRAMADA, EN_CURSO);
 
     // ── Estados del PEDIDO de almacén que significan "ya quedó instalado" ──
@@ -66,6 +72,7 @@ public class TareaCalendario {
     public static final String COLOR_TERMINADA = "#2f9e44";   // verde
     public static final String COLOR_VENCIDA   = "#e03131";   // rojo
     public static final String COLOR_CANCELADA = "#868e96";   // gris
+    public static final String COLOR_GARANTIA  = "#f08c00";   // naranja
 
     // ── Origen ──
     public static final String ORIGEN_ADMIN      = "ADMIN";
@@ -116,6 +123,10 @@ public class TareaCalendario {
 
     @Column(name = "observaciones_instalador", length = 1000)
     private String observacionesInstalador = "";
+
+    /** Razón de la garantía o de la cancelación. */
+    @Column(name = "motivo_estado", length = 500)
+    private String motivoEstado = "";
 
     /** Username de quien la creó. */
     @Column(name = "creado_por")
@@ -169,7 +180,7 @@ public class TareaCalendario {
     @Transient
     public boolean isVencida() {
         if (!isInstalacion()) return false;
-        if (isTerminada() || CANCELADA.equals(estado) || fechaProgramada == null) return false;
+        if (isTerminada() || CANCELADA.equals(estado) || GARANTIA.equals(estado) || fechaProgramada == null) return false;
         return getFechaFin().isBefore(LocalDateTime.now(ZONA_COLOMBIA));
     }
 
@@ -242,6 +253,7 @@ public class TareaCalendario {
             case EN_CURSO:   return "En curso";
             case COMPLETADA: return "Terminada";
             case CANCELADA:  return "Cancelada";
+            case GARANTIA:   return "En garantía";
             default:         return estado;
         }
     }
@@ -253,6 +265,7 @@ public class TareaCalendario {
 
     @Transient
     public String getEstadoEtiqueta() {
+        if (GARANTIA.equals(estado)) return "En garantía";
         if (isTerminada()) return isInstalacion() ? "Instalada" : "Completada";
         if (CANCELADA.equals(estado)) return "Cancelada";
         if (isVencida()) return "Vencida · sin terminar";
@@ -273,6 +286,7 @@ public class TareaCalendario {
     @Transient
     public String getColor() {
         if (CANCELADA.equals(estado)) return COLOR_CANCELADA;
+        if (GARANTIA.equals(estado)) return COLOR_GARANTIA;
         if (isInstalacion()) {
             if (isTerminada()) return COLOR_TERMINADA;
             if (isVencida()) return COLOR_VENCIDA;
@@ -290,10 +304,18 @@ public class TareaCalendario {
         return getTipoEtiqueta();
     }
 
-    /** Ej: "Juan Pérez y Carlos Ruiz". */
+    /** Ej: "Juan Pérez y Carlos Ruiz", o "Juan, Carlos y Pedro" si son más. */
     @Transient
     public String getNombresInstaladores() {
-        return instaladores.stream().map(TareaCalendario::nombreVisible).collect(Collectors.joining(" y "));
+        List<String> n = instaladores.stream().map(TareaCalendario::nombreVisible).collect(Collectors.toList());
+        if (n.size() <= 2) return String.join(" y ", n);
+        return String.join(", ", n.subList(0, n.size() - 1)) + " y " + n.get(n.size() - 1);
+    }
+
+    /** ¿Está en garantía? */
+    @Transient
+    public boolean isEnGarantia() {
+        return GARANTIA.equals(estado);
     }
 
     @Transient

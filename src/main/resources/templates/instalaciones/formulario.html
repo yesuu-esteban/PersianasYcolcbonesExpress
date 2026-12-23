@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${tarea == null} ? 'Nueva tarea' : 'Editar tarea'">Tarea</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap guardado en el proyecto (static/css/vendor). Si ese archivo no está, se usa el de internet. -->
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/instalaciones/formulario.css">
+    <link rel="stylesheet" href="/css/instalaciones/formulario.css?v=2">
 </head>
 <body>
 <div class="contenedor">
@@ -115,7 +117,25 @@
                             </select>
                         </div>
                     </div>
-                    <div class="ayuda mt-2">Máximo 2 instaladores por tarea. La tarea aparece en la agenda de ambos.</div>
+
+                    <!-- ═══ Más de 2 instaladores ═══ -->
+                    <button type="button" class="btn btn-sm btn-mas-instaladores mt-3" id="btnMasInstaladores"
+                            th:unless="${#lists.isEmpty(instaladores)}"
+                            th:aria-expanded="${!#lists.isEmpty(form.otrosInstaladoresIds)}" aria-controls="bloqueMasInstaladores">
+                        ➕ Más instaladores
+                    </button>
+                    <div class="mas-instaladores mt-2" id="bloqueMasInstaladores"
+                         th:hidden="${#lists.isEmpty(form.otrosInstaladoresIds)}">
+                        <span class="form-label d-block mb-1">Más instaladores <span class="fw-normal" style="color:var(--texto-suave)">(marca los que se necesiten)</span></span>
+                        <div class="lista-checks">
+                            <label class="check-inst" th:each="u : ${instaladores}">
+                                <input type="checkbox" name="otrosInstaladoresIds" th:value="${u.id}"
+                                       th:checked="${#lists.contains(form.otrosInstaladoresIds, u.id)}">
+                                <span th:text="${u.nombreCompleto != null and u.nombreCompleto != '' ? u.nombreCompleto : u.username}"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="ayuda mt-2" id="resumenInstaladores">Pon los instaladores que se necesiten. La tarea aparece en la agenda de todos.</div>
                 </div>
 
                 <div class="mb-3">
@@ -162,9 +182,19 @@
                 <div class="mb-3" th:if="${tarea != null}">
                     <label class="form-label" for="estado">Estado <span class="fw-normal" style="color:var(--texto-suave)">(en instalaciones, Terminada = verde)</span></label>
                     <select id="estado" th:field="*{estado}" class="form-select">
-                        <option th:each="e : ${estados}" th:value="${e}"
-                                th:text="${T(Colcones_Persinas.proyecto_express.modelo.instalaciones.TareaCalendario).etiquetaEstado(e)}"></option>
+                        <option th:value="'PROGRAMADA'">Programada</option>
+                        <option th:value="'EN_CURSO'">En curso</option>
+                        <option th:value="'COMPLETADA'">Terminada</option>
+                        <option th:value="'GARANTIA'">🛠️ En garantía</option>
+                        <option th:value="'CANCELADA'">❌ Cancelada</option>
                     </select>
+                    <!-- Razón: obligatoria si se pone En garantía o Cancelada -->
+                    <div class="bloque-motivo mt-2" id="bloqueMotivo">
+                        <label class="form-label" for="motivoEstado" id="lblMotivo">Razón</label>
+                        <textarea id="motivoEstado" th:field="*{motivoEstado}" rows="2" class="form-control" maxlength="500"
+                                  placeholder="Ej: la tela llegó manchada y hay que cambiarla"></textarea>
+                        <div class="ayuda" id="ayudaMotivo">Queda guardada en la pestaña de Garantías o Cancelados del panel.</div>
+                    </div>
                 </div>
 
                 <div class="mb-4">
@@ -194,7 +224,12 @@
                     <span th:if="${!tarea.instalacion}">Sí la pueden marcar como completada cuando terminen.</span>
                     <span th:if="${tarea.instalacion}">Se pone en verde cuando el pedido pasa a "Instalado" o "Terminado".</span>
                 </p>
-                <div th:if="${tarea.terminada}" class="reporte mt-3">
+                <div th:if="${tarea.motivoEstado != null and tarea.motivoEstado != '' and (tarea.estado == 'GARANTIA' or tarea.estado == 'CANCELADA')}"
+                     class="reporte reporte-motivo mt-3">
+                    <strong th:text="${tarea.estado == 'GARANTIA'} ? '🛠️ En garantía' : '❌ Cancelada'">Garantía</strong>
+                    <div th:text="'Razón: ' + ${tarea.motivoEstado}"></div>
+                </div>
+                <div th:if="${tarea.terminada and tarea.estado != 'GARANTIA'}" class="reporte mt-3">
                     <strong th:text="${tarea.instalacion} ? '✓ Instalada' : '✓ Completada'">Completada</strong>
                     <div th:if="${tarea.fechaCompletada != null}" th:text="'Registrada el ' + ${tarea.fechaCompletadaFormateada} + (${tarea.completadaPor != null and tarea.completadaPor != ''} ? ' por ' + ${tarea.completadaPor} : '')"></div>
                     <div th:if="${tarea.pedidoTienda != null}" th:text="'Pedido #' + ${tarea.pedidoTienda.id} + ' en estado ' + ${tarea.pedidoTienda.estado}"></div>
@@ -205,7 +240,7 @@
     </div>
 </div>
 
-<script src="/js/instalaciones/formulario.js"></script>
+<script src="/js/instalaciones/formulario.js?v=2"></script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>

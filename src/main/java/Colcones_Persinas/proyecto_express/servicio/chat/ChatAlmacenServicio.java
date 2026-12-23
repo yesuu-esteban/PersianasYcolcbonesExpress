@@ -360,7 +360,8 @@ public class ChatAlmacenServicio {
     private List<TareaCalendario> tareasDelDia(LocalDate dia) {
         return tareaRepository.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(dia.atStartOfDay(), dia.atTime(23, 59, 59))
                 .stream()
-                .filter(t -> !TareaCalendario.CANCELADA.equals(t.getEstado()))
+                .filter(t -> !TareaCalendario.CANCELADA.equals(t.getEstado())
+                        && !TareaCalendario.GARANTIA.equals(t.getEstado()))
                 .collect(Collectors.toList());
     }
 
@@ -381,6 +382,7 @@ public class ChatAlmacenServicio {
      *  - cambiaron los instaladores    → 👷 (se quita el aviso viejo)
      *  - quedó terminada               → ✅
      *  - quedó cancelada               → se quitan sus avisos y ❌ al celular
+     *  - pasó a garantía               → 🛠️ con la razón
      * Solo avisa de tareas de hoy en adelante (lo que se registra con fecha pasada no se anuncia),
      * salvo cuando se termina.
      */
@@ -394,6 +396,8 @@ public class ChatAlmacenServicio {
         final boolean cambioInstaladores = !nueva && !firmaInstaladores(t).equals(antes.instaladores());
         final String resumenCancelada = resumen(t);
         final LocalDateTime fecha = t.getFechaProgramada();
+        final String motivo = t.getMotivoEstado() != null ? t.getMotivoEstado().trim() : "";
+        final String clienteTarea = t.getTituloMostrado();
 
         despuesDeConfirmar(() -> {
             boolean cancelada = TareaCalendario.CANCELADA.equals(estadoNuevo);
@@ -423,6 +427,12 @@ public class ChatAlmacenServicio {
                 publicarAviso(actual, MensajeAlmacen.EVENTO_PROGRAMADA, titulo, true);
             }
             if (completada && !eraCompletada) avisarTerminada(actual);
+
+            boolean garantia = TareaCalendario.GARANTIA.equals(estadoNuevo);
+            if (garantia && !TareaCalendario.GARANTIA.equals(estadoAntes)) {
+                notificarATodosMenos(null, "🛠️ Pasó a garantía: " + clienteTarea,
+                        motivo.isEmpty() ? resumenCancelada : "Razón: " + motivo, false);
+            }
         });
     }
 
