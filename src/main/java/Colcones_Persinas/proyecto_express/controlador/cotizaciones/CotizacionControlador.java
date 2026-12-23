@@ -49,12 +49,11 @@ public class CotizacionControlador {
      * Usuarios que pueden usar el calendario (en minúscula). También quedan fijos en el chat de cotizaciones.
      *  - fabian: el administrador.
      *  - yuli:   la recepcionista (rol TIENDA): agenda y ve la agenda.
-     *  - admin2: SOLO PARA PROBAR. Cuando ya funcione, bórralo de aquí, de ADMINISTRADORES_CHAT y de portal.html.
      */
-    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "yuli", "admin2");
+    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "yuli");
 
-    /** Los que agregan o quitan gente del chat de cotizaciones ("admin2" solo para probar). */
-    public static final Set<String> ADMINISTRADORES_CHAT = Set.of("fabian", "admin2");
+    /** Los que agregan o quitan gente del chat de cotizaciones (además del super usuario). */
+    public static final Set<String> ADMINISTRADORES_CHAT = Set.of("fabian");
 
     public static final LocalTime PRIMERA_HORA = LocalTime.of(8, 30);
     public static final LocalTime ULTIMA_HORA = LocalTime.of(17, 30);

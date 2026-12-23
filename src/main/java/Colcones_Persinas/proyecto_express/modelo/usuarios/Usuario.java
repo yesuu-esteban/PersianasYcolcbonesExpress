@@ -7,9 +7,9 @@ import lombok.*;
  * Usuario del sistema, guardado en base de datos (reemplaza a los usuarios
  * que antes vivían hardcodeados en SecurityConfig con InMemoryUserDetailsManager).
  *
- * Esto permite: crear usuarios nuevos desde /usuarios (solo ADMIN), que cada
+ * Esto permite: crear usuarios nuevos desde /usuarios (solo el SUPER USUARIO), que cada
  * usuario cambie su propia contraseña e información desde /mi-cuenta, y que
- * el admin resetee contraseñas o desactive cuentas sin tocar código ni redeployar.
+ * el super usuario resetee contraseñas o desactive cuentas sin tocar código ni redeployar.
  *
  * Los roles NO se auto-gestionan: solo se agregan/quitan a mano en
  * ROLES_DISPONIBLES (UsuarioControlador) y en SecurityConfig si hiciera falta.
@@ -18,6 +18,13 @@ import lombok.*;
 @Table(name = "usuario")
 @Getter @Setter @NoArgsConstructor
 public class Usuario {
+
+    /**
+     * El administrador general. Al iniciar sesión recibe ROLE_SUPERUSUARIO y además ROLE_ADMIN
+     * (UsuarioDetailsService): entra a todo lo de ADMIN, a Recibos Sabana, a Cotizaciones y a los
+     * chats, y es el ÚNICO que maneja los usuarios.
+     */
+    public static final String SUPERUSUARIO = "SUPERUSUARIO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,7 +41,7 @@ public class Usuario {
     private String nombreCompleto = "";
 
     /**
-     * Un solo rol por usuario: "TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR" o "ADMIN"
+     * Un solo rol por usuario: "TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", "ADMIN" o "SUPERUSUARIO"
      * (sin el prefijo ROLE_, Spring Security se lo agrega automáticamente).
      */
     @Column(nullable = false)
@@ -57,5 +64,11 @@ public class Usuario {
     @Transient
     public boolean isPuedeInstalar() {
         return "INSTALADOR".equals(rol) || tambienInstalador;
+    }
+
+    /** true si es el super usuario (administrador general). */
+    @Transient
+    public boolean isSuperUsuario() {
+        return SUPERUSUARIO.equals(rol);
     }
 }

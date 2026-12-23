@@ -123,9 +123,9 @@
                 </div>
             </a>
 
-            <!-- CALENDARIO DE COTIZACIONES: lo ven el SUPER USUARIO, Fabián y Yuli (recepcionista). "admin2" es SOLO PARA PROBAR: bórralo después -->
+            <!-- CALENDARIO DE COTIZACIONES: lo ven el SUPER USUARIO, Fabián y Yuli (recepcionista). -->
             <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('yuli') or authentication.name.equalsIgnoreCase('admin2')">
+               sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian') or authentication.name.equalsIgnoreCase('yuli')">
                 <div class="module-content">
                     <span class="module-category">Agenda</span>
                     <h2>Calendario de Cotizaciones</h2>

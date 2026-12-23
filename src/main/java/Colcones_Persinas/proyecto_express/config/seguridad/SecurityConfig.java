@@ -60,8 +60,8 @@ public class SecurityConfig {
                 // Cada usuario logueado (cualquier rol) gestiona su propia cuenta
                 .requestMatchers("/mi-cuenta/**").authenticated()
 
-                // Administración de usuarios: solo ADMIN
-                .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                // Administración de usuarios: SOLO el super usuario (crear, editar, eliminar cuentas)
+                .requestMatchers("/usuarios", "/usuarios/**").hasRole("SUPERUSUARIO")
 
                 .requestMatchers("/recibos/**").authenticated()
 

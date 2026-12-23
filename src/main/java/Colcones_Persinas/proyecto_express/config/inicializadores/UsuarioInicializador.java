@@ -25,6 +25,14 @@ import org.springframework.stereotype.Component;
  * restablecerContrasena(...) → le pone una contraseña nueva a un usuario que la olvidó.
  *                              OJO: se aplica en CADA arranque mientras la línea exista;
  *                              después de usarla una vez, hay que borrar la línea.
+ * quitarUsuario(...)         → elimina un usuario que ya no trabaja aquí. Si tiene historial
+ *                              (tareas del calendario), no se puede borrar: se DESACTIVA (no entra
+ *                              y no sale en las listas, pero su historial queda).
+ * cambiarNombreVisible(...)  → cambia solo el nombre que se ve, si todavía tiene el nombre viejo.
+ *                              No toca el usuario para iniciar sesión ni la contraseña.
+ *
+ * OJO: un usuario que se quiera eliminar NO debe tener su línea crearSiNoExiste(...), porque
+ * en el siguiente arranque se volvería a crear.
  */
 @Component
 public class UsuarioInicializador implements CommandLineRunner {
@@ -46,17 +54,23 @@ public class UsuarioInicializador implements CommandLineRunner {
         crearSiNoExiste("admin", "123456", "ADMIN", "Administrador General");
 
         // ── Usuarios nuevos ──
-        crearSiNoExiste("Mono", "123456", "ADMIN", "Mono");
-        crearSiNoExiste("jefe2", "123456", "FABRICA", "Jefe de Fábrica 2");
-        crearSiNoExiste("tiendaadmin2", "123456", "TIENDA_ADMIN", "Administrador de Tienda 2");
-        crearSiNoExiste("admin2", "123456", "ADMIN", "Administrador General 2");
+        crearSiNoExiste("Mono", "123456", "ADMIN", "Andrés");
 
-        // ── Contraseña olvidada: el administrador de tienda queda con "123456" ──
-        // BORRAR ESTA LÍNEA apenas se haya aplicado una vez (si se deja, en cada arranque
-        // vuelve a poner "123456" y la persona no podría tener otra contraseña).
-        restablecerContrasena("Tienda", "123456");
+        // ── Cuentas que ya no se usan: se eliminan (o se desactivan si tienen historial) ──
+        quitarUsuario("admin2");
+        quitarUsuario("jefe2");
+        quitarUsuario("tiendaadmin2");
+        quitarUsuario("juanpablo");
+        quitarUsuario("brayan");
 
-        // ── Fabian y Mono son jefes superiores → acceso a TODOS los módulos ──
+        // ── El Mono se llama Andrés (el usuario para entrar sigue siendo "Mono") ──
+        cambiarNombreVisible("Mono", "Andrés", "Mono", "Mono Vendedor");
+
+        // ── "admin" es el SUPER USUARIO: ve todo y es el único que maneja los usuarios ──
+        // (se asegura en cada arranque, así nunca se queda el sistema sin quien maneje los usuarios)
+        asegurarRol("admin", Usuario.SUPERUSUARIO);
+
+        // ── Fabian y Mono son jefes superiores (ADMIN) → todos los módulos, menos Usuarios ──
         asegurarRol("Fabian", "ADMIN");
         asegurarRol("Mono", "ADMIN");
 
@@ -71,8 +85,6 @@ public class UsuarioInicializador implements CommandLineRunner {
         // 2) Se crean si no existen (por ejemplo, en una base de datos nueva).
         crearSiNoExiste("arbey", "123456", "INSTALADOR", "Arbey");
         crearSiNoExiste("fabianlopez", "123456", "INSTALADOR", "Fabián López");
-        crearSiNoExiste("juanpablo", "123456", "INSTALADOR", "Juan Pablo");
-        crearSiNoExiste("brayan", "123456", "INSTALADOR", "Brayan");
 
     }
 
@@ -134,6 +146,45 @@ public class UsuarioInicializador implements CommandLineRunner {
         usuarioRepository.save(usuario);
         System.out.println("[UsuarioInicializador] Se restableció la contraseña de \"" + usuario.getUsername()
                 + "\". Borra la línea restablecerContrasena(...) para que no se vuelva a aplicar.");
+    }
+
+    /**
+     * Elimina un usuario. Si no se puede (tiene tareas en el calendario u otro historial),
+     * lo desactiva: ya no puede entrar y no sale en las listas de instaladores.
+     * Si ya está desactivado, no se intenta otra vez (así no sale el mismo error en cada arranque).
+     */
+    private void quitarUsuario(String username) {
+        Usuario usuario = usuarioRepository.findByUsernameIgnoreCase(username).orElse(null);
+        if (usuario == null || !usuario.isActivo()) return;
+        try {
+            usuarioRepository.delete(usuario);
+            System.out.println("[UsuarioInicializador] Se eliminó el usuario \"" + username + "\".");
+        } catch (Exception e) {
+            usuarioRepository.findByUsernameIgnoreCase(username).ifPresent(u -> {
+                u.setActivo(false);
+                usuarioRepository.save(u);
+                System.out.println("[UsuarioInicializador] \"" + username + "\" tiene historial y no se puede borrar: "
+                        + "quedó DESACTIVADO (no entra y no sale en las listas).");
+            });
+        }
+    }
+
+    /**
+     * Cambia el nombre visible de un usuario, solo si todavía tiene uno de los nombres viejos.
+     * Así, si después le cambian el nombre desde la pantalla de Usuarios, aquí no se le vuelve a cambiar.
+     */
+    private void cambiarNombreVisible(String username, String nombreNuevo, String... nombresViejos) {
+        usuarioRepository.findByUsernameIgnoreCase(username).ifPresent(usuario -> {
+            String actual = usuario.getNombreCompleto() == null ? "" : usuario.getNombreCompleto().trim();
+            for (String viejo : nombresViejos) {
+                if (actual.equalsIgnoreCase(viejo)) {
+                    usuario.setNombreCompleto(nombreNuevo);
+                    usuarioRepository.save(usuario);
+                    System.out.println("[UsuarioInicializador] \"" + username + "\" ahora se llama \"" + nombreNuevo + "\".");
+                    return;
+                }
+            }
+        });
     }
 
     /**

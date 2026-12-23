@@ -40,9 +40,9 @@ import java.util.Set;
  *  - Si agregan o mueven una cita en un día que ya se publicó, sale además un aviso en el chat.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
  *  - Integrantes: los que agreguen los administradores. Siempre están los que usan el calendario
- *    (Fabián, Yuli y admin2 mientras se prueba).
+ *    (Fabián y Yuli).
  *  - Roles: ADMINISTRADOR (agrega y quita gente, borra mensajes de cualquiera, nombra o quita
- *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián (y admin2) son
+ *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián es
  *    administradores siempre; a los demás los nombra un administrador con el botón 👥.
  */
 @Service
@@ -82,7 +82,7 @@ public class ChatCotizacionesServicio {
     // INTEGRANTES
     // ═══════════════════════════════════════════════════════════════
 
-    /** Fabián (y admin2 mientras se prueba): administradores siempre, nadie les quita el rol. */
+    /** Fabián: administrador siempre, nadie le quita el rol. */
     public boolean esAdminFijo(String usuario) {
         return usuario != null && CotizacionControlador.ADMINISTRADORES_CHAT.contains(normal(usuario));
     }

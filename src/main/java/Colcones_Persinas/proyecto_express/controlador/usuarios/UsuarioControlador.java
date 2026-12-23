@@ -21,9 +21,11 @@ import java.util.Optional;
 @Controller
 public class UsuarioControlador {
 
-    // ── NUEVO: "INSTALADOR" (cada instalador tiene su agenda en /mi-calendario) ──
+    // ── "INSTALADOR": cada instalador tiene su agenda en /mi-calendario ──
+    // ── "SUPERUSUARIO": el administrador general. Ve TODO (tiene también el permiso de ADMIN) y es
+    //    el ÚNICO que entra aquí a crear, editar o eliminar usuarios. ──
     private static final List<String> ROLES_DISPONIBLES =
-            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", "ADMIN");
+            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", "ADMIN", Usuario.SUPERUSUARIO);
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -36,10 +38,10 @@ public class UsuarioControlador {
     private PasswordEncoder passwordEncoder;
 
     // ═══════════════════════════════════════════════════════════════
-    // ADMINISTRACIÓN DE USUARIOS (solo ADMIN)
+    // ADMINISTRACIÓN DE USUARIOS (solo el SUPER USUARIO)
     // ═══════════════════════════════════════════════════════════════
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @GetMapping("/usuarios")
     public String listarUsuarios(Model model) {
         model.addAttribute("usuarios", usuarioRepository.findAllByOrderByUsernameAsc());
@@ -47,14 +49,14 @@ public class UsuarioControlador {
         return "usuarios/listado";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @GetMapping("/usuarios/nuevo")
     public String mostrarFormularioNuevo(Model model) {
         model.addAttribute("roles", ROLES_DISPONIBLES);
         return "usuarios/nuevo";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @PostMapping("/usuarios/nuevo")
     public String crearUsuario(
             @RequestParam String username,
@@ -99,7 +101,7 @@ public class UsuarioControlador {
         return "redirect:/usuarios";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @GetMapping("/usuarios/{id}/editar")
     public String mostrarFormularioEditar(@PathVariable("id") int id, Model model) {
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
@@ -108,7 +110,7 @@ public class UsuarioControlador {
         return "usuarios/editar";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @PostMapping("/usuarios/{id}/editar")
     public String guardarEdicion(
             @PathVariable("id") int id,
@@ -126,10 +128,10 @@ public class UsuarioControlador {
 
         boolean esUsuarioActual = usuario.getUsername().equalsIgnoreCase(nombreUsuarioActual());
 
-        // Evita que un admin se quite a sí mismo el rol de ADMIN o se desactive,
-        // lo que dejaría el sistema sin nadie con permisos para revertirlo.
-        if (esUsuarioActual && "ADMIN".equals(usuario.getRol()) && !"ADMIN".equals(rol)) {
-            redirectAttributes.addFlashAttribute("error", "No puedes quitarte a ti mismo el rol de administrador.");
+        // Evita que el super usuario se quite a sí mismo ese rol o se desactive,
+        // lo que dejaría el sistema sin nadie que pueda manejar los usuarios.
+        if (esUsuarioActual && usuario.isSuperUsuario() && !Usuario.SUPERUSUARIO.equals(rol)) {
+            redirectAttributes.addFlashAttribute("error", "No puedes quitarte a ti mismo el rol de super usuario.");
             return "redirect:/usuarios/" + id + "/editar";
         }
         if (esUsuarioActual && !activo) {
@@ -146,7 +148,7 @@ public class UsuarioControlador {
         return "redirect:/usuarios";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @PostMapping("/usuarios/{id}/resetear-password")
     public String resetearPassword(
             @PathVariable("id") int id,
@@ -173,7 +175,7 @@ public class UsuarioControlador {
         return "redirect:/usuarios";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPERUSUARIO')")
     @PostMapping("/usuarios/{id}/eliminar")
     public String eliminarUsuario(@PathVariable("id") int id, RedirectAttributes redirectAttributes) {
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();

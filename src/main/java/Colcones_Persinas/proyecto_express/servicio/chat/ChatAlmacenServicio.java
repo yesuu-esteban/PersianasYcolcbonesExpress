@@ -53,9 +53,9 @@ import java.util.stream.Collectors;
  *  - Todas las noches a las 7:00 pm (hora Colombia) llega lo programado para el día siguiente.
  *    Ese bloque se arma siempre desde el calendario: si algo cambia, se ve al día y en orden.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
- *  - Integrantes: los que agreguen los administradores. Fabián (y admin2 mientras se prueba) siempre están.
+ *  - Integrantes: los que agreguen los administradores. Fabián siempre está.
  *  - Roles: ADMINISTRADOR (agrega y quita gente, borra mensajes de cualquiera, nombra o quita
- *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián (y admin2) son
+ *    administradores) y USUARIO (escribe y borra solo lo suyo). Fabián es
  *    administradores siempre; a los demás los nombra un administrador con el botón 👥.
  *
  * Los avisos se publican DESPUÉS de que el calendario guarda de verdad: si el guardado falla,
@@ -106,7 +106,7 @@ public class ChatAlmacenServicio {
     // INTEGRANTES
     // ═══════════════════════════════════════════════════════════════
 
-    /** Fabián (y admin2 mientras se prueba): siempre están y son administradores; nadie les quita el rol. */
+    /** Fabián: siempre está y es administrador; nadie le quita el rol. */
     public boolean esAdminFijo(String usuario) {
         return usuario != null && CotizacionControlador.ADMINISTRADORES_CHAT.contains(normal(usuario));
     }

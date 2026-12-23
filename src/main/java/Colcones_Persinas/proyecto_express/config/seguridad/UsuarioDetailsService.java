@@ -38,10 +38,14 @@ public class UsuarioDetailsService implements UserDetailsService {
         Usuario usuario = usuarioRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + username));
 
-        // ── NUEVO: rol principal + permiso de instalador si está marcado como "también instalador"
-        // (ej: Mono es ADMIN y además instala → recibe ROLE_ADMIN y ROLE_INSTALADOR). ──
+        // Rol principal + permiso de instalador si está marcado como "también instalador"
+        // (ej: Mono es ADMIN y además instala → recibe ROLE_ADMIN y ROLE_INSTALADOR).
         List<String> roles = new ArrayList<>();
         roles.add(usuario.getRol());
+        // ── El SUPER USUARIO también es ADMIN: entra a todo lo de ADMIN sin tocar cada pantalla ──
+        if (usuario.isSuperUsuario()) {
+            roles.add("ADMIN");
+        }
         if (usuario.isTambienInstalador() && !"INSTALADOR".equals(usuario.getRol())) {
             roles.add("INSTALADOR");
         }
