@@ -180,6 +180,16 @@
                 </div>
             </a>
 
+            <!-- USUARIOS: crear, editar, desactivar o eliminar cuentas (solo el administrador general) -->
+            <a class="module-card" th:href="@{/usuarios}" sec:authorize="hasRole('ADMIN')">
+                <div class="module-content">
+                    <span class="module-category">Administración</span>
+                    <h2>Usuarios</h2>
+                    <p>Crear, editar, desactivar o eliminar cuentas: nombres, roles, instaladores y contraseñas.</p>
+                    <span class="module-action">Acceder al módulo &rarr;</span>
+                </div>
+            </a>
+
         </div>
     </main>
 
