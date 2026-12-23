@@ -234,3 +234,27 @@ body { font-size: 0.95rem; }
 }
 .leyenda span.sin-color::before { display: none; }
 .leyenda span.punteado { border: 1px dashed #868e96; border-radius: 4px; padding: 0 6px; }
+
+/* ═══════ DIÁLOGO AL TOCAR UNA TAREA ═══════ */
+.dialogo-tarea {
+    border: none;
+    border-radius: 12px;
+    padding: 18px 20px;
+    width: min(440px, 94vw);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.dialogo-tarea::backdrop { background: rgba(33, 37, 41, 0.45); }
+.dialogo-tarea .cerrar { position: absolute; top: 14px; right: 14px; }
+.dialogo-tarea h3 { font-size: 1.15rem; font-weight: 700; margin: 2px 30px 6px 0; }
+.dt-tipo { font-size: 0.78rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 0.4px; }
+.dt-dato { font-size: 0.88rem; color: #495057; }
+.dt-dato:empty { display: none; }
+.dt-estado-actual { margin-top: 8px; font-size: 0.9rem; }
+.dt-motivo-actual { font-size: 0.84rem; background: #fff4e6; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+.dt-aviso { margin-top: 12px; font-size: 0.86rem; background: #f1f3f5; border-radius: 8px; padding: 8px 10px; color: #495057; }
+.dt-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.dt-botones [hidden] { display: none; }
+.dt-razon { margin-top: 14px; }
+.dt-ayuda { font-size: 0.78rem; color: #6c757d; margin-top: 4px; }
+.dt-pie { border-top: 1px solid #e9ecef; margin-top: 14px; padding-top: 10px; }
+.tarjeta .dato-cuando { font-size: 0.74rem; color: #868e96; }

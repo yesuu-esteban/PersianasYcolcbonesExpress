@@ -76,16 +76,16 @@
             + 'y su entrega es mañana. Agéndalos hoy.',
         pendientes: () => 'Lo que lleva <strong>más de una semana</strong> pasado de la fecha planeada: pedidos en bodega '
             + 'sin agendar e instalaciones agendadas que no se han terminado.',
-        garantias: () => 'Instalaciones que se pusieron <strong>en garantía</strong>, con la razón. El pedido queda libre '
-            + 'para volver a agendarlo.',
-        cancelados: () => 'Tareas <strong>canceladas</strong>, con la razón.',
+        garantias: () => 'Pedidos en <strong>Garantía</strong> (desde el calendario o desde almacén), con la razón. '
+            + 'Agéndalos de nuevo; cuando esa instalación se termine, el pedido queda <strong>Instalado</strong>.',
+        cancelados: () => 'Pedidos <strong>Cancelados</strong> con la razón, y otros trabajos cancelados de los últimos 3 meses.',
         bodega: () => 'Todos los pedidos que están <strong>En Bodega</strong> y todavía no tienen instalación, de cualquier fecha.'
     };
     const VACIOS = {
         manana: 'No hay pedidos en bodega para instalar mañana. 🎉',
         pendientes: 'No hay nada con más de una semana de atraso. 👍',
-        garantias: 'No hay instalaciones en garantía.',
-        cancelados: 'No hay tareas canceladas.',
+        garantias: 'No hay pedidos en garantía. 👍',
+        cancelados: 'No hay pedidos ni trabajos cancelados.',
         bodega: 'No hay pedidos en bodega sin agendar.'
     };
 
@@ -93,6 +93,7 @@
     let listaActiva = 'manana';
 
     function tarjeta(item, lista) {
+        if (lista === 'garantias' || (lista === 'cancelados' && item.pedidoId != null)) return tarjetaPedidoConRazon(item, lista);
         const esTarea = item.tareaId != null;
         const url = esTarea ? urlTarea(item.tareaId) : item.url;
         let h = '<div class="tarjeta tarjeta-' + lista + '">';
@@ -124,6 +125,29 @@
         } else {
             h += '<a class="btn btn-sm btn-primary" href="' + esc(url) + '">📅 Agendar instalación</a>';
         }
+        h += '</div></div>';
+        return h;
+    }
+
+    /** Pedido en Garantía o Cancelado: datos, razón, su última instalación y qué hacer. */
+    function tarjetaPedidoConRazon(item, lista) {
+        let h = '<div class="tarjeta tarjeta-' + lista + '">';
+        h += '<div class="tarjeta-cabeza"><span class="num">PEDIDO #' + esc(item.pedidoId) + '</span>'
+            + '<span class="tipo">' + (lista === 'garantias' ? '🛠️ Garantía' : '❌ Cancelado') + '</span></div>';
+        h += '<div class="cliente">' + esc(item.cliente) + '</div>';
+        if (item.direccion) h += '<div class="dato">📍 ' + esc(item.direccion) + '</div>';
+        if (item.telefono) h += '<div class="dato">📞 ' + esc(item.telefono) + '</div>';
+        if (item.tipo) h += '<div class="dato">📅 ' + esc(item.tipo) + '</div>';
+        if (item.instaladores) h += '<div class="dato">🔧 ' + esc(item.instaladores) + '</div>';
+        if (item.productos) h += '<div class="productos">' + esc(item.productos) + '</div>';
+        h += '<div class="motivo"><strong>Razón:</strong> ' + (item.motivo ? esc(item.motivo) : '<em>sin razón escrita</em>') + '</div>';
+        if (item.cuando) h += '<div class="dato dato-cuando">' + esc(item.cuando) + '</div>';
+        if (item.seguimiento) h += '<div class="seguimiento-txt">' + esc(item.seguimiento) + '</div>';
+        h += '<div class="tarjeta-botones">';
+        if (lista === 'garantias' && !item.seguimiento) {
+            h += '<a class="btn btn-sm btn-warning" href="/instalaciones/nueva?pedidoId=' + esc(item.pedidoId) + '">📅 Agendar de nuevo</a>';
+        }
+        if (item.tareaId != null) h += '<a class="btn btn-sm btn-outline-secondary" href="' + esc(urlTarea(item.tareaId)) + '">Ver instalación</a>';
         h += '</div></div>';
         return h;
     }
@@ -170,6 +194,116 @@
         });
     }
 
+    // ═════════════════════════ DIÁLOGO DE LA TAREA ═════════════════════════
+    const eventosPorId = {};
+    let estadoElegido = '';
+
+    function abrirDialogo(ev) {
+        const p = ev.extendedProps || {};
+        const dlg = document.getElementById('dialogoTarea');
+        const $ = id => document.getElementById(id);
+        const esInstalacion = p.tipoCodigo === 'INSTALACION';
+        const actual = p.estadoCodigo || '';
+        const delJefe = p.delJefe !== false && !(ev.classNames || []).includes('evento-personal');
+
+        $('dtTareaId').value = ev.id;
+        $('dtVolver').value = window.location.search.replace(/[^A-Za-z0-9=&?_-]/g, '');
+        $('dtTipo').textContent = (p.tipo || '') + (p.pedidoId ? ' · Pedido #' + p.pedidoId : '');
+        $('dtTitulo').textContent = p.cliente || ev.title || '';
+        $('dtHorario').textContent = '🕑 ' + (p.horario || '');
+        $('dtInstaladores').textContent = p.instaladores ? '🔧 ' + p.instaladores : '';
+        $('dtDireccion').textContent = p.direccion ? '📍 ' + p.direccion : '';
+        $('dtEstadoActual').textContent = p.estado || '';
+        $('dtMotivoActual').hidden = !p.motivo;
+        $('dtMotivoActual').textContent = p.motivo ? 'Razón: ' + p.motivo : '';
+        $('dtEditar').href = p.urlDetalle || '#';
+
+        $('dtSoloLectura').hidden = delJefe;
+        $('dtBotones').hidden = !delJefe;
+        $('dtBtnTerminar').textContent = esInstalacion ? '✔ Instalada' : '✔ Terminada';
+        $('dtBtnTerminar').hidden = actual === 'COMPLETADA';
+        $('dtBtnGarantia').hidden = !esInstalacion || actual === 'GARANTIA';
+        $('dtBtnCancelar').hidden = actual === 'CANCELADA';
+        $('dtBtnProgramada').hidden = actual === 'PROGRAMADA';
+        $('dtRazon').hidden = true;
+        $('dtMotivo').value = '';
+        $('dtMotivo').required = false;
+
+        if (typeof dlg.showModal === 'function') dlg.showModal(); else irA(p.urlDetalle);
+    }
+
+    function elegirEstado(estado) {
+        const $ = id => document.getElementById(id);
+        estadoElegido = estado;
+        $('dtEstado').value = estado;
+        const ev = eventosPorId[$('dtTareaId').value] || { extendedProps: {} };
+        const conPedido = !!ev.extendedProps.pedidoId;
+        if (estado === 'GARANTIA' || estado === 'CANCELADA') {
+            $('dtBotones').hidden = true;
+            $('dtRazon').hidden = false;
+            $('dtMotivo').required = true;
+            $('dtLblMotivo').textContent = estado === 'GARANTIA' ? '¿Por qué queda en garantía?' : '¿Por qué se cancela?';
+            $('dtMotivo').placeholder = estado === 'GARANTIA'
+                ? 'Ej: la tela llegó manchada y hay que cambiarla' : 'Ej: el cliente ya no quiere el producto';
+            $('dtAyudaRazon').textContent = conPedido
+                ? (estado === 'GARANTIA'
+                    ? 'El pedido queda en "Garantía" en almacén y en la pestaña Garantías, listo para agendarlo de nuevo.'
+                    : 'El pedido queda "Cancelado" en almacén. Si solo hay que cambiar el día, usa "Ver / editar todo" y cambia la fecha.')
+                : '';
+            $('dtConfirmar').textContent = estado === 'GARANTIA' ? '🛠️ Poner en garantía' : '❌ Cancelar tarea';
+            $('dtMotivo').focus();
+        } else {
+            $('dtMotivo').value = '';
+            document.getElementById('formEstado').requestSubmit
+                ? document.getElementById('formEstado').requestSubmit()
+                : document.getElementById('formEstado').submit();
+        }
+    }
+
+    function prepararDialogo() {
+        const dlg = document.getElementById('dialogoTarea');
+        document.getElementById('dtCerrar').addEventListener('click', () => dlg.close());
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // clic afuera
+        document.querySelectorAll('#dtBotones [data-estado]').forEach(b =>
+            b.addEventListener('click', () => elegirEstado(b.dataset.estado)));
+        document.getElementById('dtVolverBotones').addEventListener('click', () => {
+            document.getElementById('dtRazon').hidden = true;
+            document.getElementById('dtMotivo').required = false;
+            document.getElementById('dtBotones').hidden = false;
+        });
+        document.getElementById('formEstado').addEventListener('submit', e => {
+            const m = document.getElementById('dtMotivo');
+            if ((estadoElegido === 'GARANTIA' || estadoElegido === 'CANCELADA') && !m.value.trim()) {
+                e.preventDefault();
+                m.focus();
+                return;
+            }
+            const t = tokenActual();
+            if (t && !e.target.querySelector('input[name="token"]')) {
+                const h = document.createElement('input');
+                h.type = 'hidden'; h.name = 'token'; h.value = t;
+                e.target.appendChild(h);
+            }
+            document.querySelectorAll('#dialogoTarea button').forEach(b => { b.disabled = true; });
+            document.getElementById('dtCerrar').disabled = false;
+        });
+        // Clic en una tarea del calendario → diálogo (Ctrl/⌘ + clic abre la tarea como antes)
+        document.getElementById('calendario').addEventListener('click', e => {
+            const a = e.target.closest('a.tarea');
+            if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+            const ev = eventosPorId[a.dataset.id];
+            if (!ev) return;
+            e.preventDefault();
+            e.stopPropagation();
+            abrirDialogo(ev);
+        }, true);
+    }
+
+    function irA(url) {
+        const t = tokenActual();
+        window.location.href = t ? url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(t) : url;
+    }
+
     // ═════════════════════════ AGENDA SEMANAL ═════════════════════════
     const params = new URLSearchParams(window.location.search);
     let lunes = lunesDe(params.get('semana') ? (leerFecha(params.get('semana') + 'T00:00') || new Date()) : new Date());
@@ -198,7 +332,7 @@
             .filter(Boolean).join('\n');
 
         let h = '<a class="tarea ' + clases.map(c => esc(c)).join(' ') + '" style="--c:' + esc(color) + '"'
-            + ' href="' + esc(p.urlDetalle || '#') + '" title="' + esc(titulo) + '">';
+            + ' data-id="' + esc(ev.id) + '" href="' + esc(p.urlDetalle || '#') + '" title="' + esc(titulo) + '">';
         h += '<span class="tarea-hora">' + esc(p.horario || '') + '</span>';
         h += '<span class="tarea-cliente">' + esc(p.cliente || ev.title) + '</span>';
         h += '<span class="tarea-detalle">' + esc(p.tipo || '') + (p.instaladores ? ' · 🔧 ' + esc(p.instaladores) : '') + '</span>';
@@ -213,7 +347,9 @@
         // Agrupar por día y hora
         const porCelda = {};
         let hayDomingo = false;
+        Object.keys(eventosPorId).forEach(k => delete eventosPorId[k]);
         eventos.forEach(ev => {
+            eventosPorId[ev.id] = ev;
             const ini = leerFecha(ev.start);
             if (!ini) return;
             const dia = fechaISO(ini);
@@ -326,6 +462,7 @@
         if (window.innerWidth >= 768) document.getElementById('leyenda').setAttribute('open', '');
 
         prepararPestanas();
+        prepararDialogo();
         cargarSeguimiento();
         cargarAgenda();
 

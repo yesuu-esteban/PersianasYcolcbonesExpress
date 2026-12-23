@@ -1,9 +1,11 @@
 package Colcones_Persinas.proyecto_express.servicio.instalaciones;
 
+import Colcones_Persinas.proyecto_express.modelo.almacen.NovedadPedido;
 import Colcones_Persinas.proyecto_express.modelo.almacen.PedidoTienda;
 import Colcones_Persinas.proyecto_express.modelo.instalaciones.FormularioTarea;
 import Colcones_Persinas.proyecto_express.modelo.instalaciones.TareaCalendario;
 import Colcones_Persinas.proyecto_express.modelo.usuarios.Usuario;
+import Colcones_Persinas.proyecto_express.repository.almacen.NovedadPedidoRepository;
 import Colcones_Persinas.proyecto_express.repository.almacen.PedidoTiendaRepository;
 import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
 import Colcones_Persinas.proyecto_express.repository.usuarios.UsuarioRepository;
@@ -33,11 +35,17 @@ import java.util.stream.Collectors;
  *    No ve los pedidos que están en bodega.
  *
  * REGLAS
- *  - Máximo 2 instaladores por tarea.
+ *  - 1 o más instaladores por tarea (hasta TareaCalendario.MAX_INSTALADORES).
  *  - Un instalador no puede tener dos tareas activas cruzadas en horario.
  *  - Un pedido "En Bodega" solo puede tener una instalación activa a la vez.
  *  - Al terminar una instalación ligada a un pedido, el pedido pasa a "Instalado"
  *    (y vuelve a "En Bodega" si el jefe la des-termina o la elimina).
+ *  - GARANTÍA: al poner una instalación en garantía (con su razón) el pedido pasa a "Garantía".
+ *    Se puede volver a agendar; cuando esa nueva instalación se termina, el pedido queda "Instalado".
+ *  - CANCELADA: al cancelar una instalación (con su razón) el pedido pasa a "Cancelado".
+ *    (Para solo cambiar el día de la visita se edita la fecha, no se cancela.)
+ *  - Y al revés: si en el almacén ponen el pedido en "Garantía" o "Cancelado", su instalación
+ *    se pone igual en el calendario. Cada cambio queda anotado con su razón (NovedadPedido).
  *
  * CHAT DE ALMACÉN
  *  - Todo lo que se programa, reprograma, termina, cancela o borra aquí se avisa en el
@@ -50,6 +58,10 @@ public class CalendarioServicio {
     public static final String ROL_INSTALADOR   = "INSTALADOR";
     public static final String PEDIDO_EN_BODEGA = "En Bodega";
     public static final String PEDIDO_INSTALADO = "Instalado";
+    public static final String PEDIDO_GARANTIA  = "Garantía";
+    public static final String PEDIDO_CANCELADO = "Cancelado";
+    /** Estados del pedido que piden escribir la razón. */
+    public static final List<String> PEDIDO_ESTADOS_CON_RAZON = List.of(PEDIDO_GARANTIA, PEDIDO_CANCELADO);
 
     private static final DateTimeFormatter FMT_ISO  = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
     private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("h:mm a", new Locale("es", "CO"));
@@ -58,15 +70,39 @@ public class CalendarioServicio {
     private final PedidoTiendaRepository pedidoTiendaRepository;
     private final UsuarioRepository usuarioRepository;
     private final ChatAlmacenServicio chatAlmacen;
+    private final NovedadPedidoRepository novedadRepository;
 
     public CalendarioServicio(TareaCalendarioRepository tareaRepository,
                               PedidoTiendaRepository pedidoTiendaRepository,
                               UsuarioRepository usuarioRepository,
-                              ChatAlmacenServicio chatAlmacen) {
+                              ChatAlmacenServicio chatAlmacen,
+                              NovedadPedidoRepository novedadRepository) {
         this.tareaRepository = tareaRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
         this.usuarioRepository = usuarioRepository;
         this.chatAlmacen = chatAlmacen;
+        this.novedadRepository = novedadRepository;
+    }
+
+    /** ¿El pedido está en este estado? (sin importar mayúsculas ni tildes de "Garantía"). */
+    public static boolean pedidoEn(PedidoTienda p, String estado) {
+        return p != null && mismoEstado(p.getEstado(), estado);
+    }
+
+    public static boolean mismoEstado(String a, String b) {
+        if (a == null || b == null) return false;
+        return normalizar(a).equals(normalizar(b));
+    }
+
+    private static String normalizar(String s) {
+        return java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** Si el pedido pasa a Garantía o Cancelado (y antes no lo estaba), hay que escribir la razón. */
+    public static boolean pideRazon(String estadoAntes, String estadoNuevo) {
+        return PEDIDO_ESTADOS_CON_RAZON.stream().anyMatch(e -> mismoEstado(e, estadoNuevo))
+                && !mismoEstado(estadoAntes, estadoNuevo);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -81,8 +117,9 @@ public class CalendarioServicio {
     }
 
     /**
-     * "Instalaciones pendientes": pedidos de almacén en estado "En Bodega" que
-     * todavía no tienen una instalación activa. Los de entrega más próxima, primero.
+     * "Instalaciones pendientes": pedidos de almacén en estado "En Bodega" (o en "Garantía",
+     * para volver a instalarlos) que todavía no tienen una instalación activa.
+     * Los de entrega más próxima, primero.
      */
     public List<PedidoTienda> instalacionesPendientes() {
         Set<Integer> yaAsignados = tareaRepository
@@ -90,7 +127,7 @@ public class CalendarioServicio {
                 .stream().map(t -> t.getPedidoTienda().getId()).collect(Collectors.toSet());
 
         return pedidoTiendaRepository.findAllByOrderByFechaPedidoDescIdDesc().stream()
-                .filter(p -> PEDIDO_EN_BODEGA.equalsIgnoreCase(p.getEstado()))
+                .filter(p -> pedidoEn(p, PEDIDO_EN_BODEGA) || pedidoEn(p, PEDIDO_GARANTIA))
                 .filter(p -> !yaAsignados.contains(p.getId()))
                 .sorted(Comparator.comparing(PedidoTienda::getFechaEntrega,
                         Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder())))
@@ -194,7 +231,7 @@ public class CalendarioServicio {
             t.setOrigen(TareaCalendario.ORIGEN_ADMIN);
             t.setCreadoPor(nvl(usuarioActual));
         }
-        aplicarCambioDeEstado(t, estadoAnterior, estado, pedidoAnterior, null);
+        aplicarCambioDeEstado(t, estadoAnterior, estado, pedidoAnterior, null, usuarioActual, false);
         TareaCalendario guardada = tareaRepository.save(t);
         chatAlmacen.tareaGuardada(guardada, antes);   // aviso en el chat de almacén
         return guardada;
@@ -206,7 +243,7 @@ public class CalendarioServicio {
                 .orElseThrow(() -> new IllegalArgumentException("Esa tarea ya no existe."));
         exigirTareaDelJefe(t);
         chatAlmacen.tareaEliminada(t);   // se quita del chat de almacén (antes de pasarla a cancelada)
-        aplicarCambioDeEstado(t, t.getEstado(), TareaCalendario.CANCELADA, t.getPedidoTienda(), null);
+        aplicarCambioDeEstado(t, t.getEstado(), TareaCalendario.CANCELADA, t.getPedidoTienda(), null, null, true);
         tareaRepository.delete(t);
     }
 
@@ -225,6 +262,52 @@ public class CalendarioServicio {
      */
     @Transactional
     public void sincronizarConPedido(int pedidoId, String nuevoEstadoPedido, String usuario) {
+        sincronizarConPedido(pedidoId, null, nuevoEstadoPedido, null, usuario);
+    }
+
+    /**
+     * Igual, pero sabiendo el estado anterior y la razón (para Garantía y Cancelado):
+     *  - pasa a "Garantía": su última instalación (activa o terminada) queda EN GARANTÍA con la razón.
+     *  - pasa a "Cancelado": sus instalaciones activas quedan CANCELADAS con la razón.
+     *  En los dos casos la razón queda anotada en el pedido aunque no tenga instalación.
+     */
+    @Transactional
+    public void sincronizarConPedido(int pedidoId, String estadoAntes, String nuevoEstadoPedido,
+                                     String motivo, String usuario) {
+        boolean aGarantia = mismoEstado(nuevoEstadoPedido, PEDIDO_GARANTIA);
+        boolean aCancelado = mismoEstado(nuevoEstadoPedido, PEDIDO_CANCELADO);
+        if (aGarantia || aCancelado) {
+            if (estadoAntes != null && mismoEstado(estadoAntes, nuevoEstadoPedido)) return;   // no cambió
+            String m = nvl(motivo).trim();
+            anotarNovedad(pedidoId, aGarantia ? PEDIDO_GARANTIA : PEDIDO_CANCELADO, m, usuario, "Almacén");
+            List<TareaCalendario> inst = tareaRepository.findByPedidoTiendaIdAndTipo(pedidoId, TareaCalendario.INSTALACION);
+            String razon = m.isEmpty() ? (aGarantia ? "Puesto en garantía desde almacén" : "Cancelado desde almacén") : m;
+            if (aGarantia) {
+                inst.stream()
+                        .filter(t -> t.isActiva() || TareaCalendario.COMPLETADA.equals(t.getEstado()))
+                        .max(Comparator.comparing(TareaCalendario::getFechaProgramada))
+                        .ifPresent(t -> cambiarDesdeAlmacen(t, TareaCalendario.GARANTIA, razon));
+            } else {
+                inst.stream().filter(TareaCalendario::isActiva)
+                        .forEach(t -> cambiarDesdeAlmacen(t, TareaCalendario.CANCELADA, razon));
+            }
+            return;
+        }
+        sincronizarEstadoTerminado(pedidoId, nuevoEstadoPedido, usuario);
+    }
+
+    /** Cambia la tarea sin volver a tocar el pedido (el almacén ya lo cambió) y avisa en el chat. */
+    private void cambiarDesdeAlmacen(TareaCalendario t, String estado, String razon) {
+        ChatAlmacenServicio.Antes antes = ChatAlmacenServicio.antesDe(t);
+        t.setEstado(estado);
+        t.setMotivoEstado(razon.length() > 500 ? razon.substring(0, 500) : razon);
+        t.setFechaCompletada(null);
+        t.setCompletadaPor("");
+        TareaCalendario guardada = tareaRepository.save(t);
+        chatAlmacen.tareaGuardada(guardada, antes);
+    }
+
+    private void sincronizarEstadoTerminado(int pedidoId, String nuevoEstadoPedido, String usuario) {
         boolean pedidoTerminado = nuevoEstadoPedido != null && TareaCalendario.ESTADOS_PEDIDO_TERMINADO.stream()
                 .anyMatch(e -> e.equalsIgnoreCase(nuevoEstadoPedido));
         LocalDateTime ahora = LocalDateTime.now(TareaCalendario.ZONA_COLOMBIA);
@@ -429,9 +512,9 @@ public class CalendarioServicio {
                 .orElseThrow(() -> new IllegalArgumentException("El pedido elegido no existe."));
 
         boolean cambioPedido = pedidoAnterior == null || pedidoAnterior.getId() != pedido.getId();
-        if (cambioPedido && !PEDIDO_EN_BODEGA.equalsIgnoreCase(pedido.getEstado())) {
+        if (cambioPedido && !pedidoEn(pedido, PEDIDO_EN_BODEGA) && !pedidoEn(pedido, PEDIDO_GARANTIA)) {
             throw new IllegalArgumentException("El pedido de " + pedido.getNombreCliente() + " está en \""
-                    + pedido.getEstado() + "\". Solo se pueden instalar pedidos que ya están En Bodega.");
+                    + pedido.getEstado() + "\". Solo se pueden instalar pedidos que están En Bodega o en Garantía.");
         }
         if (TareaCalendario.ESTADOS_ACTIVOS.contains(estado)) {
             boolean yaAsignado = tareaRepository.findByPedidoTiendaIdAndTipoAndEstadoIn(
@@ -515,6 +598,16 @@ public class CalendarioServicio {
      */
     private void aplicarCambioDeEstado(TareaCalendario t, String anterior, String nuevo,
                                        PedidoTienda pedidoAnterior, String quien) {
+        aplicarCambioDeEstado(t, anterior, nuevo, pedidoAnterior, quien, quien, false);
+    }
+
+    /**
+     * @param usuario   quién hizo el cambio (para anotar la razón en el pedido)
+     * @param eliminando true cuando se borra la tarea: el pedido NO pasa a "Cancelado";
+     *                   si estaba en Garantía/Cancelado por esta tarea, vuelve a "En Bodega".
+     */
+    private void aplicarCambioDeEstado(TareaCalendario t, String anterior, String nuevo,
+                                       PedidoTienda pedidoAnterior, String quien, String usuario, boolean eliminando) {
         LocalDateTime ahora = LocalDateTime.now(TareaCalendario.ZONA_COLOMBIA);
         PedidoTienda pedidoNuevo = t.getPedidoTienda();
         boolean mismoPedido = pedidoAnterior != null && pedidoNuevo != null
@@ -547,6 +640,77 @@ public class CalendarioServicio {
             t.setFechaCompletada(null);
             t.setCompletadaPor("");
         }
+
+        // ── Garantía / cancelada → el pedido de almacén queda igual (con la razón anotada) ──
+        boolean esInstalacion = TareaCalendario.INSTALACION.equals(t.getTipo());
+        boolean eraConRazon = anterior != null && TareaCalendario.ESTADOS_CON_RAZON.contains(anterior);
+        if (esInstalacion && eliminando) {
+            PedidoTienda p = pedidoAnterior;
+            if (p != null && eraConRazon && (pedidoEn(p, PEDIDO_GARANTIA) || pedidoEn(p, PEDIDO_CANCELADO))) {
+                p.setEstado(PEDIDO_EN_BODEGA);
+                pedidoTiendaRepository.save(p);
+            }
+        } else if (esInstalacion && pedidoNuevo != null) {
+            if (TareaCalendario.GARANTIA.equals(nuevo) && !TareaCalendario.GARANTIA.equals(anterior)) {
+                marcarPedido(pedidoNuevo, PEDIDO_GARANTIA, t.getMotivoEstado(), usuario, "Calendario");
+            } else if (TareaCalendario.CANCELADA.equals(nuevo) && !TareaCalendario.CANCELADA.equals(anterior)) {
+                marcarPedido(pedidoNuevo, PEDIDO_CANCELADO, t.getMotivoEstado(), usuario, "Calendario");
+            } else if (eraConRazon && TareaCalendario.ESTADOS_ACTIVOS.contains(nuevo)
+                    && (pedidoEn(pedidoNuevo, PEDIDO_GARANTIA) || pedidoEn(pedidoNuevo, PEDIDO_CANCELADO))) {
+                // Se deshizo la garantía / cancelación: el pedido vuelve a estar listo para instalar
+                pedidoNuevo.setEstado(PEDIDO_EN_BODEGA);
+                pedidoTiendaRepository.save(pedidoNuevo);
+            }
+        }
+    }
+
+    /** Pone el pedido en Garantía o Cancelado y anota la razón. */
+    private void marcarPedido(PedidoTienda p, String estado, String motivo, String usuario, String origen) {
+        if (!pedidoEn(p, estado)) {
+            p.setEstado(estado);
+            pedidoTiendaRepository.save(p);
+        }
+        anotarNovedad(p.getId(), estado, motivo, usuario, origen);
+    }
+
+    private void anotarNovedad(int pedidoId, String estado, String motivo, String usuario, String origen) {
+        String m = nvl(motivo).trim();
+        if (m.length() > 500) m = m.substring(0, 500);
+        novedadRepository.save(new NovedadPedido(pedidoId, estado, m,
+                LocalDateTime.now(TareaCalendario.ZONA_COLOMBIA), nvl(usuario), origen));
+    }
+
+    /** La última razón anotada de cada pedido (para el listado de almacén y las pestañas). */
+    @Transactional(readOnly = true)
+    public Map<Integer, NovedadPedido> ultimasNovedades(Collection<Integer> pedidoIds) {
+        Map<Integer, NovedadPedido> r = new HashMap<>();
+        if (pedidoIds == null || pedidoIds.isEmpty()) return r;
+        for (NovedadPedido n : novedadRepository.findByPedidoIdInOrderByIdDesc(pedidoIds)) {
+            r.putIfAbsent(n.getPedidoId(), n);
+        }
+        return r;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // CAMBIO RÁPIDO DE ESTADO (botones del calendario)
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * El jefe toca una tarea en el calendario y elige: Terminada / Instalada, En garantía,
+     * Cancelada o Volver a programada. Pasa por las mismas reglas que el formulario.
+     */
+    @Transactional
+    public TareaCalendario cambiarEstadoComoAdmin(int id, String estado, String motivo, String usuarioActual) {
+        TareaCalendario t = tareaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Esa tarea ya no existe."));
+        exigirTareaDelJefe(t);
+        if (estado == null || !TareaCalendario.ESTADOS.contains(estado)) {
+            throw new IllegalArgumentException("Estado no válido.");
+        }
+        FormularioTarea f = FormularioTarea.desde(t);
+        f.setEstado(estado);
+        f.setMotivoEstado(TareaCalendario.ESTADOS_CON_RAZON.contains(estado) ? nvl(motivo) : "");
+        return guardarComoAdmin(id, f, usuarioActual);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -562,8 +726,8 @@ public class CalendarioServicio {
      *  - pendientes: lo que lleva MÁS DE UNA SEMANA de atraso: pedidos En Bodega sin instalación con la
      *                entrega vencida hace más de 7 días, e instalaciones agendadas que hace más de 7 días
      *                debieron hacerse y no se terminaron.
-     *  - garantias:  instalaciones En garantía, con su razón (y si ya se volvió a instalar).
-     *  - cancelados: tareas canceladas, con su razón.
+     *  - garantias:  pedidos en estado "Garantía" (con la razón, la última instalación y si ya se reagendó).
+     *  - cancelados: pedidos en estado "Cancelado" (con la razón) y otros trabajos cancelados de los últimos 90 días.
      *  - bodega:     todos los pedidos En Bodega sin instalación (por si se necesita uno de otro día).
      */
     @Transactional(readOnly = true)
@@ -573,11 +737,11 @@ public class CalendarioServicio {
         LocalDate hastaManana = manana.getDayOfWeek() == java.time.DayOfWeek.SUNDAY ? manana.plusDays(1) : manana;
         LocalDate limiteAtraso = hoy.minusDays(7);
 
-        List<PedidoTienda> enBodega = instalacionesPendientes();
         List<Map<String, Object>> paraManana = new ArrayList<>();
         List<Map<String, Object>> pendientes = new ArrayList<>();
         List<Map<String, Object>> bodega = new ArrayList<>();
-        for (PedidoTienda p : enBodega) {
+        for (PedidoTienda p : instalacionesPendientes()) {
+            if (!pedidoEn(p, PEDIDO_EN_BODEGA)) continue;          // los de garantía van en su pestaña
             Map<String, Object> m = pedidoVista(p);
             bodega.add(m);
             if (p.getFechaEntrega() == null) continue;
@@ -585,42 +749,58 @@ public class CalendarioServicio {
             if (!entrega.isBefore(manana) && !entrega.isAfter(hastaManana)) paraManana.add(m);
             if (entrega.isBefore(limiteAtraso)) {
                 Map<String, Object> atrasado = new LinkedHashMap<>(m);
-                atrasado.put("motivo", "Sin agendar · la entrega era hace " + java.time.temporal.ChronoUnit.DAYS.between(entrega, hoy) + " días");
+                atrasado.put("motivo", "Sin agendar · la entrega era hace "
+                        + java.time.temporal.ChronoUnit.DAYS.between(entrega, hoy) + " días");
                 pendientes.add(atrasado);
             }
         }
 
-        // Tareas de los últimos 2 años (y lo agendado a futuro) para garantías, canceladas y atrasadas
-        List<TareaCalendario> tareas = tareaRepository.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(
-                hoy.minusYears(2).atStartOfDay(), hoy.plusYears(1).atStartOfDay());
-        List<Map<String, Object>> garantias = new ArrayList<>();
-        List<Map<String, Object>> cancelados = new ArrayList<>();
-        for (int i = tareas.size() - 1; i >= 0; i--) {   // las más nuevas primero
-            TareaCalendario t = tareas.get(i);
-            if (TareaCalendario.GARANTIA.equals(t.getEstado()) && t.isInstalacion()) {
-                Map<String, Object> m = tareaVista(t);
-                // ¿Ya se volvió a instalar ese pedido después de la garantía?
-                if (t.getPedidoTienda() != null) {
-                    int pid = t.getPedidoTienda().getId();
-                    tareas.stream()
-                            .filter(o -> o.getId() != t.getId() && o.isInstalacion() && o.getPedidoTienda() != null
-                                    && o.getPedidoTienda().getId() == pid
-                                    && o.getFechaProgramada().isAfter(t.getFechaProgramada()))
-                            .reduce((a, b) -> b)
-                            .ifPresent(o -> m.put("seguimiento", o.isTerminada()
-                                    ? "✔ Reinstalado el " + o.getFechaProgramada().format(FMT_FECHA_CORTA)
-                                    : "📅 Reagendado para el " + o.getFechaProgramada().format(FMT_FECHA_CORTA)));
-                }
-                garantias.add(m);
-            } else if (TareaCalendario.CANCELADA.equals(t.getEstado())) {
-                cancelados.add(tareaVista(t));
-            } else if (t.isInstalacion() && t.isActiva() && !t.isTerminada()
-                    && t.getFechaProgramada().toLocalDate().isBefore(limiteAtraso)) {
+        // Instalaciones agendadas hace más de una semana que no se terminaron
+        for (TareaCalendario t : tareaRepository.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(
+                hoy.minusYears(1).atStartOfDay(), limiteAtraso.atStartOfDay())) {
+            if (t.isInstalacion() && t.isActiva() && !t.isTerminada()) {
                 Map<String, Object> m = tareaVista(t);
                 m.put("motivo", "Agendada para el " + t.getFechaProgramada().format(FMT_FECHA_CORTA)
-                        + " y no se ha terminado (" + java.time.temporal.ChronoUnit.DAYS.between(t.getFechaProgramada().toLocalDate(), hoy) + " días)");
+                        + " y no se ha terminado ("
+                        + java.time.temporal.ChronoUnit.DAYS.between(t.getFechaProgramada().toLocalDate(), hoy) + " días)");
                 pendientes.add(m);
             }
+        }
+
+        // Pedidos en Garantía y Cancelados (el estado lo tiene el pedido de almacén)
+        List<PedidoTienda> enGarantia = new ArrayList<>();
+        List<PedidoTienda> cancelados = new ArrayList<>();
+        for (PedidoTienda p : pedidoTiendaRepository.findAllByOrderByFechaPedidoDescIdDesc()) {
+            if (pedidoEn(p, PEDIDO_GARANTIA)) enGarantia.add(p);
+            else if (pedidoEn(p, PEDIDO_CANCELADO) && cancelados.size() < 60) cancelados.add(p);
+        }
+        List<Integer> ids = new ArrayList<>();
+        enGarantia.forEach(p -> ids.add(p.getId()));
+        cancelados.forEach(p -> ids.add(p.getId()));
+        Map<Integer, NovedadPedido> novedades = ultimasNovedades(ids);
+
+        List<Map<String, Object>> listaGarantias = new ArrayList<>();
+        for (PedidoTienda p : enGarantia) {
+            List<TareaCalendario> inst = tareaRepository.findByPedidoTiendaIdAndTipo(p.getId(), TareaCalendario.INSTALACION);
+            Map<String, Object> m = vistaConInstalacion(p, inst, novedades.get(p.getId()));
+            inst.stream().filter(TareaCalendario::isActiva)
+                    .max(Comparator.comparing(TareaCalendario::getFechaProgramada))
+                    .ifPresent(o -> m.put("seguimiento", "📅 Reagendado para el " + o.getFechaProgramada().format(FMT_FECHA_CORTA)
+                            + " · " + o.getNombresInstaladores()));
+            listaGarantias.add(m);
+        }
+
+        List<Map<String, Object>> listaCancelados = new ArrayList<>();
+        for (PedidoTienda p : cancelados) {
+            List<TareaCalendario> inst = tareaRepository.findByPedidoTiendaIdAndTipo(p.getId(), TareaCalendario.INSTALACION);
+            listaCancelados.add(vistaConInstalacion(p, inst, novedades.get(p.getId())));
+        }
+        // Otros trabajos cancelados (limpieza, arreglo, cotización, otro) de los últimos 90 días
+        List<TareaCalendario> recientes = tareaRepository.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(
+                hoy.minusDays(90).atStartOfDay(), hoy.plusYears(1).atStartOfDay());
+        for (int i = recientes.size() - 1; i >= 0; i--) {
+            TareaCalendario t = recientes.get(i);
+            if (TareaCalendario.CANCELADA.equals(t.getEstado()) && !t.isInstalacion()) listaCancelados.add(tareaVista(t));
         }
 
         Map<String, Object> r = new LinkedHashMap<>();
@@ -629,10 +809,33 @@ public class CalendarioServicio {
                 + (hastaManana.equals(manana) ? "" : " y lunes"));
         r.put("manana", paraManana);
         r.put("pendientes", pendientes);
-        r.put("garantias", garantias);
-        r.put("cancelados", cancelados);
+        r.put("garantias", listaGarantias);
+        r.put("cancelados", listaCancelados);
         r.put("bodega", bodega);
         return r;
+    }
+
+    /** Tarjeta de un pedido en Garantía o Cancelado: datos del pedido + su última instalación + la razón. */
+    private Map<String, Object> vistaConInstalacion(PedidoTienda p, List<TareaCalendario> inst, NovedadPedido nov) {
+        Map<String, Object> m = pedidoVista(p);
+        TareaCalendario ultima = inst.stream()
+                .filter(t -> !t.isActiva())
+                .max(Comparator.comparing(TareaCalendario::getFechaProgramada))
+                .orElse(null);
+        String motivo = nov != null ? nvl(nov.getMotivo()) : "";
+        if (ultima != null) {
+            m.put("tareaId", ultima.getId());
+            m.put("tipo", "Instalación del " + ultima.getFechaProgramada().format(FMT_FECHA_CORTA));
+            m.put("instaladores", ultima.getNombresInstaladores());
+            if (motivo.isEmpty()) motivo = nvl(ultima.getMotivoEstado());
+        }
+        m.put("motivo", motivo);
+        if (nov != null) {
+            m.put("cuando", nov.getFechaTexto() + (nov.getUsuario() != null && !nov.getUsuario().isBlank() ? " · " + nov.getUsuario() : "")
+                    + (nov.getOrigen() != null ? " · desde " + nov.getOrigen().toLowerCase() : ""));
+        }
+        m.put("url", "/instalaciones/nueva?pedidoId=" + p.getId());
+        return m;
     }
 
     /** Un pedido de almacén para las tarjetas del panel. */
@@ -696,6 +899,10 @@ public class CalendarioServicio {
         extra.put("cliente", t.getTituloMostrado());
         extra.put("motivo", nvl(t.getMotivoEstado()));
         extra.put("color", t.getColor());
+        extra.put("estadoCodigo", t.getEstado());
+        extra.put("tipoCodigo", t.getTipo());
+        extra.put("delJefe", t.isAsignadaPorAdmin());
+        extra.put("pedidoId", t.getPedidoTienda() != null ? t.getPedidoTienda().getId() : null);
 
         List<String> clases = new ArrayList<>();
         if (t.isTerminada()) clases.add("evento-terminado");

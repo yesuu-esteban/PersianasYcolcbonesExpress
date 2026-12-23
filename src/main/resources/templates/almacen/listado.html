@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=2">
 </head>
 <body>
     <div class="container-fluid">
@@ -194,19 +194,28 @@
                                   th:classappend="${p.estado == 'Pendiente' ? 'badge-estado-pendiente' :
                                                    (p.estado == 'Pedido' ? 'badge-estado-pedido' :
                                                    (p.estado == 'En Bodega' ? 'badge-estado-bodega' :
-                                                   (p.estado == 'Instalado' ? 'badge-estado-instalado' : 'badge-estado-terminado')))}"
-                                  th:text="${p.estado}"></span>
+                                                   (p.estado == 'Instalado' ? 'badge-estado-instalado' :
+                                                   (p.estado == 'Garantía' ? 'badge-estado-garantia' :
+                                                   (p.estado == 'Cancelado' ? 'badge-estado-cancelado' : 'badge-estado-terminado')))))}"
+                                  th:text="${p.estado == 'Garantía' ? '🛠️ Garantía' : (p.estado == 'Cancelado' ? '❌ Cancelado' : p.estado)}"></span>
+                            <div class="razon-estado" th:if="${razonPorPedido != null and razonPorPedido[p.id] != null}"
+                                 th:text="'Razón: ' + ${razonPorPedido[p.id]}"></div>
                         </td>
                         <td>
-                            <form th:action="@{/almacen/actualizar-estado/{id}(id=${p.id})}" method="post" class="d-flex gap-1">
+                            <form th:action="@{/almacen/actualizar-estado/{id}(id=${p.id})}" method="post"
+                                  class="d-flex flex-wrap gap-1 form-estado" th:data-actual="${p.estado}">
                                 <select name="estado" class="form-select form-select-sm" style="width:140px;">
                                     <option value="Pendiente" th:selected="${p.estado == 'Pendiente'}">Pendiente</option>
                                     <option value="Pedido"     th:selected="${p.estado == 'Pedido'}">Pedido</option>
                                     <option value="En Bodega"  th:selected="${p.estado == 'En Bodega'}">En Bodega</option>
                                     <option value="Instalado"  th:selected="${p.estado == 'Instalado'}">Instalado</option>
                                     <option value="Terminado"  th:selected="${p.estado == 'Terminado'}">Terminado</option>
+                                    <option value="Garantía"   th:selected="${p.estado == 'Garantía'}">🛠️ Garantía</option>
+                                    <option value="Cancelado"  th:selected="${p.estado == 'Cancelado'}">❌ Cancelado</option>
                                 </select>
                                 <button type="submit" class="btn btn-sm btn-outline-primary">💾</button>
+                                <input type="text" name="motivo" class="form-control form-control-sm campo-razon" maxlength="500"
+                                       placeholder="¿Por qué? (obligatorio)" hidden>
                             </form>
                         </td>
                         <td th:if="${puedeCrearPedidos}">
@@ -312,6 +321,7 @@
     <!-- Si el archivo no está en el proyecto, se usa el de internet -->
     <script>window.bootstrap || document.write('<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"><\/script>');</script>
     <script src="/js/almacen/listado.js"></script>
+    <script src="/js/almacen/estado_razon.js"></script>
     <script src="/js/token-nav.js"></script>
 </body>
 </html>

@@ -43,6 +43,8 @@ import Colcones_Persinas.proyecto_express.servicio.tienda.TiendaServicio;
  *  - Cuando un pedido pasa a "En Bodega", aparece solo en "Instalaciones pendientes".
  *  - Cuando pasa a "Instalado" o "Terminado", su instalación queda terminada (verde en el
  *    calendario). Si vuelve a un estado anterior, la instalación vuelve a quedar pendiente.
+ *  - "Garantía" y "Cancelado" piden la RAZÓN. Su instalación se pone igual en el calendario,
+ *    y la razón se ve en el listado (y en las pestañas Garantías / Cancelados de Instalaciones).
  *
  * Relación con la tienda virtual:
  *  - La tienda es un módulo aparte con sus propios pedidos. Los pedidos viejos que la tienda
@@ -219,6 +221,20 @@ public class PedidoTiendaControlador {
                 : new ArrayList<>();
 
         model.addAttribute("pedidos", pedidosPagina);
+        // ── Razón de los pedidos en Garantía o Cancelado ──
+        List<Integer> idsConRazon = new ArrayList<>();
+        for (PedidoTienda p : pedidosPagina) {
+            if (CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_GARANTIA)
+                    || CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_CANCELADO)) idsConRazon.add(p.getId());
+        }
+        Map<Integer, String> razonPorPedido = new HashMap<>();
+        try {
+            calendarioServicio.ultimasNovedades(idsConRazon).forEach((pid, n) ->
+                    razonPorPedido.put(pid, n.getMotivo() + (n.getFechaTexto().isEmpty() ? "" : " (" + n.getFechaTexto() + ")")));
+        } catch (Exception e) {
+            // si algo falla con las razones, el listado abre igual
+        }
+        model.addAttribute("razonPorPedido", razonPorPedido);
         // Costo de fábrica de cada pedido (suma del "Precio fábrica" × cantidad de sus productos) y la utilidad
         Map<Integer, BigDecimal> costoFabricaPorPedido = new HashMap<>();
         Map<Integer, BigDecimal> utilidadPorPedido = new HashMap<>();
@@ -265,6 +281,7 @@ public class PedidoTiendaControlador {
     public String guardarEdicion(
             @PathVariable("id") int id,
             @ModelAttribute PedidoTienda formPedido,
+            @RequestParam(value = "motivoEstado", required = false) String motivoEstado,
             RedirectAttributes redirectAttributes) {
 
         List<String> errores = validarProductos(formPedido.getDetalles());
@@ -278,6 +295,13 @@ public class PedidoTiendaControlador {
         // ni se reasigna el ID. La posición en el listado la determina la fecha del
         // pedido (más nuevo primero), no el ID, así que editar no cambia el orden.
         PedidoTienda pedido = pedidoTiendaRepository.findById(id).orElseThrow();
+        final String estadoAntes = pedido.getEstado();
+        if (CalendarioServicio.pideRazon(estadoAntes, formPedido.getEstado())
+                && (motivoEstado == null || motivoEstado.isBlank())) {
+            redirectAttributes.addFlashAttribute("error", "Escribe la razón por la que el pedido queda en \""
+                    + formPedido.getEstado() + "\".");
+            return "redirect:/almacen/editar/" + id;
+        }
 
         pedido.setNombreCliente(formPedido.getNombreCliente());
         pedido.setCedula(formPedido.getCedula());
@@ -309,8 +333,8 @@ public class PedidoTiendaControlador {
         recalcularTotales(pedido);
         pedidoTiendaRepository.save(pedido);
 
-        // ── NUEVO: sincroniza el color de la instalación en el calendario ──
-        calendarioServicio.sincronizarConPedido(id, pedido.getEstado(), usuarioActual());
+        // ── NUEVO: sincroniza la instalación en el calendario (terminada, garantía o cancelada) ──
+        calendarioServicio.sincronizarConPedido(id, estadoAntes, pedido.getEstado(), motivoEstado, usuarioActual());
 
         redirectAttributes.addFlashAttribute("mensaje", "Pedido #" + id + " actualizado correctamente.");
         return "redirect:/almacen/listado";
@@ -340,13 +364,20 @@ public class PedidoTiendaControlador {
     public String actualizarEstado(
             @PathVariable("id") int id,
             @RequestParam String estado,
+            @RequestParam(value = "motivo", required = false) String motivo,
             RedirectAttributes redirectAttributes) {
         PedidoTienda pedido = pedidoTiendaRepository.findById(id).orElseThrow();
+        final String estadoAntes = pedido.getEstado();
+        if (CalendarioServicio.pideRazon(estadoAntes, estado) && (motivo == null || motivo.isBlank())) {
+            redirectAttributes.addFlashAttribute("error", "Pedido #" + id + ": escribe la razón por la que queda en \""
+                    + estado + "\".");
+            return "redirect:/almacen/listado";
+        }
         pedido.setEstado(estado);
         pedidoTiendaRepository.save(pedido);
 
-        // ── NUEVO: "Instalado"/"Terminado" → la instalación queda en verde en el calendario ──
-        calendarioServicio.sincronizarConPedido(id, estado, usuarioActual());
+        // ── "Instalado"/"Terminado" → instalación en verde; "Garantía"/"Cancelado" → igual en el calendario ──
+        calendarioServicio.sincronizarConPedido(id, estadoAntes, estado, motivo, usuarioActual());
 
         redirectAttributes.addFlashAttribute("mensaje", "Estado actualizado a \"" + estado + "\".");
         return "redirect:/almacen/listado";

@@ -52,16 +52,30 @@
                 </div>
 
                 <!-- ═══ INSTALACIÓN: se elige un pedido que ya está EN BODEGA ═══ -->
-                <div class="bloque-bodega mb-3" data-tipos="INSTALACION">
-                    <div th:if="${#lists.isEmpty(pedidosDisponibles)}" class="sin-pedidos" id="sinPedidos">
+                <div class="bloque-bodega mb-3" data-tipos="INSTALACION"
+                     th:with="pedidoActual=${tarea != null ? tarea.pedidoTienda : null},
+                              actualEnLista=${pedidoActual != null and !#lists.isEmpty(pedidosDisponibles) and #lists.contains(pedidosDisponibles.![id], pedidoActual.id)}">
+                    <div th:if="${#lists.isEmpty(pedidosDisponibles) and pedidoActual == null}" class="sin-pedidos" id="sinPedidos">
                         <strong>No hay pedidos en bodega listos para instalar.</strong><br>
                         En el <a href="/almacen/listado">listado de almacén</a>, cambia el estado del pedido a
                         <strong>"En Bodega"</strong> y aparecerá aquí.
                     </div>
-                    <div th:unless="${#lists.isEmpty(pedidosDisponibles)}">
+                    <div th:unless="${#lists.isEmpty(pedidosDisponibles) and pedidoActual == null}">
                         <label class="form-label" for="pedidoTiendaId">Pedido en bodega</label>
                         <select id="pedidoTiendaId" th:field="*{pedidoTiendaId}" class="form-select">
                             <option value="">Elige el pedido que se va a instalar</option>
+                            <!-- Al editar: el pedido de esta tarea siempre está en la lista (aunque ya esté Instalado, en Garantía o Cancelado) -->
+                            <option th:if="${pedidoActual != null and !actualEnLista}" th:value="${pedidoActual.id}"
+                                    th:text="'#' + ${pedidoActual.id} + ' · ' + ${pedidoActual.nombreCliente} + ' (' + ${pedidoActual.estado} + ')'"
+                                    th:data-cliente="${pedidoActual.nombreCliente}"
+                                    th:data-cedula="${pedidoActual.cedula}"
+                                    th:data-telefono="${pedidoActual.telefono}"
+                                    th:data-direccion="${pedidoActual.direccion}"
+                                    th:data-entrega="${pedidoActual.fechaEntrega != null ? #temporals.format(pedidoActual.fechaEntrega, 'dd/MM/yyyy') : 'Sin definir'}"
+                                    th:data-vendedor="${pedidoActual.vendedor}"
+                                    th:data-descripcion="${pedidoActual.descripcion}"
+                                    th:data-estado="${pedidoActual.estado}"
+                                    th:data-productos="${#strings.listJoin(pedidoActual.detalles.![producto + (material != null and material != '' ? ' · ' + material : '') + ' ×' + cantidad], '|')}"></option>
                             <option th:each="p : ${pedidosDisponibles}" th:value="${p.id}"
                                     th:text="'#' + ${p.id} + ' · ' + ${p.nombreCliente} + (${p.direccion != null and p.direccion != ''} ? ' — ' + ${p.direccion} : '')"
                                     th:data-cliente="${p.nombreCliente}"
@@ -71,13 +85,14 @@
                                     th:data-entrega="${p.fechaEntrega != null ? #temporals.format(p.fechaEntrega, 'dd/MM/yyyy') : 'Sin definir'}"
                                     th:data-vendedor="${p.vendedor}"
                                     th:data-descripcion="${p.descripcion}"
+                                    th:data-estado="${p.estado}"
                                     th:data-productos="${#strings.listJoin(p.detalles.![producto + (material != null and material != '' ? ' · ' + material : '') + ' ×' + cantidad], '|')}"></option>
                         </select>
-                        <div class="ayuda">Solo salen los pedidos de almacén en estado "En Bodega" que todavía no tienen instalador. Al terminar la instalación, el pedido pasa a "Instalado".</div>
+                        <div class="ayuda">Salen los pedidos de almacén "En Bodega" (o en "Garantía", para volver a instalarlos) que todavía no tienen instalación. Al terminar la instalación, el pedido pasa a "Instalado".</div>
 
                         <!-- Ficha con TODA la información del pedido elegido -->
                     <div class="ficha mt-3" id="fichaPedido" hidden>
-                        <span class="etiqueta-bodega">EN BODEGA · LISTO PARA INSTALAR</span>
+                        <span class="etiqueta-bodega" id="fEstado">EN BODEGA · LISTO PARA INSTALAR</span>
                         <h2 id="fTitulo"></h2>
                         <dl>
                             <dt>Cliente</dt><dd id="fCliente"></dd>
@@ -186,14 +201,14 @@
                         <option th:value="'EN_CURSO'">En curso</option>
                         <option th:value="'COMPLETADA'">Terminada</option>
                         <option th:value="'GARANTIA'">🛠️ En garantía</option>
-                        <option th:value="'CANCELADA'">❌ Cancelada</option>
+                        <option th:value="'CANCELADA'">❌ Cancelada (el pedido queda Cancelado)</option>
                     </select>
                     <!-- Razón: obligatoria si se pone En garantía o Cancelada -->
                     <div class="bloque-motivo mt-2" id="bloqueMotivo">
                         <label class="form-label" for="motivoEstado" id="lblMotivo">Razón</label>
                         <textarea id="motivoEstado" th:field="*{motivoEstado}" rows="2" class="form-control" maxlength="500"
                                   placeholder="Ej: la tela llegó manchada y hay que cambiarla"></textarea>
-                        <div class="ayuda" id="ayudaMotivo">Queda guardada en la pestaña de Garantías o Cancelados del panel.</div>
+                        <div class="ayuda" id="ayudaMotivo">El pedido de almacén queda igual (Garantía o Cancelado) con esta razón. Para solo cambiar el día de la visita, cambia la fecha en vez de cancelar.</div>
                     </div>
                 </div>
 

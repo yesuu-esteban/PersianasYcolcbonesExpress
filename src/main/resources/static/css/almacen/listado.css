@@ -131,3 +131,9 @@ table.table td { vertical-align: middle; border-color: rgba(255,255,255,0.08); f
     .marca-header .btn { width: 100%; }
     .card-filtro { padding: 14px 16px; }
 }
+
+/* ── Garantía y Cancelado (con su razón) ── */
+.badge-estado-garantia  { background: linear-gradient(135deg,#f08c00,#d9480f); color:#fff; }
+.badge-estado-cancelado { background-color: #868e96; color:#fff; }
+.razon-estado { font-size: 0.72rem; max-width: 200px; margin-top: 4px; line-height: 1.2; opacity: 0.85; white-space: normal; }
+.form-estado .campo-razon { width: 180px; }

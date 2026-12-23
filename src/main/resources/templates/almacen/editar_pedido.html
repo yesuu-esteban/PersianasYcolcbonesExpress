@@ -76,13 +76,19 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-bold">Estado</label>
-                <select th:field="*{estado}" class="form-select">
-                    <option value="Pendiente">Pendiente</option>
-                    <option value="Pedido">Pedido</option>
-                    <option value="En Bodega">En Bodega</option>
-                    <option value="Instalado">Instalado</option>
-                    <option value="Terminado">Terminado</option>
-                </select>
+                <div class="form-estado" th:data-actual="*{estado}">
+                    <select th:field="*{estado}" class="form-select">
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Pedido">Pedido</option>
+                        <option value="En Bodega">En Bodega</option>
+                        <option value="Instalado">Instalado</option>
+                        <option value="Terminado">Terminado</option>
+                        <option value="Garantía">🛠️ Garantía</option>
+                        <option value="Cancelado">❌ Cancelado</option>
+                    </select>
+                    <input type="text" name="motivoEstado" class="form-control mt-2 campo-razon" maxlength="500"
+                           placeholder="¿Por qué queda así? (obligatorio)" hidden>
+                </div>
             </div>
         </div>
 
@@ -250,6 +256,7 @@
     let indiceDetalle = /*[[${pedidoTienda.detalles.size()}]]*/ 0;
 </script>
 <script src="/js/almacen/pedido_form.js"></script>
+<script src="/js/almacen/estado_razon.js"></script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>

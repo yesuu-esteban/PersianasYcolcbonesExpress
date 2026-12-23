@@ -29,6 +29,13 @@
         texto('fEntrega', op.dataset.entrega);
         texto('fVendedor', op.dataset.vendedor);
         texto('fDescripcion', op.dataset.descripcion);
+        const est = (op.dataset.estado || '').trim();
+        const etiqueta = document.getElementById('fEstado');
+        if (etiqueta) {
+            etiqueta.textContent = !est || est === 'En Bodega' ? 'EN BODEGA · LISTO PARA INSTALAR'
+                : est === 'Garantía' ? 'EN GARANTÍA · PARA VOLVER A INSTALAR'
+                : est.toUpperCase();
+        }
 
         const lista = document.getElementById('fProductos');
         lista.innerHTML = '';
