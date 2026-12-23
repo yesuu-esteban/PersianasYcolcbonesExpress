@@ -190,3 +190,12 @@
 .tabla-op tr.op-fila-insumo td { border-top: 1px solid #ccc; }
 .tabla-op tr.op-fila-producto > td { vertical-align: top; }
 .tabla-op th.c-ins-col { width: 18%; }
+
+/* Con insumos hay 11 columnas: se reparten más angostas */
+.tabla-op.con-insumos .c-tipo { width: 14%; }
+.tabla-op.con-insumos .c-med { width: 4.5%; }
+.tabla-op.con-insumos th:nth-child(5) { width: 6%; }
+.tabla-op.con-insumos th:nth-child(6) { width: 8%; }
+.tabla-op.con-insumos th.c-ins-col { width: 16%; }
+.tabla-op.con-insumos .c-valor { width: 8.6%; }
+.tabla-op th small { font-weight: 400; }

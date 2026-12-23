@@ -11,6 +11,7 @@ import Colcones_Persinas.proyecto_express.repository.fabrica.MaterialUsadoReposi
 import Colcones_Persinas.proyecto_express.repository.fabrica.PedidoRepository;
 import Colcones_Persinas.proyecto_express.repository.fabrica.PiezaInsumoRepository;
 import Colcones_Persinas.proyecto_express.repository.fabrica.VentaDirectaLineaRepository;
+import Colcones_Persinas.proyecto_express.repository.fabrica.PrecioItemFabricacionRepository;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.CalculadoraCostoFabricacionServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.InventarioServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.OrdenServicio;
@@ -54,6 +55,8 @@ public class PedidoControlador {
     @Autowired private CalculadoraCostoFabricacionServicio calculadoraCostoFabricacionServicio;
     @Autowired private PrecioVentaServicio precioVentaServicio;
     @Autowired private VentaDirectaLineaRepository ventaDirectaLineaRepository;
+    // Precios de fábrica (🧮 Precios fabricación): para el costo de cada insumo en la orden de pedido
+    @Autowired private PrecioItemFabricacionRepository precioItemFabricacionRepository;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private OrdenServicio ordenServicio;
     @Autowired private org.thymeleaf.ITemplateEngine motorPlantillas;   // para armar la impresión aquí mismo
@@ -1418,6 +1421,8 @@ public class PedidoControlador {
         boolean hayInsumos = false;
         boolean faltanPrecios = false;
         double ventaEnInsumos = 0.0;   // lo de las ventas directas: va en las columnas de insumos
+        double costoInsumos = 0.0;
+        List<String> insumosSinCosto = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             Pedido p = items.get(i);
             Map<String, Object> hoja = hojas.get(i);
@@ -1464,6 +1469,12 @@ public class PedidoControlador {
                         l.put("texto", (v.getDescripcion() != null ? v.getDescripcion().trim() : "") + medidaVenta + " · " + cant);
                         l.put("valor", v.getTotal() > 0 ? (Double) v.getTotal() : null);
                         sumaLineas += Math.max(0, v.getTotal());
+                        // Costo de fábrica: la tela con el precio "Tela" (por m²); lo demás por su nombre
+                        String nombreCosto = "TELA".equalsIgnoreCase(v.getTipo()) ? "Tela" : v.getDescripcion();
+                        Double costoL = costoFabricaInsumo(nombreCosto, c);
+                        l.put("costo", costoL);
+                        if (costoL != null) costoInsumos += costoL;
+                        else if (!insumosSinCosto.contains(nombreCosto)) insumosSinCosto.add(nombreCosto);
                         lineas.add(l);
                     }
                 }
@@ -1483,6 +1494,10 @@ public class PedidoControlador {
                     Double valor = precio != null && precio > 0 ? (double) Math.round(precio * e.cantidad) : null;
                     l.put("valor", valor);
                     if (valor != null) sumaInsumosLineas += valor;
+                    Double costoL = costoFabricaInsumo(e.nombre, e.cantidad);
+                    l.put("costo", costoL);
+                    if (costoL != null) costoInsumos += costoL;
+                    else if (e.nombre != null && !insumosSinCosto.contains(e.nombre)) insumosSinCosto.add(e.nombre);
                     lineas.add(l);
                 }
             }
@@ -1520,6 +1535,27 @@ public class PedidoControlador {
         model.addAttribute("ordenCostos", costos);
         model.addAttribute("ordenSinCosto", sinCosto);
         model.addAttribute("ordenFaltanPrecios", faltanPrecios);
+        model.addAttribute("ordenCostoInsumos", costoInsumos);
+        model.addAttribute("ordenCostoTotal", costoTotal.doubleValue() + costoInsumos);
+        model.addAttribute("ordenInsumosSinCosto", insumosSinCosto);
+    }
+
+    /**
+     * Lo que le cuesta a la FÁBRICA un insumo (no lo que se le cobra al cliente): el "Precio unitario" del
+     * ítem de 🧮 Precios fabricación que se llame igual que el insumo (sin importar mayúsculas), por la
+     * cantidad (unidades, metros o m²). null = ese insumo todavía no tiene precio de fábrica.
+     */
+    private Double costoFabricaInsumo(String nombre, double cantidad) {
+        if (nombre == null || nombre.isBlank() || cantidad <= 0) return null;
+        try {
+            return precioItemFabricacionRepository.findByNombreIgnoreCase(nombre.trim())
+                    .map(it -> it.getPrecioUnitario())
+                    .filter(pu -> pu != null && pu.signum() > 0)
+                    .map(pu -> (double) Math.round(pu.doubleValue() * cantidad))
+                    .orElse(null);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     /**
