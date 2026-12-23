@@ -321,6 +321,8 @@ public class CotizacionControlador {
     public static boolean puedeEntrar() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth.getName() == null) return false;
+        // El administrador general (rol ADMIN) entra siempre
+        if (auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) return true;
         return USUARIOS_PERMITIDOS.contains(auth.getName().trim().toLowerCase(Locale.ROOT));
     }
 

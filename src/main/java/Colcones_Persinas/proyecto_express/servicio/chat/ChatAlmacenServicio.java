@@ -114,7 +114,7 @@ public class ChatAlmacenServicio {
     /** Administrador del grupo: el fijo, o alguien a quien un administrador nombró. */
     public boolean esAdministrador(String usuario) {
         if (usuario == null || usuario.isBlank()) return false;
-        if (esAdminFijo(usuario)) return true;
+        if (esAdminFijo(usuario) || esAdminGeneralConectado(usuario)) return true;
         return integranteRepository.findByUsernameIgnoreCase(usuario.trim())
                 .map(i -> Boolean.TRUE.equals(i.getAdministrador())).orElse(false);
     }
@@ -123,8 +123,18 @@ public class ChatAlmacenServicio {
         if (usuario == null || usuario.isBlank()) return false;
         Optional<Usuario> u = usuarioRepository.findByUsernameIgnoreCase(usuario.trim());
         if (u.isPresent() && !u.get().isActivo()) return false;
+        if (esAdminGeneralConectado(usuario)) return true;
         return esAdminFijo(usuario) || integranteRepository.findByUsernameIgnoreCase(usuario.trim()).isPresent();
     }
+    /** El administrador general (rol ADMIN) que está conectado ve y maneja todo, aunque no esté en el chat. */
+    private static boolean esAdminGeneralConectado(String usuario) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null || usuario == null) return false;
+        if (!auth.getName().trim().equalsIgnoreCase(usuario.trim())) return false;
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
 
     /** Un administrador nombra (true) o quita (false) a otro integrante como administrador. */
     public void cambiarAdministrador(String usuario, boolean admin, String quien) {
