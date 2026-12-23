@@ -1417,6 +1417,7 @@ public class PedidoControlador {
         double sumaInsumosLineas = 0.0;
         boolean hayInsumos = false;
         boolean faltanPrecios = false;
+        double ventaEnInsumos = 0.0;   // lo de las ventas directas: va en las columnas de insumos
         for (int i = 0; i < items.size(); i++) {
             Pedido p = items.get(i);
             Map<String, Object> hoja = hojas.get(i);
@@ -1446,7 +1447,31 @@ public class PedidoControlador {
 
             // ── Insumos adicionales de este producto: uno por línea, con su valor (precio × cantidad) ──
             List<Map<String, Object>> lineas = new ArrayList<>();
-            if (!p.isVentaDirecta()) {   // las líneas "otro" de la venta directa ya van en la venta
+            if (p.isVentaDirecta()) {
+                // ── Venta directa: cada cosa vendida (insumo, tela, otro) va en las columnas de insumos,
+                //    con su valor; su "Valor total" queda en "—" para no contarla dos veces ──
+                Object lv = hoja.get("lineasVenta");
+                double sumaLineas = 0.0;
+                if (lv instanceof List<?> lista) {
+                    for (Object o : lista) {
+                        if (!(o instanceof VentaDirectaLinea v)) continue;
+                        String medidaVenta = v.getMedida() != null && !v.getMedida().isBlank() ? " " + v.getMedida() : "";
+                        String unidad = v.getUnidad() != null && !v.getUnidad().isBlank() ? " " + v.getUnidad() : "";
+                        double c = v.getCantidad();
+                        String cant = (Math.abs(c - Math.rint(c)) < 0.0005 ? String.valueOf(Math.round(c))
+                                : String.format(java.util.Locale.of("es", "CO"), "%.2f", c)) + unidad;
+                        Map<String, Object> l = new HashMap<>();
+                        l.put("texto", (v.getDescripcion() != null ? v.getDescripcion().trim() : "") + medidaVenta + " · " + cant);
+                        l.put("valor", v.getTotal() > 0 ? (Double) v.getTotal() : null);
+                        sumaLineas += Math.max(0, v.getTotal());
+                        lineas.add(l);
+                    }
+                }
+                double valorVenta = p.getPrecioVenta() > 0 ? p.getPrecioVenta() : sumaLineas;
+                ventaEnInsumos += valorVenta;
+                fila.put("detalle", new ArrayList<String>());
+                fila.put("valorEnInsumos", true);
+            } else {
                 for (InventarioServicio.ExtraExistente e : inventarioServicio.extrasParaEditar(p.getId())) {
                     boolean porMetro = e.insumoId != null && insumoRepository.findById(e.insumoId)
                             .map(x -> Boolean.TRUE.equals(x.getTieneMedida())).orElse(false);
@@ -1473,8 +1498,9 @@ public class PedidoControlador {
         else extrasValor = sumaInsumosLineas;
         if (extrasValor > 0) hayInsumos = true;
 
-        double totalProductos = OrdenServicio.totalVenta(items);
-        double subtotal = totalProductos + extrasValor;
+        if (ventaEnInsumos > 0) hayInsumos = true;
+        double totalProductos = OrdenServicio.totalVenta(items) - ventaEnInsumos;
+        double subtotal = totalProductos + ventaEnInsumos + extrasValor;
         double descuento = (ordenCompleta && datos != null) ? datos.descuentoSobre(subtotal) : 0.0;
 
         model.addAttribute("ordenNumero", ordenNumero);
@@ -1486,7 +1512,7 @@ public class PedidoControlador {
         model.addAttribute("ordenHayInsumos", hayInsumos);
         model.addAttribute("ordenTotalProductos", totalProductos);
         model.addAttribute("ordenSubtotal", subtotal);
-        model.addAttribute("ordenExtras", extrasValor);
+        model.addAttribute("ordenExtras", extrasValor + ventaEnInsumos);
         model.addAttribute("ordenDescuento", descuento);
         model.addAttribute("ordenTextoDescuento", datos != null && descuento > 0 ? datos.getTextoDescuento() : "");
         model.addAttribute("ordenTotal", subtotal - descuento);

@@ -184,3 +184,9 @@
 
 /* Venta directa: cuadros de corte (tela con su rollo o retazo, insumos por metro) */
 .grid-cortes-venta { margin-top: 8px; }
+
+/* Insumos: uno por fila, con aire entre uno y otro */
+.tabla-op td.c-ins { padding-top: 3px; padding-bottom: 3px; vertical-align: middle; }
+.tabla-op tr.op-fila-insumo td { border-top: 1px solid #ccc; }
+.tabla-op tr.op-fila-producto > td { vertical-align: top; }
+.tabla-op th.c-ins-col { width: 18%; }
