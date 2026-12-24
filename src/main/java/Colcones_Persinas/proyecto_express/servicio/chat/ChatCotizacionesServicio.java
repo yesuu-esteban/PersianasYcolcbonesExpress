@@ -95,11 +95,25 @@ public class ChatCotizacionesServicio {
                 .map(i -> Boolean.TRUE.equals(i.getAdministrador())).orElse(false);
     }
 
-    /** Los que usan el calendario (Fabián) están siempre en el chat: no se pueden quitar. */
+    /**
+     * Siempre están en el chat y no se pueden quitar: los que usan el calendario (Fabián)
+     * y el ADMINISTRADOR DE LA TIENDA (rol TIENDA_ADMIN).
+     */
     public boolean esFijo(String usuario) {
         return usuario != null && (esAdminFijo(usuario)
-                || CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario)));
+                || CotizacionControlador.USUARIOS_PERMITIDOS.contains(normal(usuario))
+                || esAdminTienda(usuario));
     }
+
+    /** ¿Es el administrador de la tienda (rol TIENDA_ADMIN) y está activo? */
+    private boolean esAdminTienda(String usuario) {
+        if (usuario == null || usuario.isBlank()) return false;
+        return usuarioRepository.findByUsernameIgnoreCase(usuario.trim())
+                .map(u -> u.isActivo() && ROL_ADMIN_TIENDA.equals(u.getRol()))
+                .orElse(false);
+    }
+
+    private static final String ROL_ADMIN_TIENDA = "TIENDA_ADMIN";
 
     /** Un administrador nombra (true) o quita (false) a otro integrante como administrador. */
     public void cambiarAdministrador(String usuario, boolean admin, String quien) {
@@ -135,6 +149,10 @@ public class ChatCotizacionesServicio {
         fijos.addAll(CotizacionControlador.USUARIOS_PERMITIDOS);
         for (String a : fijos) {
             if (usuarioRepository.findByUsernameIgnoreCase(a).isPresent()) lista.add(a);
+        }
+        // El administrador de la tienda (TIENDA_ADMIN) siempre está en el chat
+        for (Usuario u : usuarioRepository.findAllByOrderByUsernameAsc()) {
+            if (u.getUsername() != null && ROL_ADMIN_TIENDA.equals(u.getRol())) lista.add(normal(u.getUsername()));
         }
         for (IntegranteChat i : integranteRepository.findAllByOrderByUsernameAsc()) lista.add(normal(i.getUsername()));
         List<String> activos = new ArrayList<>();
@@ -179,7 +197,7 @@ public class ChatCotizacionesServicio {
 
     public void quitar(String usuario) {
         if (esFijo(usuario)) {
-            throw new IllegalArgumentException("Fabián siempre está en el chat.");
+            throw new IllegalArgumentException("Fabián y el administrador de la tienda siempre están en el chat.");
         }
         integranteRepository.findByUsernameIgnoreCase(usuario == null ? "" : usuario.trim())
                 .ifPresent(integranteRepository::delete);
