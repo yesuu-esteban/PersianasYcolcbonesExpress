@@ -54,12 +54,13 @@
         <div class="module-grid" sec:authorize="isAuthenticated()">
 
             <!-- VENTAS (antes "Almacén"): adentro, con el menú ☰, están Pedidos, Instalaciones,
-                 Recibos del almacén, los dos chats y Contabilidad (templates/fragments/menu_ventas.html) -->
+                 Recibos del almacén, Calendario de cotizaciones, los dos chats y Contabilidad
+                 (templates/fragments/menu_ventas.html) -->
             <a class="module-card" th:href="@{/almacen/listado}" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
                 <div class="module-content">
                     <span class="module-category">Módulo Comercial</span>
                     <h2>Ventas</h2>
-                    <p>Pedidos, instalaciones, recibos del almacén, chats y contabilidad, todo en un solo lugar (menú ☰).</p>
+                    <p>Pedidos, instalaciones, recibos del almacén, calendario de cotizaciones, chats y contabilidad, todo en un solo lugar (menú ☰).</p>
                     <span class="module-action">Acceder al módulo &rarr;</span>
                 </div>
             </a>
@@ -102,17 +103,6 @@
                     <span class="module-category">Módulo de Caja</span>
                     <h2>Recibos Sabana</h2>
                     <p>Recibos de caja de la sede La Calera (Calle 9 #7A-53) a nombre de Giovanny Andrés Romero Fagua.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- CALENDARIO DE COTIZACIONES: lo ven el SUPER USUARIO y Fabián. -->
-            <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian')">
-                <div class="module-content">
-                    <span class="module-category">Agenda</span>
-                    <h2>Calendario de Cotizaciones</h2>
-                    <p>Agenda las visitas para cotizar (lunes a sábado, 8:30 am a 6:00 pm, 30 minutos cada una) y mándalas al grupo de WhatsApp.</p>
                     <span class="module-action">Acceder al módulo &rarr;</span>
                 </div>
             </a>

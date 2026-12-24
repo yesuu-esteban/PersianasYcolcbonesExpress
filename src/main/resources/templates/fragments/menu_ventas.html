@@ -5,7 +5,7 @@
 <!-- ═══════════════════════════════════════════════════════════════
      MENÚ DEL MÓDULO "VENTAS" (antes "Almacén")
      Junta en un solo lugar: Pedidos de almacén, Instalaciones, Recibos del almacén,
-     Chat de almacén, Chat de cotizaciones y Contabilidad.
+     Calendario de cotizaciones, Chat de almacén, Chat de cotizaciones y Contabilidad.
 
      Uso (justo después de <body>):
        <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -13,7 +13,7 @@
        <th:block th:replace="~{fragments/menu_ventas :: menu('chat-almacen')}"></th:block>
        y un botón con el atributo  data-abrir-menu-ventas  para abrirlo.
 
-     "activo" resalta la opción: pedidos, instalaciones, recibos, chat-almacen,
+     "activo" resalta la opción: pedidos, instalaciones, recibos, cotizaciones, chat-almacen,
      chat-cotizaciones, contabilidad.
      Cada opción solo sale a quien tiene permiso (igual que las tarjetas del portal);
      los chats salen solo a sus integrantes (lo revisa js/fragments/menu_ventas.js).
@@ -50,6 +50,11 @@
             <a href="/recibos/almacen" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'recibos'} ? 'activo'">
                 <span class="mv-ico">🧾</span> Recibos del almacén
+            </a>
+            <!-- Calendario de cotizaciones: lo ven el super usuario y Fabián (igual que antes en el portal) -->
+            <a href="/cotizaciones" sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian')"
+               th:classappend="${activo == 'cotizaciones'} ? 'activo'">
+                <span class="mv-ico">📅</span> Calendario de cotizaciones
             </a>
             <a href="/chat-almacen" data-chat-estado="/chat-almacen" hidden
                th:classappend="${activo == 'chat-almacen'} ? 'activo'">
