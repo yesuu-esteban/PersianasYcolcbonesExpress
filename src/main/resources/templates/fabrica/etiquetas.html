@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="'Etiquetas pedido #' + ${ordenNumero}">Etiquetas</title>
-    <link rel="stylesheet" href="/css/fabrica/etiquetas.css?v=1">
+    <link rel="stylesheet" href="/css/fabrica/etiquetas.css?v=2">
     <!-- Tamaño de la etiqueta: lo cambia el selector de arriba (js/fabrica/etiquetas.js) -->
-    <style id="tamanoPagina">@page { size: 100mm 50mm; margin: 0; } :root { --ancho: 100mm; --alto: 50mm; }</style>
+    <style id="tamanoPagina">@page { margin: 0; } :root { --ancho: 72mm; --papel: 80mm; }</style>
 </head>
 <body>
 
@@ -17,15 +17,22 @@
         🏷️ Etiquetas · Pedido #<span th:text="${ordenNumero}"></span>
         <small th:text="${cliente}"></small>
     </div>
-    <label>Tamaño
+    <label>Impresora
         <select id="tamano">
-            <option value="50x30">50 × 30 mm</option>
-            <option value="60x40">60 × 40 mm</option>
-            <option value="80x50">80 × 50 mm</option>
-            <option value="100x50" selected>100 × 50 mm</option>
-            <option value="100x75">100 × 75 mm</option>
-            <option value="100x150">100 × 150 mm (4×6")</option>
+            <optgroup label="Tirilla (impresora de recibos / POS)">
+                <option value="t80" selected>Tirilla 80 mm</option>
+                <option value="t58">Tirilla 58 mm</option>
+            </optgroup>
+            <optgroup label="Etiqueta adhesiva (una por hoja)">
+                <option value="50x30">50 × 30 mm</option>
+                <option value="60x40">60 × 40 mm</option>
+                <option value="100x50">100 × 50 mm</option>
+                <option value="100x150">100 × 150 mm (4×6")</option>
+            </optgroup>
         </select>
+    </label>
+    <label class="chk" id="cajaCortar" title="Si tu impresora corta el papel sola, cada etiqueta sale cortada aparte">
+        <input type="checkbox" id="cortarCada"> Cortar cada etiqueta
     </label>
     <label class="chk"><input type="checkbox" id="verId" checked> Identificación</label>
     <label class="chk"><input type="checkbox" id="verCortes" checked> Cortes</label>
@@ -34,8 +41,9 @@
 </div>
 <p class="ayuda no-imprimir">
     Una etiqueta de <strong>identificación</strong> por producto y una por cada <strong>corte</strong> (tela, tubo, perfil,
-    cabezal, riel…). Escoge el tamaño de tus etiquetas. Al imprimir, en la ventana de la impresora pon
-    <strong>márgenes: ninguno</strong> y <strong>escala: 100 %</strong>.
+    cabezal, riel…). En <strong>tirilla</strong> salen una debajo de otra con una línea <strong>✂</strong> para cortarlas.
+    Al imprimir: escoge tu impresora de tirilla, papel del ancho de tu rollo (80 o 58 mm), <strong>márgenes: ninguno</strong>
+    y <strong>escala: 100 %</strong>. Si tu impresora corta sola, marca <em>Cortar cada etiqueta</em>.
 </p>
 
 <!-- ═══ Etiquetas (cada una en su propia hoja) ═══ -->
@@ -57,7 +65,7 @@
     <div th:if="${#lists.isEmpty(etiquetas)}" class="vacio no-imprimir">Este pedido no tiene productos para etiquetar.</div>
 </main>
 
-<script src="/js/fabrica/etiquetas.js?v=1"></script>
+<script src="/js/fabrica/etiquetas.js?v=2"></script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>

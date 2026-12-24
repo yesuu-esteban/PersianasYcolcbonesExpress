@@ -63,3 +63,34 @@ body { margin: 0; background: #e9ecef; font-family: Arial, Helvetica, sans-serif
     }
     .etiqueta:last-child { page-break-after: auto; break-after: auto; }
 }
+
+/* ═══════ MODO TIRILLA (impresora de recibos 80 / 58 mm, papel continuo) ═══════ */
+body.modo-tirilla .etiquetas {
+    display: block; width: var(--papel); margin: 16px auto; padding: 4mm 0; background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+body.modo-tirilla .etiqueta {
+    width: var(--ancho); height: auto; margin: 0 auto; border: 0; padding: 2.5mm 0 3mm;
+    font-size: var(--letra, 3.3mm);
+}
+/* Línea para cortar entre etiqueta y etiqueta */
+body.modo-tirilla .etiqueta + .etiqueta:not(.oculta),
+body.modo-tirilla .etiqueta.oculta + .etiqueta { border-top: 0.4mm dashed #000; position: relative; }
+body.modo-tirilla .etiqueta + .etiqueta:not(.oculta)::before {
+    content: "✂"; position: absolute; top: -2.4mm; left: -1mm; font-size: 3.6mm; background: #fff; line-height: 1;
+}
+body.modo-tirilla .etq-detalle div, body.modo-tirilla .etq-producto, body.modo-tirilla .etq-pie {
+    white-space: normal;            /* en tirilla el texto largo baja a otra línea */
+}
+body.modo-tirilla .etq-grande { font-size: 2.1em; white-space: normal; }
+body.modo-tirilla .etq-id .etq-grande { font-size: 1.8em; }
+
+@media print {
+    body.modo-tirilla .etiquetas { width: var(--papel); margin: 0; padding: 1mm 0 6mm; box-shadow: none; }
+    body.modo-tirilla .etiqueta { page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; }
+    /* Si la impresora corta sola: cada etiqueta en su propio pedazo */
+    body.modo-tirilla.cortar-cada .etiqueta { page-break-after: always; break-after: page; }
+    body.modo-tirilla.cortar-cada .etiqueta + .etiqueta { border-top: 0; }
+    body.modo-tirilla.cortar-cada .etiqueta + .etiqueta::before { content: none; }
+}
+body.modo-tirilla .etq-detalle { margin-bottom: 1.2mm; }
