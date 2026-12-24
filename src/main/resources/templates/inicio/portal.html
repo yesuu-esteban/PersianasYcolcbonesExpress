@@ -86,15 +86,7 @@
             </a>
 
 
-            <!-- RECIBOS DE FÁBRICA -->
-            <a class="module-card" th:href="@{/recibos/fabrica}" sec:authorize="hasAnyRole('FABRICA','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Caja</span>
-                    <h2>Recibos Fábrica</h2>
-                    <p>Genera y consulta los recibos de caja generados desde el taller de fábrica.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
+            <!-- Recibos de fábrica: ya no va aquí, se entra desde el menú de Fábrica (🧾 Recibos) -->
 
             <!-- RECIBOS SABANA (sede La Calera): SOLO lo ven Fabián, Giovanny y el SUPER USUARIO (ningún otro ADMIN) -->
             <a class="module-card" th:href="@{/recibos/sabana}"
