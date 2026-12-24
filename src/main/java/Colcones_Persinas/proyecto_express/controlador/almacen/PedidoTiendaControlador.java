@@ -358,6 +358,51 @@ public class PedidoTiendaControlador {
         return "redirect:/almacen/listado";
     }
 
+    // ─── Cambiar SOLO la fecha de entrega (Tienda_Admin sí puede, aunque no edite el pedido) ───
+    @PreAuthorize("hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')")
+    @PostMapping("/cambiar-entrega/{id}")
+    public String cambiarFechaEntrega(
+            @PathVariable("id") int id,
+            @RequestParam(value = "fechaEntrega", required = false) String fechaEntrega,
+            @RequestHeader(value = "Referer", required = false) String volver,
+            RedirectAttributes redirectAttributes) {
+        String destino = "redirect:" + volverAlListado(volver);
+        PedidoTienda pedido = pedidoTiendaRepository.findById(id).orElse(null);
+        if (pedido == null) {
+            redirectAttributes.addFlashAttribute("error", "El pedido #" + id + " ya no existe.");
+            return destino;
+        }
+        if (fechaEntrega == null || fechaEntrega.isBlank()) {
+            redirectAttributes.addFlashAttribute("error", "Pedido #" + id + ": elige la nueva fecha de entrega.");
+            return destino;
+        }
+        LocalDateTime nueva;
+        try {
+            String t = fechaEntrega.trim();
+            nueva = t.length() == 10 ? LocalDate.parse(t).atTime(8, 0) : LocalDateTime.parse(t);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Pedido #" + id + ": la fecha no es válida.");
+            return destino;
+        }
+        pedido.setFechaEntrega(nueva);
+        pedidoTiendaRepository.save(pedido);
+        redirectAttributes.addFlashAttribute("mensaje", "Pedido #" + id + " (" + pedido.getNombreCliente()
+                + "): nueva fecha de entrega " + nueva.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + ".");
+        return destino;
+    }
+
+    /** Vuelve a la misma página del listado (con sus filtros); nunca a otra dirección. */
+    private static String volverAlListado(String referer) {
+        if (referer != null) {
+            int i = referer.indexOf("/almacen/listado");
+            if (i >= 0) {
+                String r = referer.substring(i).replaceAll("([?&])token=[^&]*&?", "$1").replaceAll("[?&]$", "");
+                if (r.matches("/almacen/listado(\\?[A-Za-z0-9=&%+._\\-]*)?")) return r;
+            }
+        }
+        return "/almacen/listado";
+    }
+
     // ─── Cambiar estado del pedido (Tienda_Admin sí puede) ─────────────
     @PreAuthorize("hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')")
     @PostMapping("/actualizar-estado/{id}")
