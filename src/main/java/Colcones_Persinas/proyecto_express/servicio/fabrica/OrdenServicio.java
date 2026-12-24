@@ -295,6 +295,96 @@ public class OrdenServicio {
         return n + ". " + desc + " · " + medida(ancho) + (alto > 0 ? " × " + medida(alto) : "") + " m";
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // ETIQUETAS (impresora de etiquetas): una de identificación por producto
+    // y una por cada corte (tela, tubo, perfil, cabezal, riel, roachina, riata, cordón)
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Etiquetas de un producto. Cada una es un mapa con:
+     *  tipo ("ID" o "CORTE"), titulo, grande (la medida en grande), detalle (líneas pequeñas),
+     *  pedido, producto (ej. "H1-H2 (1/2)"), numero ("1/5"), cliente.
+     * @param fila la fila de filaOrdenPedido(...) de ese producto
+     */
+    @SuppressWarnings("unchecked")
+    public static List<Map<String, Object>> etiquetasDe(int n, int total, Pedido p, Map<String, Object> fila,
+                                                        int ordenNumero) {
+        List<Map<String, Object>> r = new ArrayList<>();
+        String producto = p.getDescripcion() != null && !p.getDescripcion().isBlank() ? p.getDescripcion().trim()
+                : tipoProducto(p);
+        String cliente = texto(p.getNombreClienteFinal());
+        String distribuidor = texto(p.getNombreDecorador());
+
+        // ── Identificación del producto ──
+        List<String> det = new ArrayList<>();
+        det.add(tipoProducto(p));
+        if (!p.isVentaDirecta()) {
+            if (!"—".equals(fila.get("color"))) det.add("Color: " + fila.get("color"));
+            List<String> mando = (List<String>) fila.get("mando");
+            if (mando != null && !mando.isEmpty() && !"—".equals(mando.get(0)))
+            {
+                String m = String.join(" · ", mando);
+                det.add(p.isRielOndaSerena() || m.toLowerCase().startsWith("mando") ? m : "Mando: " + m);
+            }
+        } else {
+            List<String> lineas = (List<String>) fila.get("detalle");
+            if (lineas != null) det.addAll(lineas);
+        }
+        if (!distribuidor.equals(cliente) && !"—".equals(distribuidor)) det.add("Distribuidor: " + distribuidor);
+        String medidaFinal = p.isVentaDirecta() ? "" :
+                fila.get("ancho") + ("—".equals(fila.get("alto")) ? "" : " × " + fila.get("alto")) + " m";
+        r.add(etiqueta("ID", "IDENTIFICACIÓN", medidaFinal, det, ordenNumero, producto, n, total, cliente));
+
+        if (p.isVentaDirecta()) return r;
+
+        // ── Un corte por etiqueta ──
+        if (!p.isRielOndaSerena()) {
+            String rollo = String.valueOf(fila.get("rollo"));
+            r.add(etiqueta("CORTE", "✂ TELA", String.valueOf(fila.get("corteTela")),
+                    List.of(rollo, "Color: " + fila.get("color")), ordenNumero, producto, n, total, cliente));
+            List<String> tubos = (List<String>) fila.get("tuberia");
+            List<String> perfiles = (List<String>) fila.get("perfil");
+            agregarCorte(r, "TUBO", tubos, 0, ordenNumero, producto, n, total, cliente);
+            agregarCorte(r, "PERFIL (PESA)", perfiles, 0, ordenNumero, producto, n, total, cliente);
+            agregarCorte(r, "CABEZAL", perfiles, 1, ordenNumero, producto, n, total, cliente);
+        } else {
+            List<String> rieles = (List<String>) fila.get("tuberia");
+            List<String> otros = (List<String>) fila.get("perfil");
+            agregarCorte(r, "RIEL", rieles, 0, ordenNumero, producto, n, total, cliente);
+            agregarCorte(r, "ROACHINA", otros, 0, ordenNumero, producto, n, total, cliente);
+            agregarCorte(r, "RIATA", otros, 1, ordenNumero, producto, n, total, cliente);
+            agregarCorte(r, "CORDÓN", otros, 2, ordenNumero, producto, n, total, cliente);
+        }
+        return r;
+    }
+
+    /** "Tubo R8 #1047 · 1,275 m" → etiqueta con "1,275 m" en grande y la pieza abajo. */
+    private static void agregarCorte(List<Map<String, Object>> r, String titulo, List<String> lista, int i,
+                                     int orden, String producto, int n, int total, String cliente) {
+        if (lista == null || lista.size() <= i) return;
+        String linea = lista.get(i);
+        if (linea == null || linea.isBlank() || "—".equals(linea.trim())) return;
+        String grande = linea, pieza = "";
+        int k = linea.lastIndexOf(" · ");
+        if (k >= 0) { pieza = linea.substring(0, k).trim(); grande = linea.substring(k + 3).trim(); }
+        r.add(etiqueta("CORTE", titulo, grande, pieza.isEmpty() ? List.of() : List.of(pieza),
+                orden, producto, n, total, cliente));
+    }
+
+    private static Map<String, Object> etiqueta(String tipo, String titulo, String grande, List<String> detalle,
+                                                int orden, String producto, int n, int total, String cliente) {
+        Map<String, Object> e = new LinkedHashMap<>();
+        e.put("tipo", tipo);
+        e.put("titulo", titulo);
+        e.put("grande", grande);
+        e.put("detalle", detalle);
+        e.put("pedido", orden);
+        e.put("producto", producto);
+        e.put("numero", n + "/" + total);
+        e.put("cliente", cliente);
+        return e;
+    }
+
     /** "Persiana blackout", "Riel con polea", "Venta directa". */
     public static String tipoProducto(Pedido p) {
         if (p.isVentaDirecta()) return "Venta directa";

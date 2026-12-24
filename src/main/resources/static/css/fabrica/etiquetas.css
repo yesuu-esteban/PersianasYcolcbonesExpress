@@ -1,0 +1,65 @@
+/* Pantalla: templates/fabrica/etiquetas.html — etiquetas para impresora térmica (blanco y negro) */
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecef; font-family: Arial, Helvetica, sans-serif; color: #000; }
+
+/* ── Barra (pantalla) ── */
+.barra {
+    position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+    background: #1c1f26; color: #fff; padding: 10px 16px;
+}
+.barra .titulo { font-weight: 700; font-size: 1rem; }
+.barra .titulo small { display: block; font-weight: 400; color: #b8bdc7; font-size: 0.78rem; }
+.barra label { font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; }
+.barra select { padding: 4px 6px; border-radius: 6px; border: 0; }
+.barra .chk input { width: 16px; height: 16px; }
+.barra .cuenta { font-size: 0.82rem; color: #b8bdc7; }
+.btn-volver { color: #cfd3da; text-decoration: none; font-size: 0.88rem; }
+.btn-volver:hover { color: #fff; }
+.btn-imprimir {
+    margin-left: auto; background: #ec1561; color: #fff; border: 0; border-radius: 8px;
+    padding: 8px 16px; font-weight: 700; cursor: pointer;
+}
+.btn-imprimir:hover { filter: brightness(1.1); }
+.ayuda { max-width: 900px; margin: 10px 16px; font-size: 0.85rem; color: #495057; }
+.vacio { padding: 30px; text-align: center; color: #6c757d; }
+
+/* ── Etiquetas ── */
+.etiquetas { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }
+.etiqueta {
+    width: var(--ancho); height: var(--alto); background: #fff; overflow: hidden;
+    display: flex; flex-direction: column; padding: 2.2mm 2.6mm;
+    border: 1px dashed #adb5bd;
+    /* El tamaño de letra sigue al alto de la etiqueta */
+    font-size: calc(var(--alto) * 0.085);
+    line-height: 1.15;
+}
+.etq-cabeza {
+    display: flex; align-items: center; gap: 1.5mm; border-bottom: 0.4mm solid #000; padding-bottom: 0.8mm;
+    font-weight: 700; font-size: 0.95em;
+}
+.etq-pedido { background: #000; color: #fff; padding: 0.2mm 1.2mm; border-radius: 0.8mm; }
+.etq-titulo { flex: 1; text-transform: uppercase; letter-spacing: 0.2mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etq-num { white-space: nowrap; }
+.etq-producto { font-weight: 700; font-size: 1.05em; margin-top: 0.8mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etq-grande { font-weight: 800; font-size: 1.9em; line-height: 1.05; margin: 0.6mm 0; white-space: nowrap; }
+.etq-id .etq-grande { font-size: 1.6em; }
+.etq-detalle { font-size: 0.82em; flex: 1; overflow: hidden; }
+.etq-detalle div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etq-pie {
+    border-top: 0.3mm solid #000; padding-top: 0.6mm; font-size: 0.8em; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.etiqueta.oculta { display: none; }
+
+/* ── Al imprimir: solo las etiquetas, una por hoja, sin márgenes ni bordes ── */
+@media print {
+    body { background: #fff; }
+    .no-imprimir { display: none !important; }
+    .etiquetas { display: block; padding: 0; gap: 0; }
+    .etiqueta {
+        border: 0; page-break-after: always; break-after: page;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .etiqueta:last-child { page-break-after: auto; break-after: auto; }
+}

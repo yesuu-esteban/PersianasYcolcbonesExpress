@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Etiquetas pedido #' + ${ordenNumero}">Etiquetas</title>
+    <link rel="stylesheet" href="/css/fabrica/etiquetas.css?v=1">
+    <!-- Tamaño de la etiqueta: lo cambia el selector de arriba (js/fabrica/etiquetas.js) -->
+    <style id="tamanoPagina">@page { size: 100mm 50mm; margin: 0; } :root { --ancho: 100mm; --alto: 50mm; }</style>
+</head>
+<body>
+
+<!-- ═══ Barra de arriba (no se imprime) ═══ -->
+<div class="barra no-imprimir">
+    <a href="/taller/pedidos" class="btn-volver">← Pedidos</a>
+    <div class="titulo">
+        🏷️ Etiquetas · Pedido #<span th:text="${ordenNumero}"></span>
+        <small th:text="${cliente}"></small>
+    </div>
+    <label>Tamaño
+        <select id="tamano">
+            <option value="50x30">50 × 30 mm</option>
+            <option value="60x40">60 × 40 mm</option>
+            <option value="80x50">80 × 50 mm</option>
+            <option value="100x50" selected>100 × 50 mm</option>
+            <option value="100x75">100 × 75 mm</option>
+            <option value="100x150">100 × 150 mm (4×6")</option>
+        </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="verId" checked> Identificación</label>
+    <label class="chk"><input type="checkbox" id="verCortes" checked> Cortes</label>
+    <span class="cuenta" id="cuenta"></span>
+    <button type="button" class="btn-imprimir" onclick="window.print()">🖨️ Imprimir etiquetas</button>
+</div>
+<p class="ayuda no-imprimir">
+    Una etiqueta de <strong>identificación</strong> por producto y una por cada <strong>corte</strong> (tela, tubo, perfil,
+    cabezal, riel…). Escoge el tamaño de tus etiquetas. Al imprimir, en la ventana de la impresora pon
+    <strong>márgenes: ninguno</strong> y <strong>escala: 100 %</strong>.
+</p>
+
+<!-- ═══ Etiquetas (cada una en su propia hoja) ═══ -->
+<main class="etiquetas">
+    <div th:each="e : ${etiquetas}" class="etiqueta"
+         th:classappend="${e['tipo'] == 'ID'} ? 'etq-id' : 'etq-corte'">
+        <div class="etq-cabeza">
+            <span class="etq-pedido" th:text="'#' + ${e['pedido']}">#910</span>
+            <span class="etq-titulo" th:text="${e['titulo']}">TELA</span>
+            <span class="etq-num" th:text="${e['numero']}">1/5</span>
+        </div>
+        <div class="etq-producto" th:text="${e['producto']}">H1-H2 (1/2)</div>
+        <div class="etq-grande" th:unless="${#strings.isEmpty(e['grande'])}" th:text="${e['grande']}">1,270 × 1,700 m</div>
+        <div class="etq-detalle">
+            <div th:each="d : ${e['detalle']}" th:text="${d}"></div>
+        </div>
+        <div class="etq-pie" th:text="${e['cliente']}">Cliente</div>
+    </div>
+    <div th:if="${#lists.isEmpty(etiquetas)}" class="vacio no-imprimir">Este pedido no tiene productos para etiquetar.</div>
+</main>
+
+<script src="/js/fabrica/etiquetas.js?v=1"></script>
+<script src="/js/token-nav.js"></script>
+</body>
+</html>

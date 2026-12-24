@@ -1706,6 +1706,45 @@ public class PedidoControlador {
         }
     }
 
+    /**
+     * IMPRESIÓN DE ETIQUETAS (para la impresora de etiquetas): una etiqueta de identificación por
+     * producto y una por cada corte (tela, tubo, perfil, cabezal, riel…), cada una en su propia hoja
+     * del tamaño de la etiqueta. Plantilla: templates/fabrica/etiquetas.html
+     */
+    @GetMapping(value = "/etiquetas-orden/{ordenId}", produces = "text/html;charset=UTF-8")
+    @ResponseBody
+    public String imprimirEtiquetas(@PathVariable("ordenId") int ordenId, HttpServletRequest request,
+                                    jakarta.servlet.http.HttpServletResponse response) {
+        try {
+            List<Pedido> items = ordenServicio.productosDeOrden(ordenId);
+            if (items.isEmpty()) return paginaAviso("Ese pedido (#" + ordenId + ") ya no existe.");
+            Map<String, String> nombres = construirNombresAmigables();
+            int orden = items.get(0).getOrdenClave();
+            List<Map<String, Object>> etiquetas = new ArrayList<>();
+            for (int i = 0; i < items.size(); i++) {
+                Pedido p = items.get(i);
+                Map<String, Object> hoja = armarHoja(p, nombres);
+                Map<String, Object> fila = OrdenServicio.filaOrdenPedido(i + 1, p, hoja, false);
+                etiquetas.addAll(OrdenServicio.etiquetasDe(i + 1, items.size(), p, fila, orden));
+            }
+            org.springframework.ui.ExtendedModelMap model = new org.springframework.ui.ExtendedModelMap();
+            model.addAttribute("ordenNumero", orden);
+            model.addAttribute("cliente", items.get(0).getNombreClienteFinal());
+            model.addAttribute("etiquetas", etiquetas);
+            org.thymeleaf.web.servlet.IServletWebExchange exchange = org.thymeleaf.web.servlet.JakartaServletWebApplication
+                    .buildApplication(request.getServletContext()).buildExchange(request, response);
+            return motorPlantillas.process("fabrica/etiquetas",
+                    new org.thymeleaf.context.WebContext(exchange, java.util.Locale.of("es", "CO"), model));
+        } catch (Exception e) {
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Etiquetas pedido " + ordenId + "] " + causa);
+            e.printStackTrace();
+            return paginaAviso("No se pudieron armar las etiquetas del pedido #" + ordenId + ". Motivo: "
+                    + causa.getClass().getSimpleName() + (causa.getMessage() != null ? " — " + causa.getMessage() : ""));
+        }
+    }
+
     /** Pagina sencilla con un aviso y el botón para volver (sin plantilla, así siempre se puede mostrar). */
     private static String paginaAviso(String texto) {
         String t = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");

@@ -161,6 +161,8 @@
                             </th:block>
                             <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank"
                                class="btn btn-sm btn-dark" title="Imprimir la orden de pedido y los cortes">🖨️ Imprimir</a>
+                            <a th:href="@{/taller/etiquetas-orden/{n}(n=${o.numero})}" target="_blank"
+                               class="btn btn-sm btn-outline-dark" title="Imprimir etiquetas de identificación y de cada corte (impresora de etiquetas)">🏷️ Etiquetas</a>
                             <a th:href="@{/taller/editar-orden/{n}(n=${o.numero})}"
                                class="btn btn-sm btn-outline-primary" title="Editar todo el pedido">✏️ Editar</a>
                             <form th:action="@{/taller/eliminar-orden/{n}(n=${o.numero})}" method="post"
