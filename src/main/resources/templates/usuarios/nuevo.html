@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuevo Usuario</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/usuarios/formulario.css">
+</head>
+<body>
+    <div class="contenedor">
+        <a class="volver" href="/usuarios">&larr; Volver a usuarios</a>
+        <h1>Nuevo usuario</h1>
+
+        <div th:if="${error}" class="alerta alerta-error" th:text="${error}"></div>
+
+        <div class="tarjeta">
+            <form th:action="@{/usuarios/nuevo}" method="post" autocomplete="off">
+                <div class="campo">
+                    <label for="username">Usuario (para iniciar sesión)</label>
+                    <input type="text" id="username" name="username" required maxlength="60"
+                           placeholder="Ej: arbey" autocapitalize="none" spellcheck="false">
+                    <small class="ayuda">Sin espacios. Es lo que la persona escribe para entrar.</small>
+                </div>
+                <div class="campo">
+                    <label for="nombreCompleto">Nombre completo</label>
+                    <input type="text" id="nombreCompleto" name="nombreCompleto" maxlength="120" placeholder="Ej: Arbey Gómez">
+                    <small class="ayuda">Es el nombre que se ve en el calendario, el chat y las tareas.</small>
+                </div>
+                <div class="campo">
+                    <label for="rol">Rol</label>
+                    <select id="rol" name="rol" required>
+                        <option value="" disabled selected>Elige el rol</option>
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
+                    </select>
+                    <small class="ayuda" style="display:block;">
+                        <strong>INSTALADOR</strong>: solo ve lo que le agendan, lo marca como terminado o lo pone en garantía.<br>
+                        <strong>INSTALADOR_CON_PERMISOS</strong>: además crea, edita y borra sus propias tareas en su agenda.
+                    </small>
+                </div>
+                <div class="campo">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
+                    <small class="ayuda">Mínimo 6 caracteres. La persona la puede cambiar después en "Mi cuenta".</small>
+                </div>
+                <div class="campo">
+                    <label for="confirmarPassword">Confirmar contraseña</label>
+                    <input type="password" id="confirmarPassword" name="confirmarPassword" required minlength="6" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-brass">Crear usuario</button>
+            </form>
+        </div>
+    </div>
+    <script src="/js/token-nav.js"></script>
+</body>
+</html>
