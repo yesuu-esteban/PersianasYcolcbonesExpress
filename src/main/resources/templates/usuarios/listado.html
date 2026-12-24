@@ -36,7 +36,7 @@
                         <span th:if="${u.username == usuarioActual}" class="tu-usuario"> (tú)</span>
                     </td>
                     <td data-label="Nombre" th:text="${u.nombreCompleto}"></td>
-                    <td data-label="Rol" th:text="${u.rol}"></td>
+                    <td data-label="Rol" th:text="${rolMostrado != null and rolMostrado[u.id] != null} ? ${rolMostrado[u.id]} : ${u.rol}"></td>
                     <td data-label="Estado">
                         <span class="badge" th:classappend="${u.activo ? 'badge-activo' : 'badge-inactivo'}"
                               th:text="${u.activo ? 'Activo' : 'Inactivo'}"></span>

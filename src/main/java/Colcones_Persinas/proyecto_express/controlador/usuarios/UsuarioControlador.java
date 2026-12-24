@@ -24,8 +24,29 @@ public class UsuarioControlador {
     // ── "INSTALADOR": cada instalador tiene su agenda en /mi-calendario ──
     // ── "SUPERUSUARIO": el administrador general. Ve TODO (tiene también el permiso de ADMIN) y es
     //    el ÚNICO que entra aquí a crear, editar o eliminar usuarios. ──
+    // ── "INSTALADOR_CON_PERMISOS": en la lista sale como un rol más, pero se guarda como
+    //    rol INSTALADOR + la marca "instalador con permisos" (puede crear sus propias tareas).
+    //    "INSTALADOR" a secas: solo ve lo que le agendan, lo termina o lo pone en garantía. ──
+    public static final String INSTALADOR_CON_PERMISOS = "INSTALADOR_CON_PERMISOS";
     private static final List<String> ROLES_DISPONIBLES =
-            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", "ADMIN", Usuario.SUPERUSUARIO);
+            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", INSTALADOR_CON_PERMISOS, "ADMIN", Usuario.SUPERUSUARIO);
+
+    /** Pone el rol elegido en la lista (traduce INSTALADOR_CON_PERMISOS a INSTALADOR + permiso). */
+    private static void ponerRol(Usuario usuario, String rolElegido) {
+        if (INSTALADOR_CON_PERMISOS.equals(rolElegido)) {
+            usuario.setRol("INSTALADOR");
+            usuario.setInstaladorConPermisos(true);
+        } else {
+            usuario.setRol(rolElegido);
+            if ("INSTALADOR".equals(rolElegido)) usuario.setInstaladorConPermisos(false);
+        }
+    }
+
+    /** El rol que se ve en la lista para este usuario. */
+    public static String rolMostrado(Usuario u) {
+        if ("INSTALADOR".equals(u.getRol()) && u.isInstaladorConPermisos()) return INSTALADOR_CON_PERMISOS;
+        return u.getRol();
+    }
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -44,7 +65,11 @@ public class UsuarioControlador {
     @PreAuthorize("hasRole('SUPERUSUARIO')")
     @GetMapping("/usuarios")
     public String listarUsuarios(Model model) {
-        model.addAttribute("usuarios", usuarioRepository.findAllByOrderByUsernameAsc());
+        List<Usuario> usuarios = usuarioRepository.findAllByOrderByUsernameAsc();
+        model.addAttribute("usuarios", usuarios);
+        java.util.Map<Integer, String> roles = new java.util.HashMap<>();
+        for (Usuario u : usuarios) roles.put(u.getId(), rolMostrado(u));
+        model.addAttribute("rolMostrado", roles);
         model.addAttribute("usuarioActual", nombreUsuarioActual());
         return "usuarios/listado";
     }
@@ -64,7 +89,6 @@ public class UsuarioControlador {
             @RequestParam String confirmarPassword,
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
-            @RequestParam(required = false, defaultValue = "false") boolean instaladorConPermisos,
             RedirectAttributes redirectAttributes) {
 
         String usernameLimpio = username == null ? "" : username.trim();
@@ -93,10 +117,9 @@ public class UsuarioControlador {
         Usuario usuario = new Usuario();
         usuario.setUsername(usernameLimpio);
         usuario.setPassword(passwordEncoder.encode(password));
-        usuario.setRol(rol);
+        ponerRol(usuario, rol);
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(true);
-        usuario.setInstaladorConPermisos(instaladorConPermisos);
         usuarioRepository.save(usuario);
 
         redirectAttributes.addFlashAttribute("mensaje", "Usuario \"" + usernameLimpio + "\" creado correctamente.");
@@ -109,6 +132,7 @@ public class UsuarioControlador {
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
         model.addAttribute("usuario", usuario);
         model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("rolSeleccionado", rolMostrado(usuario));
         return "usuarios/editar";
     }
 
@@ -119,7 +143,6 @@ public class UsuarioControlador {
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
             @RequestParam(required = false, defaultValue = "false") boolean activo,
-            @RequestParam(required = false, defaultValue = "false") boolean instaladorConPermisos,
             RedirectAttributes redirectAttributes) {
 
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
@@ -142,10 +165,9 @@ public class UsuarioControlador {
             return "redirect:/usuarios/" + id + "/editar";
         }
 
-        usuario.setRol(rol);
+        ponerRol(usuario, rol);
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(activo);
-        usuario.setInstaladorConPermisos(instaladorConPermisos);
         usuarioRepository.save(usuario);
 
         redirectAttributes.addFlashAttribute("mensaje", "Usuario \"" + usuario.getUsername() + "\" actualizado.");

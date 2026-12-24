@@ -24,27 +24,17 @@
                     <label>Rol</label>
                     <select name="rol" required>
                         <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
-                                th:selected="${r == usuario.rol}"></option>
+                                th:selected="${r == rolSeleccionado}"></option>
                     </select>
                 </div>
                 <div class="fila-check">
                     <input type="checkbox" name="activo" id="activo" value="true" th:checked="${usuario.activo}">
                     <label for="activo" style="margin:0;">Cuenta activa (puede iniciar sesión)</label>
                 </div>
-                <!-- Solo aplica a instaladores (rol INSTALADOR o "también instalador") -->
-                <div class="fila-check" th:if="${usuario.puedeInstalar}">
-                    <input type="checkbox" name="instaladorConPermisos" id="instaladorConPermisos" value="true"
-                           th:checked="${usuario.instaladorConPermisos}">
-                    <label for="instaladorConPermisos" style="margin:0;">
-                        🔓 Instalador con permisos: puede <strong>crear, editar y borrar sus propias tareas</strong> en su agenda
-                    </label>
-                </div>
-                <small class="ayuda" th:if="${usuario.puedeInstalar}" style="display:block;margin:-4px 0 12px;">
-                    Sin este permiso el instalador solo ve lo que le agendan, lo marca como terminado o lo pone en garantía.
+                <small class="ayuda" style="display:block;margin:-4px 0 12px;">
+                    <strong>INSTALADOR</strong>: solo ve lo que le agendan, lo marca como terminado o lo pone en garantía.<br>
+                    <strong>INSTALADOR_CON_PERMISOS</strong>: además crea, edita y borra sus propias tareas en su agenda.
                 </small>
-                <!-- Si no es instalador, se conserva lo que tenía -->
-                <input type="hidden" name="instaladorConPermisos" value="true"
-                       th:if="${!usuario.puedeInstalar and usuario.instaladorConPermisos}">
                 <button type="submit" class="btn btn-brass">Guardar cambios</button>
             </form>
         </div>
