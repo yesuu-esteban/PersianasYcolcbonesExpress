@@ -64,6 +64,7 @@ public class UsuarioControlador {
             @RequestParam String confirmarPassword,
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
+            @RequestParam(required = false, defaultValue = "false") boolean instaladorConPermisos,
             RedirectAttributes redirectAttributes) {
 
         String usernameLimpio = username == null ? "" : username.trim();
@@ -95,6 +96,7 @@ public class UsuarioControlador {
         usuario.setRol(rol);
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(true);
+        usuario.setInstaladorConPermisos(instaladorConPermisos);
         usuarioRepository.save(usuario);
 
         redirectAttributes.addFlashAttribute("mensaje", "Usuario \"" + usernameLimpio + "\" creado correctamente.");
@@ -117,6 +119,7 @@ public class UsuarioControlador {
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
             @RequestParam(required = false, defaultValue = "false") boolean activo,
+            @RequestParam(required = false, defaultValue = "false") boolean instaladorConPermisos,
             RedirectAttributes redirectAttributes) {
 
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
@@ -142,6 +145,7 @@ public class UsuarioControlador {
         usuario.setRol(rol);
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(activo);
+        usuario.setInstaladorConPermisos(instaladorConPermisos);
         usuarioRepository.save(usuario);
 
         redirectAttributes.addFlashAttribute("mensaje", "Usuario \"" + usuario.getUsername() + "\" actualizado.");

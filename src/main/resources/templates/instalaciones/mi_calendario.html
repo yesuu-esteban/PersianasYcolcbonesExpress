@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi agenda - Persianas Express</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap guardado en el proyecto (static/css/vendor). Si ese archivo no está, se usa el de internet. -->
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link rel="stylesheet" href="/css/instalaciones/mi_calendario.css">
 </head>
 <body>
@@ -29,15 +31,19 @@
         y <span th:text="${tareasManana == 1} ? '1 mañana' : ${tareasManana} + ' mañana'"></span>.
     </div>
 
-    <div class="agregar">
+    <!-- Solo el INSTALADOR CON PERMISOS crea sus propias tareas -->
+    <span id="puedeCrearTareas" sec:authorize="hasRole('INSTALADOR_PERMISOS')" hidden></span>
+    <div class="agregar" sec:authorize="hasRole('INSTALADOR_PERMISOS')">
         <a href="/mi-calendario/nueva?tipo=INSTALACION" style="--c:#1976d2">+ Instalación</a>
         <a href="/mi-calendario/nueva?tipo=LIMPIEZA" style="--c:#0c8599">+ Limpieza</a>
         <a href="/mi-calendario/nueva?tipo=ARREGLO" style="--c:#e8590c">+ Arreglo</a>
         <a href="/mi-calendario/nueva?tipo=COTIZACION" style="--c:#7048e8">+ Cotización</a>
         <a href="/mi-calendario/nueva?tipo=OTRO" style="--c:#a61e4d">+ Otro</a>
     </div>
-    <p class="nota">Lo que agregues tú es personal: lo puedes editar o eliminar. Lo que te asigna el jefe no lo puedes modificar,
-        pero los trabajos que no son instalaciones (limpieza, arreglo, cotización, otro) sí los puedes marcar como completados.</p>
+    <p class="nota" sec:authorize="hasRole('INSTALADOR_PERMISOS')">Lo que agregues tú es personal: lo puedes editar o eliminar.
+        Lo que te asigna el jefe no lo puedes modificar, pero sí lo puedes marcar como terminado o poner en garantía.</p>
+    <p class="nota" sec:authorize="!hasRole('INSTALADOR_PERMISOS')">Aquí ves lo que te agendan. Al terminar un trabajo,
+        ábrelo y márcalo como <strong>terminado</strong>; si hay un problema, ponlo <strong>en garantía</strong> y escribe la razón.</p>
 
     <div class="seccion-titulo">Hoy</div>
     <div th:if="${#lists.isEmpty(tareasHoy)}" class="vacio">
@@ -83,12 +89,16 @@
     <div class="caja-calendario">
         <div id="calendario"></div>
     </div>
-    <p class="nota mt-2">Toca un día u hora libre para agregar algo en ese momento.</p>
+    <p class="nota mt-2" sec:authorize="hasRole('INSTALADOR_PERMISOS')">Toca un día u hora libre para agregar algo en ese momento.</p>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
-<script src="/js/instalaciones/mi_calendario.js"></script>
+<script src="/js/vendor/fullcalendar.global.min.js"></script>
+<!-- Si el archivo no está en el proyecto, se usa el de internet -->
+<script>window.FullCalendar || document.write('<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"><\/script>');</script>
+<script src="/js/vendor/fullcalendar-es.global.min.js"></script>
+<!-- Si el archivo no está en el proyecto, se usa el de internet -->
+<script>(window.FullCalendar && FullCalendar.globalLocales && FullCalendar.globalLocales.some(function (l) { return l.code === 'es'; })) || document.write('<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"><\/script>');</script>
+<script src="/js/instalaciones/mi_calendario.js?v=2"></script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>

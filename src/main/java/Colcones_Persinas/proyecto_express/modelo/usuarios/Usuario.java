@@ -60,10 +60,28 @@ public class Usuario {
     @Column(name = "tambien_instalador", nullable = false, columnDefinition = "BOOLEAN DEFAULT false")
     private boolean tambienInstalador = false;
 
+    /**
+     * INSTALADOR CON PERMISOS: además de ver su agenda, terminar trabajos y ponerlos en garantía,
+     * puede CREAR, editar y borrar sus propias tareas en "Mi agenda".
+     * Un instalador sin este permiso solo ve lo que le agendan, lo marca como terminado o lo pone
+     * en garantía (con la razón). (Columna nueva: Railway la crea sola, en false.)
+     */
+    @Column(name = "instalador_con_permisos", nullable = false, columnDefinition = "BOOLEAN DEFAULT false")
+    private boolean instaladorConPermisos = false;
+
     /** true si el rol es INSTALADOR o si está marcado como "también instalador". */
     @Transient
     public boolean isPuedeInstalar() {
         return "INSTALADOR".equals(rol) || tambienInstalador;
+    }
+
+    /**
+     * ¿Puede crear sus propias tareas en "Mi agenda"? Los instaladores con permisos, y los jefes
+     * (ADMIN, SUPERUSUARIO, TIENDA_ADMIN) que además instalan.
+     */
+    @Transient
+    public boolean isPuedeCrearTareas() {
+        return instaladorConPermisos || "ADMIN".equals(rol) || SUPERUSUARIO.equals(rol) || "TIENDA_ADMIN".equals(rol);
     }
 
     /** true si es el super usuario (administrador general). */

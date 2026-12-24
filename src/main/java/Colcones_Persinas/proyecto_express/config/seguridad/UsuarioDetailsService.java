@@ -49,6 +49,10 @@ public class UsuarioDetailsService implements UserDetailsService {
         if (usuario.isTambienInstalador() && !"INSTALADOR".equals(usuario.getRol())) {
             roles.add("INSTALADOR");
         }
+        // ── Instalador CON PERMISOS: puede crear sus propias tareas en "Mi agenda" ──
+        if (usuario.isPuedeInstalar() && usuario.isPuedeCrearTareas()) {
+            roles.add("INSTALADOR_PERMISOS");
+        }
 
         return User.builder()
                 .username(usuario.getUsername())

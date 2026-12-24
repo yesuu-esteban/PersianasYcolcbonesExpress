@@ -380,33 +380,74 @@ public class CalendarioServicio {
         return t;
     }
 
-    /** ¿Puede este instalador editar/eliminar la tarea? Solo si él mismo la creó. */
+    /**
+     * ¿Este instalador puede CREAR sus propias tareas? Solo el "instalador con permisos"
+     * (o un jefe que también instala). El instalador a secas solo ve, termina y pone en garantía.
+     */
+    public boolean puedeCrearTareas(String username) {
+        if (username == null) return false;
+        return usuarioRepository.findByUsernameIgnoreCase(username)
+                .map(u -> u.isPuedeInstalar() && u.isPuedeCrearTareas())
+                .orElse(false);
+    }
+
+    /** ¿Puede este instalador editar/eliminar la tarea? Solo si él mismo la creó y tiene permisos. */
     public boolean puedeModificar(TareaCalendario t, String username) {
-        return !t.isAsignadaPorAdmin() && t.getCreadoPor() != null && t.getCreadoPor().equalsIgnoreCase(username);
+        return !t.isAsignadaPorAdmin() && t.getCreadoPor() != null && t.getCreadoPor().equalsIgnoreCase(username)
+                && puedeCrearTareas(username);
     }
 
     /**
-     * ¿Puede este instalador empezar / marcar como completada la tarea?
-     *  - Sus tareas personales: sí (de cualquier tipo).
-     *  - Trabajos que le asignó el jefe y NO son instalaciones: sí.
-     *  - Instalaciones que le asignó el jefe: no; esas se completan desde la bodega.
+     * ¿Puede este instalador empezar / marcar como terminada la tarea? Sí, cualquier tarea de su
+     * agenda que siga activa (también las instalaciones que le asignó el jefe: al terminarla,
+     * el pedido queda "Instalado").
      */
     public boolean puedeCompletar(TareaCalendario t, String username) {
-        if (!t.tieneInstalador(username) || TareaCalendario.CANCELADA.equals(t.getEstado())) return false;
-        return puedeModificar(t, username) || !t.isInstalacion();
+        return t.tieneInstalador(username) && t.isActiva();
+    }
+
+    /** ¿Puede ponerla en garantía? Las instalaciones de su agenda que no estén canceladas ni ya en garantía. */
+    public boolean puedePonerGarantia(TareaCalendario t, String username) {
+        return t.tieneInstalador(username) && t.isInstalacion()
+                && !TareaCalendario.CANCELADA.equals(t.getEstado())
+                && !TareaCalendario.GARANTIA.equals(t.getEstado());
     }
 
     private TareaCalendario obtenerParaCompletar(int id, String username) {
         TareaCalendario t = obtenerParaInstalador(id, username);
         if (!puedeCompletar(t, username)) {
-            throw new IllegalArgumentException("Esta instalación te la asignó el jefe: se pone en verde cuando "
-                    + "el almacén marque el pedido como \"Instalado\" o \"Terminado\".");
+            throw new IllegalArgumentException("Esta tarea ya está " + t.getEstadoEtiqueta().toLowerCase() + ".");
         }
         return t;
     }
 
+    /**
+     * El instalador pone una instalación de su agenda EN GARANTÍA, con la razón.
+     * Igual que si lo hiciera el jefe: el pedido queda en "Garantía" en almacén, la razón queda
+     * anotada y sale el aviso en el chat de almacén.
+     */
+    @Transactional
+    public TareaCalendario ponerEnGarantiaComoInstalador(int id, String username, String motivo) {
+        TareaCalendario t = obtenerParaInstalador(id, username);
+        if (!t.isInstalacion()) throw new IllegalArgumentException("Solo una instalación se puede poner en garantía.");
+        if (TareaCalendario.GARANTIA.equals(t.getEstado())) throw new IllegalArgumentException("Esta instalación ya está en garantía.");
+        String m = nvl(motivo).trim();
+        if (m.isEmpty()) throw new IllegalArgumentException("Escribe la razón de la garantía.");
+        if (m.length() > 500) m = m.substring(0, 500);
+        final ChatAlmacenServicio.Antes antes = ChatAlmacenServicio.antesDe(t);
+        t.setMotivoEstado(m);
+        aplicarCambioDeEstado(t, t.getEstado(), TareaCalendario.GARANTIA, t.getPedidoTienda(), null, username, false);
+        TareaCalendario guardada = tareaRepository.save(t);
+        chatAlmacen.tareaGuardada(guardada, antes);
+        return guardada;
+    }
+
     public TareaCalendario obtenerPropiaModificable(int id, String username) {
         TareaCalendario t = obtenerParaInstalador(id, username);
+        if (!puedeCrearTareas(username)) {
+            throw new IllegalArgumentException("No tienes permiso para crear, editar ni borrar tareas: "
+                    + "solo ves lo que te agendan. Pídele al jefe si necesitas ese permiso.");
+        }
         if (t.isAsignadaPorAdmin()) {
             throw new IllegalArgumentException("Esta tarea te la asignó el jefe: solo él la puede modificar. "
                     + "Si hay algún problema, avísale.");
@@ -424,6 +465,10 @@ public class CalendarioServicio {
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró tu usuario."));
         if (!yo.isPuedeInstalar()) {
             throw new IllegalArgumentException("Solo los instaladores pueden agregar tareas a su agenda.");
+        }
+        if (!yo.isPuedeCrearTareas()) {
+            throw new IllegalArgumentException("No tienes permiso para crear tareas: solo ves lo que te agendan. "
+                    + "Pídele al jefe si necesitas ese permiso.");
         }
 
         final boolean esNueva = (id == null);

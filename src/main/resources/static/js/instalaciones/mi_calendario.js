@@ -55,6 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
             irA(info.event.extendedProps.urlDetalle);
         },
         dateClick: info => {
+            // Solo el instalador con permisos crea tareas tocando el calendario
+            if (!document.getElementById('puedeCrearTareas')) return;
             irA('/mi-calendario/nueva?fecha=' + encodeURIComponent(info.dateStr.substring(0, 16)));
         },
         eventDidMount: info => {
