@@ -47,11 +47,14 @@ import java.util.stream.Collectors;
 /**
  * Chat de ALMACÉN: un grupo como el de WhatsApp, pero dentro del programa.
  *
- *  - Todo lo que se cuadra en el calendario de instalaciones llega al grupo:
- *      🆕 se programa algo nuevo · 🕑 lo reprograman · 👷 cambian los instaladores
- *      ✅ lo terminan · ❌ lo cancelan o lo borran (sus avisos se quitan del grupo).
  *  - Todas las noches a las 7:00 pm (hora Colombia) llega lo programado para el día siguiente.
  *    Ese bloque se arma siempre desde el calendario: si algo cambia, se ve al día y en orden.
+ *  - Igual que el chat de cotizaciones, al grupo SOLO llega lo de último momento: lo que cambia
+ *    en un día que YA se publicó (hoy, o mañana después de las 7 pm):
+ *      🆕 se programa algo nuevo · 🕑 lo reprograman · 👷 cambian los instaladores
+ *      ✅ lo terminan · ❌ lo cancelan o lo borran (sus avisos se quitan del grupo).
+ *    Lo que se programa para días que todavía no se han publicado NO sale en el chat: aparece
+ *    solo en el bloque de las 7 pm de la noche anterior.
  *  - Los integrantes pueden escribir. Cada mensaje nuevo manda notificación al celular.
  *  - Integrantes: los que agreguen los administradores. Fabián siempre está.
  *  - Roles: ADMINISTRADOR (agrega y quita gente, borra mensajes de cualquiera, nombra o quita
@@ -406,6 +409,7 @@ public class ChatAlmacenServicio {
         final boolean cambioInstaladores = !nueva && !firmaInstaladores(t).equals(antes.instaladores());
         final String resumenCancelada = resumen(t);
         final LocalDateTime fecha = t.getFechaProgramada();
+        final LocalDateTime fechaAntes = nueva ? null : antes.fecha();
         final String motivo = t.getMotivoEstado() != null ? t.getMotivoEstado().trim() : "";
         final String clienteTarea = t.getTituloMostrado();
 
@@ -415,7 +419,7 @@ public class ChatAlmacenServicio {
             if (cancelada) {
                 if (!eraCancelada) {
                     quitarAvisos(id);
-                    if (!esPasada(fecha)) {
+                    if (diaPublicado(fecha)) {
                         notificarATodosMenos(null, "❌ Se canceló: " + resumenCancelada.split(" · ")[0],
                                 resumenCancelada, false);
                     }
@@ -429,14 +433,24 @@ public class ChatAlmacenServicio {
             boolean eraCompletada = TareaCalendario.COMPLETADA.equals(estadoAntes);
             if (eraCompletada && !completada) quitarAvisos(id, MensajeAlmacen.EVENTO_TERMINADA);
 
-            if ((nueva || eraCancelada) && !esPasada(fecha)) {
-                publicarAviso(actual, MensajeAlmacen.EVENTO_PROGRAMADA, "🆕 " + nuevoTexto(actual), true);
-            } else if ((cambioFecha || cambioInstaladores) && !esPasada(fecha)) {
+            // Solo lo de último momento (un día que ya salió en el chat) se avisa en el grupo
+            boolean publicado = diaPublicado(fecha);
+            if ((nueva || eraCancelada) && publicado) {
+                publicarAviso(actual, MensajeAlmacen.EVENTO_PROGRAMADA, "🆕 De último momento · " + nuevoTexto(actual), true);
+            } else if ((cambioFecha || cambioInstaladores) && publicado) {
                 String titulo = cambioFecha ? "🕑 Se reprogramó: " + actual.getTipoEtiqueta()
                                             : "👷 Cambiaron los instaladores: " + actual.getTipoEtiqueta();
                 publicarAviso(actual, MensajeAlmacen.EVENTO_PROGRAMADA, titulo, true);
+            } else if (cambioFecha && !publicado) {
+                // Se fue para un día que todavía no se publica: su aviso se quita del grupo y,
+                // si estaba en un día ya publicado, solo se avisa al celular
+                quitarAvisos(id, MensajeAlmacen.EVENTO_PROGRAMADA);
+                if (diaPublicado(fechaAntes)) {
+                    notificarATodosMenos(null, "📆 Se movió: " + actual.getTipoEtiqueta(),
+                            actual.getTituloMostrado() + " pasó para el " + fechaLarga(fecha.toLocalDate()), false);
+                }
             }
-            if (completada && !eraCompletada) avisarTerminada(actual);
+            if (completada && !eraCompletada && publicado) avisarTerminada(actual);
 
             boolean garantia = TareaCalendario.GARANTIA.equals(estadoNuevo);
             if (garantia && !TareaCalendario.GARANTIA.equals(estadoAntes)) {
@@ -451,11 +465,11 @@ public class ChatAlmacenServicio {
         if (t == null) return;
         final int id = t.getId();
         final String resumen = resumen(t);
-        final boolean pasada = esPasada(t.getFechaProgramada());
+        final LocalDateTime fecha = t.getFechaProgramada();
         final boolean yaCancelada = TareaCalendario.CANCELADA.equals(t.getEstado());
         despuesDeConfirmar(() -> {
             quitarAvisos(id);
-            if (!pasada && !yaCancelada) {
+            if (diaPublicado(fecha) && !yaCancelada) {
                 notificarATodosMenos(null, "❌ Se canceló: " + resumen.split(" · ")[0], resumen, false);
             }
         });
@@ -463,7 +477,22 @@ public class ChatAlmacenServicio {
 
     /** El instalador la marcó como terminada, o el almacén pasó el pedido a "Instalado"/"Terminado". */
     public void tareaTerminada(int id) {
-        despuesDeConfirmar(() -> tareaRepository.findById(id).ifPresent(this::avisarTerminada));
+        despuesDeConfirmar(() -> tareaRepository.findById(id)
+                .filter(t -> diaPublicado(t.getFechaProgramada()))
+                .ifPresent(this::avisarTerminada));
+    }
+
+    /**
+     * ¿Ese día ya salió en el chat? Hoy siempre cuenta; un día futuro cuenta solo si ya se publicó
+     * su bloque de las 7 pm (o sea, mañana después de las 7). Los días pasados no.
+     */
+    private boolean diaPublicado(LocalDateTime fecha) {
+        if (fecha == null) return false;
+        LocalDate dia = fecha.toLocalDate();
+        LocalDate hoy = LocalDate.now(ZONA);
+        if (dia.isBefore(hoy)) return false;
+        if (dia.equals(hoy)) return true;
+        return mensajeRepository.existsByTipoAndFechaAgenda(MensajeAlmacen.AGENDA, dia);
     }
 
     /** El almacén devolvió el pedido a un estado anterior: se quita el ✅. */
