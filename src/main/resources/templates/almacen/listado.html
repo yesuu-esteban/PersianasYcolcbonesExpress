@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pedidos de Almacén</title>
+    <title>Ventas · Pedidos</title>
     <!-- Bootstrap guardado en el proyecto (static/css/vendor). Si ese archivo no está, se usa el de internet. -->
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/css/almacen/listado.css?v=2">
 </head>
 <body>
+<th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
     <div class="container-fluid">
 
         <div class="marca-header">
@@ -30,7 +31,7 @@
             </div>
         </div>
 
-        <h2 class="mb-3">🛒 Pedidos de Almacén</h2>
+        <h2 class="mb-3">🛒 Ventas · Pedidos</h2>
 
         <form method="get" th:action="@{/almacen/listado}" class="card-filtro row g-3 align-items-end">
             <!-- Cada vez que se busca/filtra, se vuelve a la página 1 -->

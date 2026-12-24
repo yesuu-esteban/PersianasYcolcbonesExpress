@@ -26,6 +26,7 @@
     </style>
 </head>
 <body>
+<th:block th:replace="~{fragments/menu_ventas :: barra('contabilidad')}"></th:block>
 <header th:replace="~{contabilidad/fragmentos :: encabezado('graficas')}"></header>
 
 <main>
@@ -112,7 +113,9 @@
 <script th:inline="javascript">
     window.DATOS_GRAFICAS = /*[[${datos}]]*/ {};
 </script>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="/js/vendor/echarts.min.js"></script>
+<!-- Si el archivo no está en el proyecto, se usa el de internet -->
+<script>window.echarts || document.write('<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"><\/script>');</script>
 <script src="/js/contabilidad/graficas.js"></script>
 <script src="/js/token-nav.js"></script>
 </body>

@@ -1,205 +1,77 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Persianas Express — Portal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="/css/inicio/portal.css?v=3">
-    <link rel="manifest" href="/images/app/manifest.json">
-    <link rel="apple-touch-icon" href="/images/app/icono-192.png">
-    <link rel="stylesheet" href="/css/tienda-admin/avisos.css">
-</head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"></head>
 <body>
+<!-- ═══════════════════════════════════════════════════════════════
+     MENÚ DEL MÓDULO "VENTAS" (antes "Almacén")
+     Junta en un solo lugar: Pedidos de almacén, Instalaciones, Recibos del almacén,
+     Chat de almacén, Chat de cotizaciones y Contabilidad.
 
-    <!-- Fondo con imágenes que se van cambiando (lo maneja /js/inicio/portal_fondo.js) -->
-    <div class="fondo-portal" id="fondoPortal" aria-hidden="true"></div>
+     Uso (justo después de <body>):
+       <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
+     Solo el menú (sin la barra de arriba), para pantallas que ya tienen su propia cabecera:
+       <th:block th:replace="~{fragments/menu_ventas :: menu('chat-almacen')}"></th:block>
+       y un botón con el atributo  data-abrir-menu-ventas  para abrirlo.
 
-    <!-- Header Corporativo -->
-    <header class="portal-header">
-        <div class="portal-brand-container">
-            <span class="portal-brand-title">Persianas Express</span>
-            <span class="portal-brand-subtitle">Portal Interno</span>
+     "activo" resalta la opción: pedidos, instalaciones, recibos, chat-almacen,
+     chat-cotizaciones, contabilidad.
+     Cada opción solo sale a quien tiene permiso (igual que las tarjetas del portal);
+     los chats salen solo a sus integrantes (lo revisa js/fragments/menu_ventas.js).
+     ═══════════════════════════════════════════════════════════════ -->
+
+<th:block th:fragment="barra(activo)">
+    <div class="mv-barra">
+        <button type="button" class="mv-btn-menu" data-abrir-menu-ventas aria-controls="menuVentas" aria-expanded="false"
+                title="Mostrar el menú de Ventas">☰ <span class="mv-txt">Menú</span></button>
+        <span class="mv-titulo">🛒 Ventas</span>
+        <a href="/portal" class="mv-portal">← Portal</a>
+    </div>
+    <th:block th:replace="~{fragments/menu_ventas :: menu(${activo})}"></th:block>
+</th:block>
+
+<th:block th:fragment="menu(activo)">
+    <link rel="stylesheet" href="/css/fragments/menu_ventas.css?v=1">
+    <aside class="mv-sidebar" id="menuVentas" aria-label="Menú de Ventas">
+        <div class="mv-brand">
+            <span class="mv-icono">⚙️</span>
+            <div class="mv-texto">PERSIANAS EXPRESS<small>PANEL DE GESTIÓN</small></div>
+            <button type="button" class="mv-cerrar" data-cerrar-menu-ventas aria-label="Cerrar menú">✕</button>
         </div>
-        <div class="header-right">
-            <div class="header-right-authenticated" sec:authorize="isAuthenticated()">
-                <span class="user-welcome">Bienvenido, <strong th:text="${#authentication.name}">Usuario</strong></span>
-                <a class="portal-logout" th:href="@{/mi-cuenta}">Mi cuenta</a>
-                <a class="portal-logout" th:href="@{/logout}">Cerrar sesión</a>
-            </div>
+        <nav class="mv-nav">
+            <div class="mv-seccion">🛒 Ventas</div>
+            <a href="/almacen/listado" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
+               th:classappend="${activo == 'pedidos'} ? 'activo'">
+                <span class="mv-ico">📋</span> Pedidos
+            </a>
+            <a href="/instalaciones" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')"
+               th:classappend="${activo == 'instalaciones'} ? 'activo'">
+                <span class="mv-ico">🔧</span> Instalaciones
+            </a>
+            <a href="/recibos/almacen" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
+               th:classappend="${activo == 'recibos'} ? 'activo'">
+                <span class="mv-ico">🧾</span> Recibos del almacén
+            </a>
+            <a href="/chat-almacen" data-chat-estado="/chat-almacen" hidden
+               th:classappend="${activo == 'chat-almacen'} ? 'activo'">
+                <span class="mv-ico">💬</span> Chat de almacén <span class="mv-badge" hidden></span>
+            </a>
+            <a href="/chat-cotizaciones" data-chat-estado="/chat-cotizaciones" hidden
+               th:classappend="${activo == 'chat-cotizaciones'} ? 'activo'">
+                <span class="mv-ico">💬</span> Chat de cotizaciones <span class="mv-badge" hidden></span>
+            </a>
+            <a href="/contabilidad" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')"
+               th:classappend="${activo == 'contabilidad'} ? 'activo'">
+                <span class="mv-ico">📒</span> Contabilidad
+            </a>
+        </nav>
+        <div class="mv-footer">
+            <a href="/portal" class="mv-footer-portal">🏠 Portal</a>
+            <a href="/logout" class="mv-footer-salir">🚪 Cerrar sesión</a>
         </div>
-    </header>
+    </aside>
+    <div class="mv-fondo" data-cerrar-menu-ventas hidden></div>
+    <script src="/js/fragments/menu_ventas.js?v=1" defer></script>
+</th:block>
 
-    <!-- Contenido Principal Estilo Portal -->
-    <main class="portal-main" th:classappend="${#authorization.expression('!isAuthenticated()')} ? 'portal-main--centrado'">
-
-        <section class="portal-hero" sec:authorize="isAuthenticated()">
-            <div class="hero-text">
-                <h1>Panel de Control General</h1>
-                <p>Estos son los módulos a los que tienes acceso. Selecciona a cuál quieres entrar.</p>
-            </div>
-        </section>
-
-        <!-- Sin sesión: no se muestra ningún módulo, solo la invitación a iniciar sesión -->
-        <div class="sin-sesion" sec:authorize="!isAuthenticated()">
-            <span class="etiqueta">Portal interno</span>
-            <h2>Bienvenido</h2>
-            <p>Inicia sesión con tu usuario y contraseña para ver los módulos que tienes habilitados.</p>
-            <a class="portal-login-btn" th:href="@{/login}">Iniciar sesión</a>
-        </div>
-
-        <!-- Con sesión: SOLO aparecen los módulos que el usuario tiene habilitados -->
-        <div class="module-grid" sec:authorize="isAuthenticated()">
-
-            <!-- ALMACÉN (antes "Tienda"): activo para vendedor, tienda_admin y admin -->
-            <a class="module-card" th:href="@{/almacen/listado}" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo Comercial</span>
-                    <h2>Almacén</h2>
-                    <p>Gestión de pedidos de almacén, atención y puntos de venta.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- ── NUEVO: INSTALACIONES (el jefe asigna pedidos en bodega y tareas) ── -->
-            <a class="module-card" th:href="@{/instalaciones}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Instalaciones</span>
-                    <h2>Instalaciones</h2>
-                    <p>Asigna los pedidos que están en bodega a tus instaladores y organiza limpiezas, arreglos y cotizaciones.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-            <!-- ── NUEVO: AGENDA DEL INSTALADOR ── -->
-            <a class="module-card" th:href="@{/mi-calendario}" sec:authorize="hasRole('INSTALADOR')">
-                <div class="module-content">
-                    <span class="module-category">Instalador</span>
-                    <h2>Mi agenda</h2>
-                    <p>Tus instalaciones, limpiezas, arreglos y cotizaciones del día y de la semana.</p>
-                    <span class="module-action">Ver mi agenda &rarr;</span>
-                </div>
-            </a>
-
-            <!-- FÁBRICA: activa para jefe (fabrica) y admin -->
-            <a class="module-card" th:href="@{/taller/pedidos}" sec:authorize="hasAnyRole('FABRICA','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Operaciones</span>
-                    <h2>Fábrica</h2>
-                    <p>Control de insumos, rollos de tela, retazos y piezas de producción.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- RECIBOS DE ALMACÉN -->
-            <a class="module-card" th:href="@{/recibos/almacen}" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Caja</span>
-                    <h2>Recibos Almacén</h2>
-                    <p>Genera y consulta los recibos de caja generados desde el punto de venta.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- RECIBOS DE FÁBRICA -->
-            <a class="module-card" th:href="@{/recibos/fabrica}" sec:authorize="hasAnyRole('FABRICA','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Caja</span>
-                    <h2>Recibos Fábrica</h2>
-                    <p>Genera y consulta los recibos de caja generados desde el taller de fábrica.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- RECIBOS SABANA (sede La Calera): SOLO lo ven Fabián, Giovanny y el SUPER USUARIO (ningún otro ADMIN) -->
-            <a class="module-card" th:href="@{/recibos/sabana}"
-               sec:authorize="hasRole('SUPERUSUARIO') or (hasRole('ADMIN') and authentication.name.equalsIgnoreCase('Fabian')) or (hasRole('SABANA') and authentication.name.equalsIgnoreCase('giovanny'))">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Caja</span>
-                    <h2>Recibos Sabana</h2>
-                    <p>Recibos de caja de la sede La Calera (Calle 9 #7A-53) a nombre de Giovanny Andrés Romero Fagua.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- CALENDARIO DE COTIZACIONES: lo ven el SUPER USUARIO y Fabián. -->
-            <a class="module-card" th:href="@{/cotizaciones}"
-               sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian')">
-                <div class="module-content">
-                    <span class="module-category">Agenda</span>
-                    <h2>Calendario de Cotizaciones</h2>
-                    <p>Agenda las visitas para cotizar (lunes a sábado, 8:30 am a 6:00 pm, 30 minutos cada una) y mándalas al grupo de WhatsApp.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- CHAT DE COTIZACIONES: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->
-            <a class="module-card" href="/chat-cotizaciones" id="tarjetaChatCotizaciones" style="display:none">
-                <div class="module-content">
-                    <span class="module-category">Equipo
-                        <span id="chatNoLeidos" style="display:none;background:#25d366;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700;"></span>
-                    </span>
-                    <h2>Chat de Cotizaciones</h2>
-                    <p>El grupo del equipo: a la medianoche llegan las cotizaciones del día, en orden y siempre al día.</p>
-                    <span class="module-action">Abrir el chat &rarr;</span>
-                </div>
-            </a>
-
-            <!-- CHAT DE ALMACÉN: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->
-            <a class="module-card" href="/chat-almacen" id="tarjetaChatAlmacen" style="display:none">
-                <div class="module-content">
-                    <span class="module-category">Equipo
-                        <span id="chatAlmacenNoLeidos" style="display:none;background:#25d366;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700;"></span>
-                    </span>
-                    <h2>Chat de Almacén</h2>
-                    <p>El grupo del almacén: llega todo lo que se programa en el calendario, y a las 7 pm lo de mañana.</p>
-                    <span class="module-action">Abrir el chat &rarr;</span>
-                </div>
-            </a>
-
-            <!-- CONTABILIDAD: ingresos, egresos, saldos de las cuentas, por cobrar y por pagar -->
-            <a class="module-card" th:href="@{/contabilidad}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo Financiero</span>
-                    <h2>Contabilidad</h2>
-                    <p>Ingresos, gastos y saldos de las cuentas del almacén, con el resultado de cada mes, lo que se debe cobrar y lo que se debe pagar.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- TIENDA VIRTUAL: módulo aparte con sus pedidos, sus productos y su propia contabilidad -->
-            <a class="module-card" th:href="@{/tienda-admin/ordenes}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
-                <div class="module-content">
-                    <span class="module-category">Módulo de Ventas en Línea</span>
-                    <h2>Tienda virtual</h2>
-                    <!-- Aviso de pedidos nuevos de la tienda (lo llena /js/tienda-admin/avisos.js) -->
-                    <span class="module-aviso" data-pedidos-tienda-nuevos hidden></span>
-                    <p>Los pedidos que llegan por la tienda y en qué va cada uno, los productos con sus precios y fotos, y la contabilidad de la tienda.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-            <!-- USUARIOS: crear, editar, desactivar o eliminar cuentas (SOLO el super usuario) -->
-            <a class="module-card" th:href="@{/usuarios}" sec:authorize="hasRole('SUPERUSUARIO')">
-                <div class="module-content">
-                    <span class="module-category">Administración</span>
-                    <h2>Usuarios</h2>
-                    <p>Crear, editar, desactivar o eliminar cuentas: nombres, roles, instaladores y contraseñas.</p>
-                    <span class="module-action">Acceder al módulo &rarr;</span>
-                </div>
-            </a>
-
-        </div>
-    </main>
-
-    <footer class="portal-footer">
-        <p>&copy; 2026 Persianas Express. Todos los derechos reservados.</p>
-    </footer>
-
-    <script src="/js/inicio/portal_fondo.js?v=3"></script>
-    <script src="/js/tienda-admin/avisos.js"></script>
-    <script src="/js/chat/portal_chat.js?v=2"></script>
-    <script src="/js/token-nav.js"></script>
 </body>
 </html>

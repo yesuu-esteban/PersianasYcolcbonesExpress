@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/css/instalaciones/formulario.css?v=2">
 </head>
 <body>
+<th:block th:replace="~{fragments/menu_ventas :: barra('instalaciones')}"></th:block>
 <div class="contenedor">
     <a href="/instalaciones" class="volver">← Volver a Instalaciones</a>
     <h1 th:text="${tarea == null} ? (${form.pedidoTiendaId != null} ? 'Asignar instalación' : 'Nueva tarea') : 'Editar tarea'">Tarea</h1>

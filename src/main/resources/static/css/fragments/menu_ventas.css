@@ -1,0 +1,77 @@
+/* Menú del módulo Ventas (templates/fragments/menu_ventas.html). Mismo aspecto que el de Fábrica.
+   Todas las clases empiezan con "mv-" para no chocar con los estilos de cada pantalla. */
+
+/* ── Barra de arriba ── */
+.mv-barra {
+    display: flex; align-items: center; gap: 12px;
+    background: #1c1f26; color: #fff; padding: 8px 16px;
+    font-family: 'Segoe UI', Arial, sans-serif; position: relative; z-index: 10;
+}
+/* Pantallas con margen (p-4 de Bootstrap = 1.5rem): la barra va de borde a borde */
+body.p-4 > .mv-barra { margin: -1.5rem -1.5rem 1.5rem; }
+.mv-btn-menu {
+    display: inline-flex; align-items: center; gap: 6px; background: #2a2f3a; color: #fff;
+    border: 0; border-radius: 6px; padding: 6px 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.mv-btn-menu:hover, .mv-btn-menu:focus-visible { background: #3a4150; outline: none; }
+.mv-btn-menu .mv-txt { font-size: 0.82rem; }
+.mv-titulo { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.3px; }
+.mv-portal { margin-left: auto; color: #cfd3da; text-decoration: none; font-size: 0.85rem; }
+.mv-portal:hover { color: #fff; }
+
+/* ── Menú lateral: oculto, se abre por encima con ☰ ── */
+.mv-sidebar {
+    width: 250px; background: #1c1f26; color: #cfd3da;
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-y: auto;
+    position: fixed; left: 0; top: 0; z-index: 2050;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s ease;
+    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.25);
+    font-family: 'Segoe UI', Arial, sans-serif; box-sizing: border-box;
+}
+.mv-sidebar.abierto { transform: translateX(0); visibility: visible; }
+.mv-fondo { position: fixed; inset: 0; z-index: 2040; background: rgba(15, 17, 22, 0.45); }
+.mv-fondo[hidden] { display: none; }
+
+.mv-brand {
+    display: flex; align-items: center; gap: 10px; padding: 18px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0;
+}
+.mv-icono { font-size: 1.4rem; }
+.mv-texto { font-weight: 800; font-size: 0.92rem; color: #fff; line-height: 1.1; letter-spacing: 0.3px; }
+.mv-texto small { display: block; font-weight: 500; font-size: 0.6rem; color: #8b909c; letter-spacing: 1px; margin-top: 2px; }
+.mv-cerrar {
+    margin-left: auto; background: none; border: 0; color: #8b909c; font-size: 1.05rem;
+    width: 32px; height: 32px; border-radius: 6px; cursor: pointer; flex-shrink: 0;
+}
+.mv-cerrar:hover { background: #2a2f3a; color: #fff; }
+
+.mv-nav { flex-grow: 1; padding: 8px 0; }
+.mv-seccion {
+    padding: 16px 18px 6px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px; color: #ffd27a;
+}
+.mv-nav a {
+    display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #cfd3da;
+    text-decoration: none; font-size: 0.88rem; border-left: 3px solid transparent; transition: all 0.15s ease;
+}
+.mv-nav a[hidden] { display: none; }
+.mv-nav a:hover, .mv-nav a:focus-visible { background: #2a2f3a; color: #fff; outline: none; }
+.mv-nav a.activo { background: #2a2f3a; color: #fff; border-left-color: #f0b429; font-weight: 600; }
+.mv-ico { width: 18px; text-align: center; flex-shrink: 0; }
+.mv-badge {
+    margin-left: auto; background: #25d366; color: #fff; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700; padding: 1px 7px; min-width: 20px; text-align: center;
+}
+.mv-badge[hidden] { display: none; }
+
+.mv-footer {
+    margin-top: auto; padding: 14px 18px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; flex-direction: column; gap: 10px;
+}
+.mv-footer a { color: #cfd3da; text-decoration: none; font-size: 0.84rem; }
+.mv-footer a:hover { color: #fff; }
+.mv-footer .mv-footer-salir { color: #ff8f8f; }
+.mv-footer .mv-footer-salir:hover { color: #ffb3b3; }
+
+@media print { .mv-barra, .mv-sidebar, .mv-fondo { display: none !important; } }

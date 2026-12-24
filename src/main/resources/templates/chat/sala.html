@@ -5,7 +5,7 @@
    - Chat de almacén      → /chat-almacen      (ChatAlmacenControlador)
   Cada controlador le pasa el nombre, la ruta y los textos.
 -->
-<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,12 +19,19 @@
     <link href="/css/chat/chat.css?v=4" rel="stylesheet">
 </head>
 <body class="chat-body">
+<!-- Los de Ventas (almacén) tienen el menú de Ventas; los demás integrantes (ej. instaladores) vuelven al portal -->
+<th:block sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
+    <th:block th:replace="~{fragments/menu_ventas :: menu(${salaBase == '/chat-almacen' ? 'chat-almacen' : 'chat-cotizaciones'})}"></th:block>
+</th:block>
 
 <div class="chat-app">
 
     <!-- ═══ CABECERA ═══ -->
     <header class="chat-cabecera">
-        <a href="/portal" class="btn-cabecera" title="Volver al portal">←</a>
+        <button type="button" class="btn-cabecera" data-abrir-menu-ventas aria-controls="menuVentas" aria-expanded="false"
+                sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')" title="Menú de Ventas">☰</button>
+        <a href="/portal" class="btn-cabecera" title="Volver al portal"
+           sec:authorize="!hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">←</a>
         <div class="chat-titulo">
             <div class="nombre" th:text="${salaTitulo}">💬 Chat</div>
             <div class="sub" th:text="${#lists.size(integrantes)} + ' integrantes'">3 integrantes</div>

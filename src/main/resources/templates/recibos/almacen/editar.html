@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/css/recibos/formulario_almacen.css">
 </head>
 <body>
+<th:block th:replace="~{fragments/menu_ventas :: barra('recibos')}"></th:block>
     <div class="container">
         <div class="barra-superior">
             <h3 style="margin:0;">✏️ Editar Recibo #<span th:text="${recibo.numeroFormateado}"></span></h3>
