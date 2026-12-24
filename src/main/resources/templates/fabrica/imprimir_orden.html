@@ -4,6 +4,8 @@
    1. ORDEN DE PEDIDO (parte "ordenDePedido", la misma de la impresión de un solo producto):
       como la hoja de papel, una fila por producto con su valor, el total al cliente y el
       costo de fabricación de todo el pedido.
+   1b. LO QUE SE GASTÓ del inventario, material por material, y lo que queda hoy
+       (ConsumoOrdenServicio).
    2. Los cuadros de cada producto: corte de tela, perfilería y despacho (o corte de riel,
       accesorios y despacho). El resumen de "cortes de toda la orden" ya no va.
 -->
@@ -12,7 +14,7 @@
     <meta charset="UTF-8">
     <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
-    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=8">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=9">
 </head>
 <body>
 
@@ -130,6 +132,34 @@
         </div>
     </div>
     </th:block><!-- /ordenDePedido -->
+
+    <!-- ═══ 1b. LO QUE SE GASTÓ DEL INVENTARIO Y LO QUE QUEDA (material por material) ═══ -->
+    <div class="consumo-orden" th:if="${consumoOrden != null}">
+        <div class="consumo-titulo">📦 Lo que se gastó del inventario y lo que queda</div>
+        <p class="consumo-vacio" th:if="${#lists.isEmpty(consumoOrden)}">Este pedido no descontó material del inventario.</p>
+        <table class="tabla-consumo" th:unless="${#lists.isEmpty(consumoOrden)}">
+            <thead>
+                <tr>
+                    <th class="cs-mat">Material</th>
+                    <th class="cs-gasto">Se gastó</th>
+                    <th class="cs-det">De dónde salió (cómo quedó esa pieza)</th>
+                    <th class="cs-queda">Queda en el inventario</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c : ${consumoOrden}" th:classappend="${c['noDescuenta']} ? 'cs-no-descuenta'">
+                    <td class="cs-mat"><strong th:text="${c['material']}">Tubo R16</strong></td>
+                    <td class="cs-gasto" th:text="${c['gastado']}">2.40 m</td>
+                    <td class="cs-det">
+                        <div th:each="d : ${c['detalle']}" th:text="${d}">H1: 1.20 m de la pieza #12 (tenía 3.00 m → quedan 1.80 m)</div>
+                    </td>
+                    <td class="cs-queda" th:classappend="${c['seAcabo']} ? 'cs-agotado'">
+                        <span th:if="${c['seAcabo']}">⚠ </span><span th:text="${c['queda']}">3 piezas · 12.40 m en total</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 
     <!-- ═══ 2. Los cuadros de cada producto: corte de tela, perfilería y despacho
               (o corte de riel, accesorios y despacho). Es la parte "hoja" de imprimir_pedido.html ═══ -->

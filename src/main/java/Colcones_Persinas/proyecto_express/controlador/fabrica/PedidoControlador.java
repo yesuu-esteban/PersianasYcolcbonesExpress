@@ -15,6 +15,7 @@ import Colcones_Persinas.proyecto_express.repository.fabrica.PrecioItemFabricaci
 import Colcones_Persinas.proyecto_express.servicio.fabrica.CalculadoraCostoFabricacionServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.InventarioServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.OrdenServicio;
+import Colcones_Persinas.proyecto_express.servicio.fabrica.ConsumoOrdenServicio;
 import Colcones_Persinas.proyecto_express.servicio.fabrica.PrecioVentaServicio;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -59,6 +60,7 @@ public class PedidoControlador {
     @Autowired private PrecioItemFabricacionRepository precioItemFabricacionRepository;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private OrdenServicio ordenServicio;
+    @Autowired private ConsumoOrdenServicio consumoOrdenServicio;   // cuadro "lo que se gastó y lo que queda"
     @Autowired private org.thymeleaf.ITemplateEngine motorPlantillas;   // para armar la impresión aquí mismo
 
     /**
@@ -1691,6 +1693,16 @@ public class PedidoControlador {
             ponerOrdenDePedido(model, items.get(0).getOrdenClave(), items, hojas,
                     ordenServicio.datosDe(items.get(0).getOrdenClave()), true);
             model.addAttribute("hojas", hojas);   // los cuadros de cada producto (corte de tela, perfilería, despacho)
+            // Cuadro de lo que se gastó del inventario, material por material, y lo que queda hoy
+            List<List<MaterialUsado>> historiales = new ArrayList<>();
+            for (Pedido p : items) historiales.add(historialPorPedido.get(p.getId()));
+            try {
+                model.addAttribute("consumoOrden", consumoOrdenServicio.armar(items, historiales));
+            } catch (Exception ex) {
+                // Si algo falla aquí, la orden se imprime igual (sin este cuadro)
+                System.err.println("[Imprimir pedido " + ordenId + "] cuadro de consumo: " + ex);
+                model.addAttribute("consumoOrden", null);
+            }
             // Contexto "web" (como el que usa Spring), así funcionan también los enlaces @{...} de la plantilla
             org.thymeleaf.web.servlet.IServletWebExchange exchange = org.thymeleaf.web.servlet.JakartaServletWebApplication
                     .buildApplication(request.getServletContext()).buildExchange(request, response);
