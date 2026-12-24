@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css?v=2">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=3">
 </head>
 <body>
 <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -157,10 +157,20 @@
                         <td th:text="${p.vendedor}"></td>
                         <td th:text="${p.fabrica}"></td>
                         <td th:text="${#temporals.format(p.fechaPedido, 'dd/MM/yyyy HH:mm')}"></td>
-                        <td>
+                        <td class="celda-entrega">
                             <span th:if="${p.fechaEntrega != null}"
                                   th:text="${#temporals.format(p.fechaEntrega, 'dd/MM/yyyy HH:mm')}"></span>
                             <span th:unless="${p.fechaEntrega != null}" class="text-muted">Sin definir</span>
+                            <!-- Cambiar solo la fecha de entrega (el admin de la tienda también puede) -->
+                            <details class="cambiar-entrega">
+                                <summary title="Cambiar la fecha de entrega">✏️ Cambiar</summary>
+                                <form th:action="@{/almacen/cambiar-entrega/{id}(id=${p.id})}" method="post" class="form-entrega">
+                                    <input type="datetime-local" name="fechaEntrega" required class="form-control form-control-sm"
+                                           th:value="${p.fechaEntrega != null ? #temporals.format(p.fechaEntrega, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                           aria-label="Nueva fecha de entrega">
+                                    <button type="submit" class="btn btn-sm btn-primary">💾 Guardar</button>
+                                </form>
+                            </details>
                         </td>
                         <td th:text="${#numbers.formatDecimal(p.total, 1, 'POINT', 0, 'NONE')}"></td>
                         <td th:text="${#numbers.formatDecimal(p.descuento, 1, 'POINT', 0, 'NONE')}"></td>

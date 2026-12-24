@@ -137,3 +137,16 @@ table.table td { vertical-align: middle; border-color: rgba(255,255,255,0.08); f
 .badge-estado-cancelado { background-color: #868e96; color:#fff; }
 .razon-estado { font-size: 0.72rem; max-width: 200px; margin-top: 4px; line-height: 1.2; opacity: 0.85; white-space: normal; }
 .form-estado .campo-razon { width: 180px; }
+
+/* ── Cambiar solo la fecha de entrega ── */
+.celda-entrega { min-width: 150px; }
+.cambiar-entrega { margin-top: 4px; }
+.cambiar-entrega summary {
+    display: inline-block; cursor: pointer; list-style: none; font-size: 0.72rem; font-weight: 600;
+    color: var(--accent-light); border: 1px solid rgba(236,21,97,0.5); border-radius: 20px; padding: 1px 10px;
+}
+.cambiar-entrega summary::-webkit-details-marker { display: none; }
+.cambiar-entrega summary:hover, .cambiar-entrega[open] summary { background: rgba(236,21,97,0.18); color: #fff; }
+.form-entrega { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; min-width: 190px; }
+.form-entrega input { background: #1e1330 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.2) !important; }
+.form-entrega input::-webkit-calendar-picker-indicator { filter: invert(1); }
