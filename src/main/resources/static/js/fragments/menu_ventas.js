@@ -8,6 +8,14 @@
     if (!menu || menu.dataset.listo) return;
     menu.dataset.listo = '1';
     const fondo = document.querySelector('.mv-fondo');
+
+    // La barra de arriba va de borde a borde aunque la pantalla tenga margen (padding en <body>)
+    const barra = document.querySelector('body > .mv-barra');
+    if (barra) {
+        const cs = getComputedStyle(document.body);
+        const top = parseFloat(cs.paddingTop) || 0, izq = parseFloat(cs.paddingLeft) || 0, der = parseFloat(cs.paddingRight) || 0;
+        if (top || izq || der) barra.style.margin = (-top) + 'px ' + (-der) + 'px 18px ' + (-izq) + 'px';
+    }
     let ultimoBoton = null;
 
     function abrir(boton) {

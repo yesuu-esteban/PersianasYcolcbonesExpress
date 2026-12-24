@@ -1,0 +1,223 @@
+/* ═══════════════════════════════════════════════════════════════
+   TEMA DEL MÓDULO VENTAS — la misma paleta de Pedidos (almacén):
+   fondo morado oscuro, tarjetas moradas, acentos rosa/fucsia y letra Poppins.
+   Se carga DESPUÉS del CSS propio en: Instalaciones (panel), Recibos del almacén,
+   Calendario de cotizaciones y los Chats.
+   ═══════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --v-bg: #1a0f2e;
+    --v-bg2: #241536;
+    --v-card: #2a1b42;
+    --v-card2: #33224f;
+    --v-input: #1e1330;
+    --v-accent: #ec1561;
+    --v-accent2: #a5107f;
+    --v-accent-light: #ff4d94;
+    --v-gold: #ffc107;
+    --v-texto: #f4f0fb;
+    --v-suave: #cbb8e0;
+    --v-linea: rgba(255, 255, 255, 0.10);
+}
+
+/* ── Base ── */
+html { background: #1a0f2e; }
+body, body.bg-light, body.bg-white {
+    background: linear-gradient(160deg, var(--v-bg) 0%, var(--v-bg2) 100%) !important;
+    background-attachment: fixed !important;
+    color: var(--v-texto);
+    min-height: 100vh;
+}
+body, body button, body input, body select, body textarea, body table { font-family: 'Poppins', 'Segoe UI', sans-serif; }
+h1, h2, h3, h4, h5, h6 { color: #fff; font-weight: 700; }
+a { color: var(--v-accent-light); }
+a:hover { color: #ff7ab0; }
+small, .small { color: inherit; }
+.text-muted, .text-secondary, .form-text { color: var(--v-suave) !important; }
+.text-dark, .text-body { color: var(--v-texto) !important; }
+.bg-light, .bg-white, .bg-body { background-color: var(--v-card) !important; color: var(--v-texto); }
+.bg-dark { background-color: var(--v-input) !important; }
+.bg-primary { background-color: var(--v-accent) !important; }
+.border, .border-top, .border-bottom { border-color: var(--v-linea) !important; }
+hr { border-color: var(--v-linea); opacity: 1; }
+
+/* ── Tarjetas y cajas ── */
+.card, .modal-content, .list-group-item, .offcanvas, .dropdown-menu, .popover, .toast {
+    background-color: var(--v-card) !important;
+    color: var(--v-texto) !important;
+    border-color: var(--v-linea) !important;
+}
+.card { border-radius: 14px; box-shadow: 0 4px 22px rgba(0, 0, 0, 0.3); }
+.card-header, .card-footer { background-color: var(--v-card2) !important; border-color: var(--v-linea) !important; color: #fff; }
+.shadow-sm { box-shadow: 0 4px 22px rgba(0, 0, 0, 0.3) !important; }
+
+/* ── Tablas ── */
+.table {
+    --bs-table-bg: transparent; --bs-table-color: var(--v-texto);
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.04); --bs-table-striped-color: var(--v-texto);
+    --bs-table-hover-bg: rgba(236, 21, 97, 0.10); --bs-table-hover-color: #fff;
+    --bs-table-active-bg: rgba(236, 21, 97, 0.18); --bs-table-active-color: #fff;
+    --bs-table-border-color: var(--v-linea);
+    color: var(--v-texto); background: var(--v-card); border-radius: 10px; overflow: hidden;
+}
+.table thead, .table thead.table-dark, .table .table-dark, .table-dark {
+    --bs-table-bg: transparent; --bs-table-color: #fff;
+    background: linear-gradient(90deg, var(--v-accent), var(--v-accent2)) !important;
+}
+.table thead th { color: #fff !important; border: none; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.3px; }
+.table td { border-color: var(--v-linea); }
+
+/* ── Formularios ── */
+.form-control, .form-select, input[type="text"], input[type="tel"], input[type="number"],
+input[type="date"], input[type="datetime-local"], input[type="email"], input[type="search"], textarea, select {
+    background-color: var(--v-input) !important;
+    color: var(--v-texto) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+.form-control::placeholder, textarea::placeholder, input::placeholder { color: #8f7fa8 !important; }
+.form-control:focus, .form-select:focus, input:focus, textarea:focus, select:focus {
+    border-color: var(--v-accent) !important; box-shadow: 0 0 0 0.2rem rgba(236, 21, 97, 0.25) !important; outline: none;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+.form-select option, select option { background: var(--v-input); color: var(--v-texto); }
+.form-label, label { color: var(--v-suave); }
+.form-check-input { background-color: var(--v-input); border-color: rgba(255, 255, 255, 0.3); }
+.form-check-input:checked { background-color: var(--v-accent); border-color: var(--v-accent); }
+
+/* ── Botones ── */
+.btn-primary, .btn-success {
+    background: linear-gradient(135deg, var(--v-accent), #b81050) !important; border: none !important;
+    color: #fff !important; font-weight: 600; box-shadow: 0 3px 10px rgba(236, 21, 97, 0.35);
+}
+.btn-primary:hover, .btn-success:hover { filter: brightness(1.12); }
+.btn-warning { background: var(--v-gold) !important; border-color: var(--v-gold) !important; color: #1a0f2e !important; font-weight: 600; }
+.btn-outline-primary { color: var(--v-accent-light) !important; border-color: var(--v-accent) !important; }
+.btn-outline-primary:hover { background: var(--v-accent) !important; color: #fff !important; }
+.btn-outline-secondary, .btn-outline-dark, .btn-light {
+    color: var(--v-texto) !important; border-color: rgba(255, 255, 255, 0.25) !important; background: transparent !important;
+}
+.btn-outline-secondary:hover, .btn-outline-dark:hover, .btn-light:hover { background: rgba(255, 255, 255, 0.1) !important; color: #fff !important; }
+.btn-outline-success { color: #2ecc71 !important; border-color: #2ecc71 !important; }
+.btn-outline-success:hover { background: #2ecc71 !important; color: #1a0f2e !important; }
+.btn-outline-danger { color: #ff8a80 !important; border-color: #e74c3c !important; }
+.btn-outline-danger:hover { background: #e74c3c !important; color: #fff !important; }
+.btn-close { filter: invert(1) grayscale(1) brightness(2); }
+
+/* ── Avisos y etiquetas ── */
+.alert-success { background: rgba(46, 204, 113, 0.15) !important; border: 1px solid #2ecc71 !important; color: #7ff0a8 !important; }
+.alert-danger  { background: rgba(231, 76, 60, 0.15) !important; border: 1px solid #e74c3c !important; color: #ff9a90 !important; }
+.alert-warning { background: rgba(255, 193, 7, 0.12) !important; border: 1px solid var(--v-gold) !important; color: #ffe08a !important; }
+.alert-info    { background: rgba(116, 192, 252, 0.12) !important; border: 1px solid #74c0fc !important; color: #a5d8ff !important; }
+.alert a { color: inherit; font-weight: 600; }
+.badge.bg-primary { background: var(--v-accent) !important; }
+.badge.bg-light { background: var(--v-card2) !important; color: var(--v-texto) !important; }
+
+/* ═══════ INSTALACIONES (panel) ═══════ */
+.seguimiento { background: var(--v-card); border-color: var(--v-linea); box-shadow: 0 4px 22px rgba(0, 0, 0, 0.3); border-radius: 14px; }
+.pestanas { background: var(--v-input); border-bottom-color: var(--v-linea); }
+.pestana { color: var(--v-suave); }
+.pestana:hover { background: rgba(255, 255, 255, 0.06); }
+.pestana.activa { background: var(--v-card); border-color: var(--v-linea); color: var(--v-accent-light); }
+.cuenta { background: var(--v-accent); }
+.cuenta.cero { background: #4a3a63; color: var(--v-suave); }
+.ayuda-lista { color: var(--v-suave); }
+.ayuda-lista strong { color: #fff; }
+.sin-items { border-color: rgba(255, 255, 255, 0.2); color: var(--v-suave); }
+.tarjeta { background: var(--v-input); border-color: var(--v-linea); color: var(--v-texto); }
+.tarjeta .num { color: var(--v-accent-light); }
+.tarjeta .tipo, .tarjeta .dato { color: var(--v-suave); }
+.tarjeta .dato.vencida { color: #ff8a80; }
+.tarjeta .productos { background: rgba(255, 255, 255, 0.06); color: var(--v-texto); }
+.tarjeta .motivo { background: rgba(240, 140, 0, 0.18); color: #ffd8a8; }
+.tarjeta-cancelados .motivo { background: rgba(255, 255, 255, 0.07); color: var(--v-suave); }
+.tarjeta-pendientes .motivo { background: rgba(231, 76, 60, 0.15); color: #ff9a90; }
+.tarjeta .seguimiento-txt { color: #7ff0a8; }
+.selector-instalador a { background: var(--v-card); border-color: rgba(255, 255, 255, 0.18); color: var(--v-suave); }
+.selector-instalador a:hover { border-color: var(--v-accent); color: #fff; }
+.selector-instalador a.activo { background: linear-gradient(135deg, var(--v-accent), var(--v-accent2)); border-color: var(--v-accent); color: #fff; }
+.leyenda { color: var(--v-suave); }
+.leyenda span.punteado { border-color: rgba(255, 255, 255, 0.3); }
+.dialogo-tarea { background: var(--v-card); color: var(--v-texto); border: 1px solid var(--v-linea); }
+.dialogo-tarea h3 { color: #fff; }
+.dt-tipo, .dt-dato, .dt-ayuda { color: var(--v-suave) !important; }
+.dt-motivo-actual { background: rgba(240, 140, 0, 0.18); color: #ffd8a8; }
+.dt-aviso { background: rgba(255, 255, 255, 0.06); color: var(--v-suave); }
+.dt-pie { border-top-color: var(--v-linea); }
+.vista-dias .dia { border-bottom-color: var(--v-linea); }
+.vista-dias .dia.es-hoy .dia-cabeza span { color: var(--v-accent-light); }
+.vista-dias .dia-vacio { color: #8f7fa8; }
+
+/* ═══════ CALENDARIOS (instalaciones y cotizaciones) ═══════ */
+.calendario-envoltura { background: var(--v-card); box-shadow: 0 4px 22px rgba(0, 0, 0, 0.3); border-radius: 14px; }
+.cargando { color: var(--v-suave); }
+.calendario th, .calendario td { border-color: rgba(255, 255, 255, 0.08) !important; }
+.calendario thead th, .calendario thead .col-hora { background: var(--v-input) !important; color: #fff !important; }
+.calendario thead th small { color: var(--v-suave) !important; }
+.calendario thead th.es-hoy { background: linear-gradient(135deg, var(--v-accent), var(--v-accent2)) !important; }
+.calendario thead th.es-hoy small { color: #ffe0ee !important; }
+.calendario .col-hora { background: var(--v-input) !important; color: var(--v-suave) !important; }
+.calendario td { background: var(--v-card); }
+.calendario td.pasada { background: #22153a !important; }
+.calendario .libre { color: #6f5c8c; }
+.calendario .libre:hover { background: rgba(236, 21, 97, 0.15) !important; color: var(--v-accent-light) !important; }
+/* Tareas de instalaciones: mantienen su color, sobre fondo oscuro */
+.tarea { background: color-mix(in srgb, var(--c) 22%, var(--v-input)); color: var(--v-texto); }
+.tarea:hover { background: color-mix(in srgb, var(--c) 34%, var(--v-input)); color: #fff; }
+.tarea-hora { color: color-mix(in srgb, var(--c) 55%, #fff); }
+.tarea-detalle { color: var(--v-suave); }
+.tarea.evento-personal { background: var(--v-input); }
+/* Citas de cotización */
+.calendario .cita { background: rgba(46, 204, 113, 0.16) !important; border-left-color: #2ecc71 !important; color: var(--v-texto) !important; }
+.calendario .cita:hover { background: rgba(46, 204, 113, 0.28) !important; }
+.calendario td.pasada .cita { background: rgba(255, 255, 255, 0.06) !important; border-left-color: #6f5c8c !important; color: var(--v-suave) !important; }
+.cita-detalle { color: var(--v-suave) !important; }
+.tarjeta-hoy { background: var(--v-card) !important; border-color: var(--v-linea) !important; color: var(--v-texto); }
+.chip-hoy { background: rgba(236, 21, 97, 0.15) !important; color: var(--v-texto) !important; border-color: rgba(236, 21, 97, 0.45) !important; }
+.chip-hoy:hover { background: rgba(236, 21, 97, 0.28) !important; }
+.mensaje-whatsapp { background: var(--v-input) !important; color: var(--v-texto) !important; border-color: var(--v-linea) !important; }
+
+/* ═══════ RECIBOS DEL ALMACÉN (nuevo / editar) ═══════ */
+body.recibo-form { padding: 20px; }
+body.recibo-form .container { background: var(--v-card) !important; border-color: var(--v-linea) !important; border-radius: 14px; color: var(--v-texto); box-shadow: 0 4px 22px rgba(0, 0, 0, 0.3); }
+fieldset { border-color: rgba(255, 255, 255, 0.15) !important; }
+legend { color: #fff; }
+.barra-superior a { color: var(--v-suave) !important; }
+.barra-superior a:hover { color: #fff !important; }
+.alerta-error { background: rgba(231, 76, 60, 0.15) !important; border-color: #e74c3c !important; color: #ff9a90 !important; }
+
+/* ═══════ CHATS ═══════ */
+body.chat-body { background: var(--v-bg) !important; }
+.chat-app { background: var(--v-bg2); }
+.chat-cabecera { background: linear-gradient(90deg, #3a1550, #5a1250); }
+.aviso-notif { background: rgba(255, 193, 7, 0.12); color: #ffe08a; }
+.chat-cargando, .chat-vacio { color: var(--v-suave); }
+.separador-dia span { background: var(--v-card) !important; color: var(--v-suave) !important; }
+.burbuja { background: var(--v-card) !important; color: var(--v-texto) !important; }
+.fila-msg.mio .burbuja { background: #5a1d4d !important; }
+.burbuja .texto a { color: #ff9cc5; }
+.burbuja .pie { color: #b9a6d1 !important; }
+.chat-app .tarjeta-agenda { background: var(--v-card) !important; color: var(--v-texto) !important; }
+.chat-app .tarjeta-agenda .resumen, .chat-app .tarjeta-agenda .pie-hora, .chat-app .agenda-vacia { color: var(--v-suave) !important; border-color: var(--v-linea) !important; }
+.chat-app .cita { background: var(--v-input) !important; color: var(--v-texto) !important; border-color: var(--v-linea) !important; }
+.chat-app .cita .hora, .chat-app .cita .tipo-tarea { color: #ff9cc5 !important; }
+.chat-app .cita .hora small, .chat-app .cita .dato { color: var(--v-suave) !important; }
+.chat-app .cita .dato a { color: #ff9cc5 !important; }
+.chat-app .cita .notas { background: rgba(255, 193, 7, 0.12) !important; color: #ffe08a !important; }
+.chat-escribir { background: var(--v-card) !important; }
+.chat-escribir textarea { background: var(--v-input) !important; color: var(--v-texto) !important; }
+.btn-enviar { background: linear-gradient(135deg, var(--v-accent), var(--v-accent2)) !important; }
+.btn-bajar { background: var(--v-card) !important; color: var(--v-texto) !important; }
+.panel-integrantes { background: var(--v-card); color: var(--v-texto); border: 1px solid var(--v-linea); }
+.lista-integrantes li { border-color: var(--v-linea) !important; }
+.badge-rol { background: var(--v-card2) !important; color: var(--v-suave) !important; }
+.badge-rol.badge-admin { background: rgba(46, 204, 113, 0.18) !important; color: #7ff0a8 !important; }
+.confirmar-borrar .btn-no { background: var(--v-card2); color: var(--v-texto); }
+.recibo-form .btn-agregar-producto { background: transparent !important; color: var(--v-accent-light) !important; border: 1px dashed var(--v-accent) !important; }
+.recibo-form .btn-agregar-producto:hover { background: rgba(236, 21, 97, 0.12) !important; }
+.recibo-form .btn-generar, .recibo-form .btn-generar.btn-editar {
+    background: linear-gradient(135deg, var(--v-accent), #b81050) !important; box-shadow: 0 3px 10px rgba(236, 21, 97, 0.35);
+}
+.recibo-form .btn-generar:hover { filter: brightness(1.12); }
+.recibo-form hr { border-color: var(--v-linea); }
