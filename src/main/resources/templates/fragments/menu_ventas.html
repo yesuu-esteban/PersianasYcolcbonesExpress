@@ -51,8 +51,8 @@
                th:classappend="${activo == 'recibos'} ? 'activo'">
                 <span class="mv-ico">🧾</span> Recibos del almacén
             </a>
-            <!-- Calendario de cotizaciones: lo ven el super usuario y Fabián (igual que antes en el portal) -->
-            <a href="/cotizaciones" sec:authorize="hasRole('SUPERUSUARIO') or authentication.name.equalsIgnoreCase('Fabian')"
+            <!-- Calendario de cotizaciones: lo ven el super usuario, Fabián y el admin de la tienda -->
+            <a href="/cotizaciones" sec:authorize="hasAnyRole('SUPERUSUARIO','TIENDA_ADMIN') or authentication.name.equalsIgnoreCase('Fabian')"
                th:classappend="${activo == 'cotizaciones'} ? 'activo'">
                 <span class="mv-ico">📅</span> Calendario de cotizaciones
             </a>
