@@ -69,7 +69,7 @@
                     </td>
                     <td th:text="${r.creadoPor}"></td>
                     <td>
-                        <a th:href="@{/recibos/imprimir/{id}(id=${r.id})}" target="_blank" class="btn btn-sm btn-outline-dark" title="Ver recibo">🖨️</a>
+                        <a th:href="@{/recibos/imprimir/{id}(id=${r.id})}" class="btn btn-sm btn-outline-dark" title="Ver recibo">🖨️</a>
                         <a th:href="@{/recibos/almacen/editar/{id}(id=${r.id})}" class="btn btn-sm btn-outline-primary no-token" title="Editar recibo">✏️</a>
                         <button type="button" class="btn btn-sm btn-outline-success btn-compartir-pdf" title="Compartir recibo"
                                 th:data-url="@{/recibos/pdf/{id}(id=${r.id})}"

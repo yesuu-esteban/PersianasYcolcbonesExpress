@@ -159,9 +159,9 @@
                                             th:title="${!o.finalizada} ? 'Primero debes finalizar el pedido' : 'Despachar todo el pedido'">🚚 Despachar</button>
                                 </form>
                             </th:block>
-                            <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" target="_blank"
-                               class="btn btn-sm btn-dark" title="Imprimir la orden de pedido y los cortes">🖨️ Imprimir</a>
-                            <a th:href="@{/taller/etiquetas-orden/{n}(n=${o.numero})}" target="_blank"
+                            <a th:href="@{/taller/imprimir-orden/{n}(n=${o.numero})}" data-imprimir-aqui
+                               class="btn btn-sm btn-dark" title="Imprimir la orden de pedido y los cortes (Ctrl + clic para verla antes)">🖨️ Imprimir</a>
+                            <a th:href="@{/taller/etiquetas-orden/{n}(n=${o.numero})}"
                                class="btn btn-sm btn-outline-dark" title="Imprimir etiquetas de identificación y de cada corte (impresora de etiquetas)">🏷️ Etiquetas</a>
                             <a th:href="@{/taller/editar-orden/{n}(n=${o.numero})}"
                                class="btn btn-sm btn-outline-primary" title="Editar todo el pedido">✏️ Editar</a>
@@ -217,7 +217,7 @@
                         <div class="ficha-box" th:if="${p.isVentaDirecta()}">
                             <strong>Venta directa</strong> · <span th:text="${p.descripcion}"></span><br>
                             <strong>Total vendido:</strong> $<span th:text="${#numbers.formatDecimal(p.precioVenta, 1, 'POINT', 0, 'NONE')}"></span><br>
-                            <a th:href="@{/taller/imprimir/{id}(id=${p.id})}" target="_blank">🧾 Ver lo que se vendió y cómo quedó el inventario</a>
+                            <a th:href="@{/taller/imprimir/{id}(id=${p.id})}">🧾 Ver lo que se vendió y cómo quedó el inventario</a>
                         </div>
                         <div class="ficha-box" th:unless="${p.isRielOndaSerena() or p.isVentaDirecta()}">
                             <strong>Cant:</strong> <span th:text="${p.cantidad}"></span><br>
@@ -279,6 +279,7 @@
     </div>
 
     <script src="/js/fabrica/pedidos.js?v=6"></script>
+    <script src="/js/imprimir_aqui.js?v=1"></script>
 </div>
 
 </div>
