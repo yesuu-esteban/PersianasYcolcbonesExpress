@@ -3,9 +3,9 @@
 <head><meta charset="UTF-8"></head>
 <body>
 <!-- ═══════════════════════════════════════════════════════════════
-     MENÚ DEL MÓDULO "VENTAS" (antes "Almacén")
-     Junta en un solo lugar: Pedidos de almacén, Instalaciones, Recibos del almacén,
-     Calendario de cotizaciones, Chat de almacén, Chat de cotizaciones y Contabilidad.
+     MENÚ DEL MÓDULO "ALMACÉN"
+     Orden: Calendario de cotizaciones, Chat de cotizaciones, Pedidos, Chat del almacén,
+     Instalaciones, Recibos y Contabilidad.
 
      Uso (justo después de <body>):
        <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -22,8 +22,8 @@
 <th:block th:fragment="barra(activo)">
     <div class="mv-barra">
         <button type="button" class="mv-btn-menu" data-abrir-menu-ventas aria-controls="menuVentas" aria-expanded="false"
-                title="Mostrar el menú de Ventas">☰ <span class="mv-txt">Menú</span></button>
-        <span class="mv-titulo">🛒 Ventas</span>
+                title="Mostrar el menú del Almacén">☰ <span class="mv-txt">Menú</span></button>
+        <span class="mv-titulo">🏬 Almacén</span>
         <a href="/portal" class="mv-portal">← Portal</a>
     </div>
     <th:block th:replace="~{fragments/menu_ventas :: menu(${activo})}"></th:block>
@@ -31,17 +31,30 @@
 
 <th:block th:fragment="menu(activo)">
     <link rel="stylesheet" href="/css/fragments/menu_ventas.css?v=2">
-    <aside class="mv-sidebar" id="menuVentas" aria-label="Menú de Ventas">
+    <aside class="mv-sidebar" id="menuVentas" aria-label="Menú del Almacén">
         <div class="mv-brand">
             <span class="mv-icono">⚙️</span>
             <div class="mv-texto">PERSIANAS EXPRESS<small>PANEL DE GESTIÓN</small></div>
             <button type="button" class="mv-cerrar" data-cerrar-menu-ventas aria-label="Cerrar menú">✕</button>
         </div>
         <nav class="mv-nav">
-            <div class="mv-seccion">🛒 Ventas</div>
+            <div class="mv-seccion">🏬 Almacén</div>
+            <!-- Calendario de cotizaciones: lo ven el super usuario, Fabián y el admin de la tienda -->
+            <a href="/cotizaciones" sec:authorize="hasAnyRole('SUPERUSUARIO','TIENDA_ADMIN') or authentication.name.equalsIgnoreCase('Fabian')"
+               th:classappend="${activo == 'cotizaciones'} ? 'activo'">
+                <span class="mv-ico">📅</span> Calendario de cotizaciones
+            </a>
+            <a href="/chat-cotizaciones" data-chat-estado="/chat-cotizaciones" hidden
+               th:classappend="${activo == 'chat-cotizaciones'} ? 'activo'">
+                <span class="mv-ico">💬</span> Chat de cotizaciones <span class="mv-badge" hidden></span>
+            </a>
             <a href="/almacen/listado" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'pedidos'} ? 'activo'">
                 <span class="mv-ico">📋</span> Pedidos
+            </a>
+            <a href="/chat-almacen" data-chat-estado="/chat-almacen" hidden
+               th:classappend="${activo == 'chat-almacen'} ? 'activo'">
+                <span class="mv-ico">💬</span> Chat del almacén <span class="mv-badge" hidden></span>
             </a>
             <a href="/instalaciones" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'instalaciones'} ? 'activo'">
@@ -49,20 +62,7 @@
             </a>
             <a href="/recibos/almacen" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'recibos'} ? 'activo'">
-                <span class="mv-ico">🧾</span> Recibos del almacén
-            </a>
-            <!-- Calendario de cotizaciones: lo ven el super usuario, Fabián y el admin de la tienda -->
-            <a href="/cotizaciones" sec:authorize="hasAnyRole('SUPERUSUARIO','TIENDA_ADMIN') or authentication.name.equalsIgnoreCase('Fabian')"
-               th:classappend="${activo == 'cotizaciones'} ? 'activo'">
-                <span class="mv-ico">📅</span> Calendario de cotizaciones
-            </a>
-            <a href="/chat-almacen" data-chat-estado="/chat-almacen" hidden
-               th:classappend="${activo == 'chat-almacen'} ? 'activo'">
-                <span class="mv-ico">💬</span> Chat de almacén <span class="mv-badge" hidden></span>
-            </a>
-            <a href="/chat-cotizaciones" data-chat-estado="/chat-cotizaciones" hidden
-               th:classappend="${activo == 'chat-cotizaciones'} ? 'activo'">
-                <span class="mv-ico">💬</span> Chat de cotizaciones <span class="mv-badge" hidden></span>
+                <span class="mv-ico">🧾</span> Recibos
             </a>
             <a href="/contabilidad" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'contabilidad'} ? 'activo'">

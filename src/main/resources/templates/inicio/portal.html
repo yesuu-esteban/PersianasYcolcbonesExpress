@@ -53,14 +53,14 @@
         <!-- Con sesión: SOLO aparecen los módulos que el usuario tiene habilitados -->
         <div class="module-grid" sec:authorize="isAuthenticated()">
 
-            <!-- VENTAS (antes "Almacén"): adentro, con el menú ☰, están Pedidos, Instalaciones,
-                 Recibos del almacén, Calendario de cotizaciones, los dos chats y Contabilidad
+            <!-- ALMACÉN: adentro, con el menú ☰, están Calendario de cotizaciones, Chat de cotizaciones,
+                 Pedidos, Chat del almacén, Instalaciones, Recibos y Contabilidad
                  (templates/fragments/menu_ventas.html) -->
             <a class="module-card" th:href="@{/almacen/listado}" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
                 <div class="module-content">
                     <span class="module-category">Módulo Comercial</span>
-                    <h2>Ventas</h2>
-                    <p>Pedidos, instalaciones, recibos del almacén, calendario de cotizaciones, chats y contabilidad, todo en un solo lugar (menú ☰).</p>
+                    <h2>Almacén</h2>
+                    <p>Cotizaciones, pedidos, chats, instalaciones, recibos y contabilidad, todo en un solo lugar (menú ☰).</p>
                     <span class="module-action">Acceder al módulo &rarr;</span>
                 </div>
             </a>
@@ -99,7 +99,7 @@
                 </div>
             </a>
 
-            <!-- CHATS: los de Ventas los tienen dentro del menú de Ventas. Aquí solo salen a los demás
+            <!-- CHATS: los del Almacén los tienen dentro del menú del Almacén. Aquí solo salen a los demás
                  integrantes (ej. instaladores); los muestra /js/chat/portal_chat.js -->
             <th:block sec:authorize="!hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
             <!-- CHAT DE COTIZACIONES: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->

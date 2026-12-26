@@ -31,7 +31,7 @@
     <!-- ═══ CABECERA ═══ -->
     <header class="chat-cabecera">
         <button type="button" class="btn-cabecera" data-abrir-menu-ventas aria-controls="menuVentas" aria-expanded="false"
-                sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')" title="Menú de Ventas">☰</button>
+                sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')" title="Menú del Almacén">☰</button>
         <a href="/portal" class="btn-cabecera" title="Volver al portal"
            sec:authorize="!hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">←</a>
         <div class="chat-titulo">
