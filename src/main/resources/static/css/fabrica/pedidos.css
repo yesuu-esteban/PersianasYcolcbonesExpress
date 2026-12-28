@@ -123,3 +123,19 @@ table.tabla-excel tbody tr.fila-detalle td { border-right: none; padding: 10px 1
     font-size: 0.8rem; line-height: 1; white-space: nowrap;
 }
 .cabecera-orden .acciones-orden .btn:disabled { opacity: 0.5; }
+
+/* ── Pedidos recogidos: solo la cabecera; ▸ muestra los productos ── */
+table.tabla-excel tbody tr.recogida,
+table.tabla-excel tbody tr.fila-detalle.abierta.recogida { display: none !important; }
+.barra-recoger { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.cabecera-orden .datos-orden { cursor: pointer; }
+.btn-recoger {
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid #212529; border-radius: 6px;
+    background: #fff; color: #212529;
+    font-size: 0.85rem; line-height: 1; padding: 0;
+    cursor: pointer;
+}
+.btn-recoger:hover { background: #212529; color: #fff; }
+.orden-recogida .btn-recoger { background: #212529; color: #fff; }

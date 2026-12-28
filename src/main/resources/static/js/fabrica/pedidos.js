@@ -125,3 +125,62 @@ function enviarEliminar(url, devolverMaterial) {
     });
     ajustar();
 })();
+
+
+/* ── Pedidos RECOGIDOS ────────────────────────────────────────────────────
+ * Cada pedido sale recogido: solo se ve su cabecera (número, cliente, total y botones).
+ * Con ▸ (o tocando la cabecera) se ven sus productos. "Abrir todos" / "Recoger todos" arriba.
+ * Se recuerda cuáles dejaste abiertos (en esta pestaña), así al Finalizar o Despachar
+ * siguen abiertos al volver. Si los filtros dejan ver solo algunos productos, ese pedido sale abierto.
+ */
+(function () {
+    const CLAVE = 'taller.pedidosAbiertos';
+    function leer() {
+        try { return new Set(JSON.parse(sessionStorage.getItem(CLAVE) || '[]')); } catch (e) { return new Set(); }
+    }
+    function guardar(abiertos) {
+        try { sessionStorage.setItem(CLAVE, JSON.stringify([...abiertos])); } catch (e) { /* sin memoria: no pasa nada */ }
+    }
+    const abiertos = leer();
+
+    function filasDe(numero) {
+        return document.querySelectorAll('tr.fila-de-orden[data-orden="' + numero + '"], tr.detalle-de-orden[data-orden="' + numero + '"]');
+    }
+    function poner(numero, abrir) {
+        filasDe(numero).forEach(f => f.classList.toggle('recogida', !abrir));
+        const cab = document.querySelector('tr.fila-orden[data-orden="' + numero + '"]');
+        if (cab) cab.classList.toggle('orden-recogida', !abrir);
+        const btn = document.querySelector('.btn-recoger[data-orden="' + numero + '"]');
+        if (btn) {
+            btn.textContent = abrir ? '▾' : '▸';
+            btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        }
+        if (abrir) abiertos.add(numero); else abiertos.delete(numero);
+    }
+
+    const cabeceras = document.querySelectorAll('tr.fila-orden[data-orden]');
+    if (!cabeceras.length) return;
+    cabeceras.forEach(c => {
+        const n = c.dataset.orden;
+        poner(n, abiertos.has(n) || c.dataset.filtrada === 'true');
+    });
+    guardar(abiertos);
+
+    document.addEventListener('click', (e) => {
+        const todos = e.target.closest('[data-recoger-todos]');
+        if (todos) {
+            const abrir = todos.dataset.recogerTodos === 'abrir';
+            cabeceras.forEach(c => poner(c.dataset.orden, abrir));
+            guardar(abiertos);
+            return;
+        }
+        const btn = e.target.closest('.btn-recoger');
+        // Tocar la cabecera también abre/cierra, menos si se tocó un botón, enlace o formulario
+        const cab = btn ? null : e.target.closest('tr.fila-orden[data-orden] .datos-orden');
+        if (!btn && !cab) return;
+        if (!btn && e.target.closest('a, button, form, input, select, label')) return;
+        const n = btn ? btn.dataset.orden : cab.closest('tr.fila-orden').dataset.orden;
+        poner(n, !abiertos.has(n));
+        guardar(abiertos);
+    });
+})();
