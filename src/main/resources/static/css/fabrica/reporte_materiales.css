@@ -11,3 +11,14 @@ h2 { margin-top: 32px; }
 .filtros button { padding: 7px 18px; background: #333; color: white; border: none; border-radius: 4px; cursor: pointer; }
 .sin-datos { color: #888; font-style: italic; }
 details summary { cursor: pointer; color: #1a6aab; font-weight: bold; margin: 8px 0 4px; }
+
+/* Celular: menos margen y las tablas se deslizan de lado */
+@media (max-width: 768px) {
+    body { padding: 10px; }
+    h1 { font-size: 1.25rem; }
+    h2 { font-size: 1.05rem; margin-top: 20px; }
+    table { display: block; overflow-x: auto; white-space: nowrap; }
+    th, td { padding: 6px 8px; font-size: 0.85rem; }
+    .filtros { gap: 10px; }
+    .filtros input { font-size: 16px; }
+}

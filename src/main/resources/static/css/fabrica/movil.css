@@ -1,0 +1,119 @@
+/* ═══════════════════════════════════════════════════════════════
+   FÁBRICA EN EL CELULAR (todas las pantallas con el menú de Fábrica).
+   Se carga después de la página (fragments/sidebar.html), así manda sobre lo de escritorio.
+   En computador no cambia nada: todo va dentro de @media (max-width: 768px).
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    html { -webkit-text-size-adjust: 100%; }
+
+    /* ── Barra de arriba compacta ── */
+    .app-topbar { padding: 8px 10px; flex-wrap: nowrap; gap: 8px; position: sticky; top: 0; z-index: 1000; }
+    .app-topbar > div { min-width: 0; }
+    .app-topbar h1 {
+        font-size: 1rem; line-height: 1.2; overflow: hidden;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .btn-toggle-sidebar { padding: 8px 11px; }
+    .btn-toggle-sidebar .txt { display: none; }
+    .btn-portal-topbar { padding: 6px 10px; font-size: 0.8rem; white-space: nowrap; }
+
+    /* ── Menos espacio perdido ── */
+    .app-content { padding: 10px 8px; }
+    .app-content .container, .app-content .container-fluid { padding-left: 0; padding-right: 0; max-width: none; }
+    .app-content [class*="col-md-"].container, .app-content .container[class*="col-"] { width: 100%; }
+    .app-content .row { --bs-gutter-x: 0.6rem; }
+    .app-content .card-body, .app-content .card-header, .app-content .card-footer { padding: 10px 12px; }
+    .app-content .p-4 { padding: 12px !important; }
+    .app-content .p-5 { padding: 16px !important; }
+    .app-content .mb-4 { margin-bottom: 12px !important; }
+    .app-content .mt-4 { margin-top: 12px !important; }
+    .app-content .my-4 { margin-top: 12px !important; margin-bottom: 12px !important; }
+    .app-content .gap-3 { gap: 8px !important; }
+    .app-content h2 { font-size: 1.2rem; }
+    .app-content h3 { font-size: 1.1rem; }
+    .app-content h4, .app-content h5 { font-size: 1rem; }
+    .app-content .alert { padding: 8px 12px; margin-bottom: 10px; }
+    .app-content .alert:empty { display: none; }
+
+    /* Campos: letra de 16px (así el iPhone no hace zoom al tocarlos) y botones fáciles de tocar */
+    .app-content .form-control, .app-content .form-select { font-size: 16px; }
+    .app-content .form-control-sm, .app-content .form-select-sm { font-size: 15px; min-height: 36px; }
+    .app-content .btn { touch-action: manipulation; }
+
+    /* Botones de arriba de cada pantalla (ej. "+ Registrar Nuevo Pedido"): a todo lo ancho */
+    .app-content > div > .d-flex.justify-content-end:first-of-type,
+    .app-content > .d-flex.justify-content-end:first-child { flex-wrap: wrap; gap: 6px; }
+
+    /* ── Tablas: se deslizan de lado dentro de su cuadro (sidebar.js las mete en .tabla-scroll) ── */
+    .tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .tabla-scroll > table { margin-bottom: 0; }
+    .tabla-scroll > table th { white-space: nowrap; }
+    .app-content .table > :not(caption) > * > * { padding: 6px 8px; }
+
+    /* Pestañas (Todos / Pendiente / …): una sola fila que se desliza */
+    .app-content .nav-pills, .app-content .nav-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+    .app-content .nav-pills .nav-link, .app-content .nav-tabs .nav-link { white-space: nowrap; padding: 6px 12px; }
+
+    /* ═══ PEDIDOS DE FÁBRICA: cada pedido es una tarjeta ═══ */
+    .filtros-bar { padding: 10px; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .filtros-bar > div:first-of-type { grid-column: 1 / -1; }
+    .filtros-bar .fila-botones { flex-wrap: wrap; }
+    .filtros-bar .contador-resultados { width: 100%; margin-left: 0; }
+    .barra-recoger small { display: none; }
+
+    .tabla-excel-wrap { border: 0; background: transparent; overflow: visible; }
+    .tabla-excel-wrap > div { max-height: none !important; overflow: visible !important; }
+    table.tabla-excel, table.tabla-excel tbody { display: block; width: 100%; }
+    table.tabla-excel thead { display: none; }
+
+    /* Cabecera del pedido */
+    table.tabla-excel tr.fila-orden {
+        display: block; margin-top: 12px;
+        border: 2px solid #212529; border-bottom: 0; border-radius: 12px 12px 0 0; overflow: hidden;
+    }
+    table.tabla-excel tr.fila-orden > td { display: block; border: 0 !important; padding: 8px 10px !important; background: #e3eaf3 !important; }
+    table.tabla-excel tr.fila-orden.orden-escogida > td { background: #e2f4ea !important; }
+    table.tabla-excel tr.fila-orden > td.celda-estado-orden { padding-top: 0 !important; text-align: left; }
+    .cabecera-orden { flex-direction: column; align-items: stretch; gap: 8px; }
+    .cabecera-orden .datos-orden { font-size: 0.85rem; gap: 4px 6px; }
+    .cabecera-orden .datos-orden strong { font-size: 0.95rem; }
+    .cabecera-orden .acciones-orden { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .cabecera-orden .acciones-orden form { display: block; width: 100%; }
+    .cabecera-orden .acciones-orden .btn { width: 100%; height: 38px; padding: 0 4px; font-size: 0.78rem; }
+    .sel-orden { width: 22px; height: 22px; }
+    .btn-recoger { width: 30px; height: 30px; }
+
+    /* Cada producto del pedido: una línea con lo importante */
+    table.tabla-excel tr.fila-de-orden {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+        background: #fff; border-left: 2px solid #212529; border-right: 2px solid #212529;
+        border-bottom: 1px solid #e5e7eb; padding: 8px 10px;
+    }
+    table.tabla-excel tr.fila-de-orden > td {
+        display: block; border: 0 !important; padding: 0 !important; background: transparent !important;
+        max-width: none; white-space: normal;
+    }
+    /* Distribuidor, cliente y fecha ya están en la cabecera */
+    table.tabla-excel tr.fila-de-orden > td:nth-child(2),
+    table.tabla-excel tr.fila-de-orden > td:nth-child(3),
+    table.tabla-excel tr.fila-de-orden > td:nth-child(9) { display: none; }
+    table.tabla-excel tr.fila-de-orden > td:nth-child(4) { font-weight: 700; }
+    table.tabla-excel tr.fila-de-orden > td:nth-child(7) strong { font-size: 0.95rem; }
+    table.tabla-excel tr.fila-de-orden > td:last-child:empty { display: none; }
+
+    /* Ficha que se abre con ▸ */
+    table.tabla-excel tr.fila-detalle.abierta { display: block; border-left: 2px solid #212529; border-right: 2px solid #212529; }
+    table.tabla-excel tr.fila-detalle > td { display: block; padding: 8px 10px !important; border: 0 !important; }
+    .ficha-box { display: block; min-width: 0; }
+
+    /* Cierre de la tarjeta */
+    table.tabla-excel tr.fin-orden { display: block; height: 0; border-top: 2px solid #212529; border-radius: 0 0 12px 12px; margin-bottom: 4px; }
+    table.tabla-excel tr.fin-orden > td { display: none; }
+    table.tabla-excel tr.fila-orden.orden-recogida { border-bottom: 0; }
+
+    /* Barra de "N escogidos" abajo, a todo lo ancho */
+    .barra-seleccion { left: 8px; right: 8px; bottom: 8px; transform: none; justify-content: center; padding: 8px 10px; }
+    .barra-seleccion strong { width: 100%; text-align: center; margin: 0; }
+    .barra-seleccion .btn { flex: 1 1 45%; }
+    .paginacion-wrap .btn { padding: 6px 10px; }
+}
