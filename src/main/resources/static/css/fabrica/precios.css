@@ -21,3 +21,43 @@
 .tabla-precios th.col-mayorista { color: #8a5a00; }
 .tabla-precios tr.fila-con-cabezal td:first-child { padding-left: 18px; color: #333; }
 .tabla-precios input::placeholder { font-size: 0.75rem; color: #9a9a9a; }
+
+/* ── Precios de fabricación: cada ítem es un formulario en fila ── */
+.form-precio-fila .campo-precio { margin: 0; min-width: 0; }
+.form-precio-fila .campo-precio > .form-control,
+.form-precio-fila .campo-precio > .form-select,
+.form-precio-fila .campo-precio > .input-group { width: 100%; }
+.form-precio-fila .campo-precio > .input-group { display: flex; flex-wrap: nowrap; }
+.etq-movil { display: none; }
+/* Computador: guardar y eliminar en la misma línea */
+@media (min-width: 769px) {
+    td.celda-form-precio > .form-precio-fila { display: inline-flex !important; width: calc(100% - 60px); vertical-align: middle; }
+    td.celda-form-precio > .form-precio-eliminar { vertical-align: middle; }
+}
+
+@media (max-width: 768px) {
+    /* Cada ítem: una tarjeta con los campos uno debajo del otro y su nombre arriba.
+       La casilla es una cuadrícula de 2 columnas; los dos formularios (guardar y eliminar) "desaparecen"
+       como caja (display: contents) para que sus campos y botones se acomoden en la cuadrícula. */
+    .app-content table.tabla-movil td.celda-form-precio {
+        display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px;
+        text-align: left; padding: 8px 0 !important;
+    }
+    .celda-form-precio .form-precio-fila, .celda-form-precio .form-precio-eliminar { display: contents !important; }
+    .app-content table.tabla-movil td.celda-form-precio::before, .app-content table.tabla-movil td.celda-form-precio::after { content: none !important; display: none; }
+    .form-precio-fila .campo-precio, .form-precio-fila .cp-actualizado { flex: none !important; width: auto; min-width: 0; }
+    .form-precio-fila .cp-nombre, .form-precio-fila .cp-formula, .form-precio-fila .cp-desc,
+    .form-precio-fila .cp-actualizado { grid-column: 1 / -1; }
+    .form-precio-fila .etq-movil {
+        display: block; font-size: 0.72rem; font-weight: 700; color: #6c757d;
+        text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 3px;
+    }
+    .form-precio-fila .cp-precio { grid-column: 1 / -1; }
+    .form-precio-fila .cp-actualizado { font-size: 0.8rem !important; }
+    .form-precio-fila .cp-actualizado .solo-pc { display: none; }
+    .form-precio-fila .cp-actualizado .etq-movil { display: inline; margin-right: 6px; }
+    .form-precio-fila .cp-actualizado span:last-child:not(:empty)::before { content: "· "; }
+    .celda-form-precio .btn { width: 100%; height: 42px; margin: 0 !important; font-size: 0.95rem; }
+    .app-content .celda-form-precio .btn .etq-movil { display: inline; text-transform: none; font-size: inherit; color: inherit; font-weight: 600; margin: 0; letter-spacing: 0; }
+    .app-content table.tabla-movil .celda-form-precio .input-group { width: 100%; max-width: none; }
+}
