@@ -2,265 +2,100 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Almacén · Nuevo pedido</title>
-    <!-- Bootstrap guardado en el proyecto (static/css/vendor). Si ese archivo no está, se usa el de internet. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${esNueva} ? 'Nueva cotización' : 'Editar cotización'">Cotización</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/pedido_form.css">
+    <link href="/css/cotizaciones/cotizaciones.css?v=2" rel="stylesheet">
+    <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
+    <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
-<body class="p-4">
-<th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
-<div class="container col-md-10">
+<body class="bg-light">
+<th:block th:replace="~{fragments/menu_ventas :: barra('cotizaciones')}"></th:block>
+<div class="container py-3" style="max-width:720px">
 
-    <div class="marca-header">
-        <div class="icono">⚙️</div>
-        <div class="titulo-marca">
-            PERSIANAS EXPRESS
-            <small>PUNTO DE VENTA</small>
-        </div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0" th:text="${esNueva} ? '📋 Nueva cotización' : '✏️ Editar cotización'">Nueva cotización</h3>
+        <a href="/cotizaciones" class="btn btn-outline-secondary no-token">← Calendario</a>
     </div>
-
-    <h2 class="mb-4">🛒 Nuevo pedido</h2>
 
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
 
-    <!-- Viene de una cotización vendida: los datos del cliente ya están puestos -->
-    <div th:if="${cotizacionOrigen != null}" class="alert alert-info">
-        📋 Este pedido viene de la <strong>cotización de <span th:text="${cotizacionOrigen.nombreCliente}">Cliente</span></strong>
-        (<span th:text="${cotizacionOrigen.fechaTexto + ', ' + cotizacionOrigen.horaTexto}">fecha</span>).
-        Ya van el cliente, el teléfono, la dirección, el vendedor y las notas.
-        <strong>Revisa y llena lo que falta:</strong> cédula, productos, precios, fecha de entrega y abono.
-    </div>
+    <form method="post" action="/cotizaciones/guardar" class="card shadow-sm" id="formCita">
+        <div class="card-body">
+            <input type="hidden" name="id" th:value="${cita.id}">
 
-    <form th:action="@{/almacen/guardar}" th:object="${pedidoTienda}" method="post"
-          class="card-formulario p-4">
-        <input type="hidden" name="cotizacionId" th:if="${cotizacionOrigen != null}" th:value="${cotizacionOrigen.id}">
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Cliente</label>
-                <input type="text" th:field="*{nombreCliente}" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Cédula</label>
-                <input type="text" th:field="*{cedula}" class="form-control" placeholder="Ej: 1234567890">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Teléfono</label>
-                <input type="text" th:field="*{telefono}" class="form-control">
-            </div>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label fw-bold">Dirección</label>
-            <input type="text" th:field="*{direccion}" class="form-control">
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label fw-bold">Descripción</label>
-            <textarea th:field="*{descripcion}" class="form-control" rows="2"
-                      placeholder="Ej: Persianas para sala y comedor, instalación incluida"></textarea>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Vendedor</label>
-                <!-- Agregamos la clase "campo-vendedor-select" y "campo-selector" -->
-                <div class="campo-selector">
-                    <select th:field="*{vendedor}" class="form-select campo-vendedor-select" required>
-                        <option value="">-- Selecciona --</option>
-                        <option value="Fabián Andrés">Fabián Andrés</option>
-                        <option value="Carlos Andrés">El Mono</option>
-                        <option value="__OTRO__">✏️ Otro (escribir)</option>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoFecha">Día *</label>
+                    <input type="date" name="fecha" id="campoFecha" class="form-control" required
+                           th:value="${fechaValor}">
+                    <div class="form-text" id="avisoDomingo" style="display:none;color:#b02a37">Los domingos no se agendan cotizaciones.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoHora">Hora *</label>
+                    <select name="hora" id="campoHora" class="form-select" required>
+                        <option value="">– Escoge la hora –</option>
+                        <option th:each="o : ${opcionesHora}" th:value="${o.valor}"
+                                th:text="${o.ocupada} ? ${o.texto + ' · ocupada'} : ${o.texto}"
+                                th:disabled="${o.ocupada}" th:selected="${o.elegida}">8:30 am</option>
                     </select>
-                    <div class="campo-manual d-none">
-                        <input type="text" class="form-control campo-vendedor-manual" autocomplete="off"
-                               placeholder="Escribe el nombre del vendedor..." th:field="*{vendedor}" disabled>
-                        <button type="button" class="btn-volver-lista" title="Volver a la lista">↩</button>
-                    </div>
+                    <div class="form-text">Cada cotización ocupa 30 minutos.</div>
+                </div>
+
+                <div class="col-sm-7">
+                    <label class="form-label fw-semibold" for="campoNombre">Nombre del cliente *</label>
+                    <input type="text" name="nombreCliente" id="campoNombre" class="form-control" required maxlength="150"
+                           th:value="${cita.nombreCliente}" placeholder="Nombre y apellido">
+                </div>
+                <div class="col-sm-5">
+                    <label class="form-label fw-semibold" for="campoCelular">Celular *</label>
+                    <input type="tel" name="celular" id="campoCelular" class="form-control" required maxlength="40"
+                           th:value="${cita.celular}" placeholder="300 000 0000">
+                </div>
+
+                <div class="col-sm-7">
+                    <label class="form-label fw-semibold" for="campoDireccion">Dirección *</label>
+                    <input type="text" name="direccion" id="campoDireccion" class="form-control" required maxlength="200"
+                           th:value="${cita.direccion}" placeholder="Calle, carrera, número, apto…">
+                </div>
+                <div class="col-sm-5">
+                    <label class="form-label fw-semibold" for="campoBarrio">Barrio / ciudad *</label>
+                    <input type="text" name="barrio" id="campoBarrio" class="form-control" required maxlength="150"
+                           th:value="${cita.barrio}" placeholder="Barrio, conjunto o municipio">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="campoUbicacion">Ubicación exacta <small class="text-muted fw-normal">(opcional)</small></label>
+                    <input type="text" name="ubicacion" id="campoUbicacion" class="form-control" maxlength="400"
+                           th:value="${cita.ubicacion}" placeholder="Pega el link de ubicación que mandó el cliente, o coordenadas: 4.5338, -75.6811">
+                    <div class="form-text">No es obligatorio. Solo si la pones se muestra el mapa (y el botón para verlo) en la cita, en el chat y en el mensaje de WhatsApp.</div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoAsesor">Asesor *</label>
+                    <input type="text" name="asesor" id="campoAsesor" class="form-control" required maxlength="100"
+                           th:value="${cita.asesor}" placeholder="Quién va a cotizar">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label fw-semibold" for="campoVendedor">Vendedor *</label>
+                    <input type="text" name="vendedor" id="campoVendedor" class="form-control" required maxlength="100"
+                           th:value="${cita.vendedor}" placeholder="Quién atiende al cliente">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="campoNotas">Notas / observaciones <small class="text-muted fw-normal">(opcional)</small></label>
+                    <textarea name="notas" id="campoNotas" class="form-control" rows="3" maxlength="1000"
+                              th:text="${cita.notas}" placeholder="Qué quiere cotizar, cuántas ventanas, cómo llegar…"></textarea>
                 </div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Fabricante</label>
-                <input type="text" th:field="*{fabrica}" class="form-control" placeholder="Ej: Fábrica propia, Proveedor X">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Método de pago</label>
-                <input type="text" th:field="*{metodoPago}" class="form-control">
-            </div>
         </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <label class="form-label fw-bold">Fecha de inicio del pedido <small class="text-muted">(opcional)</small></label>
-                <input type="datetime-local" th:field="*{fechaPedido}" class="form-control">
-                <small class="text-muted" style="font-size:0.76rem;">Déjalo vacío para usar la fecha y hora actuales.</small>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label fw-bold">Fecha de entrega</label>
-                <input type="datetime-local" th:field="*{fechaEntrega}" class="form-control">
-            </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Descuento</label>
-                <input type="number" step="0.01" min="0" th:field="*{descuento}" class="form-control money-input">
-                <small class="preview-precio"></small>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Abono</label>
-                <input type="number" step="0.01" min="0" th:field="*{abono}" class="form-control money-input">
-                <small class="preview-precio"></small>
-            </div>
-            <!-- Si hay abono: a qué cuenta entró. Queda anotado solo en Contabilidad -->
-            <div class="col-md-4">
-                <label class="form-label fw-bold" for="cuentaAbonoId">¿A qué cuenta entró el abono?</label>
-                <select id="cuentaAbonoId" name="cuentaAbonoId" class="form-select">
-                    <option value="">Elige…</option>
-                    <option th:each="c : ${cuentasContables}" th:value="${c.id}" th:text="${c.nombre}">NEQUI</option>
-                </select>
-                <small class="text-muted">Solo si hay abono. Se anota solo en Contabilidad.</small>
-            </div>
-        </div>
-
-        <hr>
-        <h5 class="mb-1">Productos</h5>
-        <p class="text-muted mb-3" style="font-size:0.82rem;">
-            Cantidad y precios deben ser mayores a 0. "Precio venta" es lo que se le cobra al cliente,
-            "Precio fábrica" es lo que te cobra el fabricante por esa línea. Elige de la lista; si no está
-            lo que buscas, selecciona "Otro (escribir)" y escríbelo tú mismo.
-        </p>
-
-        <div class="table-responsive">
-        <table class="table table-sm" id="tablaDetalles">
-            <thead>
-                <tr>
-                    <th>Producto</th>
-                    <th>Material</th>
-                    <th>Cantidad</th>
-                    <th>Precio venta (u.)</th>
-                    <th>Precio fábrica (u.)</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody id="cuerpoDetalles">
-                <tr th:each="detalle, iter : *{detalles}">
-                    <td>
-                        <div class="campo-selector">
-                            <select class="form-select form-select-sm text-uppercase campo-producto-select"
-                                    th:field="*{detalles[__${iter.index}__].producto}">
-                                <option value="">-- Selecciona --</option>
-                                <option value="PERSIANA VERTICAL">PERSIANA VERTICAL</option>
-                                <option value="PANEL JAPONÉS">PANEL JAPONÉS</option>
-                                <option value="SHEER ELEGANCE">SHEER ELEGANCE</option>
-                                <option value="BLACKOUT ENROLLABLE">BLACKOUT ENROLLABLE</option>
-                                <option value="MINI PERSIANA">MINI PERSIANA</option>
-                                <option value="MACRO MADERA">MACRO MADERA</option>
-                                <option value="CORTINA DE ONDA SERENA">CORTINA DE ONDA SERENA</option>
-                                <option value="TOLDOS VERTICALES">TOLDOS VERTICALES</option>
-                                <option value="ENROLLABLE">ENROLLABLE</option>
-                                <option value="__OTRO__">✏️ Otro (escribir)</option>
-                            </select>
-                            <div class="campo-manual d-none">
-                                <input type="text" class="form-control form-control-sm text-uppercase campo-producto-manual"
-                                       autocomplete="off" placeholder="Escribe el producto..."
-                                       th:field="*{detalles[__${iter.index}__].producto}">
-                                <button type="button" class="btn-volver-lista" title="Volver a la lista">↩</button>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="campo-selector">
-                            <select class="form-select form-select-sm text-uppercase campo-material-select"
-                                    th:field="*{detalles[__${iter.index}__].material}">
-                                <option value="">-- Selecciona --</option>
-                                <option value="POLIÉSTER">POLIÉSTER</option>
-                                <option value="MADERA">MADERA</option>
-                                <option value="BLACKOUT">BLACKOUT</option>
-                                <option value="SCREEN">SCREEN</option>
-                                <option value="__OTRO__">✏️ Otro (escribir)</option>
-                            </select>
-                            <div class="campo-manual d-none">
-                                <input type="text" class="form-control form-control-sm text-uppercase campo-material-manual"
-                                       autocomplete="off" placeholder="Escribe el material..."
-                                       th:field="*{detalles[__${iter.index}__].material}">
-                                <button type="button" class="btn-volver-lista" title="Volver a la lista">↩</button>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <input type="number" class="form-control form-control-sm" min="1" step="1" required
-                               th:field="*{detalles[__${iter.index}__].cantidad}">
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0.01" class="form-control form-control-sm money-input" required
-                               th:field="*{detalles[__${iter.index}__].precioUnitario}">
-                        <small class="preview-precio"></small>
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0" class="form-control form-control-sm money-input"
-                               th:field="*{detalles[__${iter.index}__].precioFabricaUnitario}">
-                        <small class="preview-precio"></small>
-                    </td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
-        </div>
-
-        <button type="button" class="btn btn-sm btn-outline-dark mb-3" onclick="agregarFilaProducto()">
-            + Agregar producto
-        </button>
-
-        <div class="resumen-total">
-            <div class="fila-resumen">
-                <span>Total productos</span>
-                <span id="totalProductos">$ 0</span>
-            </div>
-            <div class="fila-resumen">
-                <span>Descuento</span>
-                <span id="totalDescuento">$ 0</span>
-            </div>
-            <hr>
-            <div class="fila-total">
-                <span>Total a pagar</span>
-                <span id="totalAPagar">$ 0</span>
-            </div>
-            <div class="fila-resumen mt-2">
-                <span>Abono</span>
-                <span id="totalAbono">$ 0</span>
-            </div>
-            <div class="fila-resumen fila-debe">
-                <span>Queda debiendo</span>
-                <span id="totalSaldo">$ 0</span>
-            </div>
-            <hr>
-            <div class="fila-resumen">
-                <span>Costo fábrica <small>(precio fábrica × cantidad)</small></span>
-                <span id="totalCostoFabrica">$ 0</span>
-            </div>
-            <div class="fila-resumen fila-utilidad">
-                <span>Utilidad</span>
-                <span id="totalUtilidad">$ 0</span>
-            </div>
-        </div>
-
-        <div class="mt-4">
-            <button type="submit" class="btn btn-success w-100">Guardar Pedido</button>
-            <a href="/almacen/listado" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a href="/cotizaciones" class="btn btn-outline-secondary no-token">Cancelar</a>
+            <button type="submit" class="btn btn-primary" th:text="${esNueva} ? 'Agendar cotización' : 'Guardar cambios'">Agendar</button>
         </div>
     </form>
 </div>
-
-<script th:inline="javascript">
-    let indiceDetalle = /*[[${pedidoTienda.detalles.size()}]]*/ 0;
-</script>
-<script src="/js/almacen/pedido_form.js"></script>
-<script src="/js/almacen/abono_cuenta.js"></script>
-<script src="/js/token-nav.js"></script>
+<script src="/js/cotizaciones/cotizaciones.js?v=3"></script>
 </body>
 </html>

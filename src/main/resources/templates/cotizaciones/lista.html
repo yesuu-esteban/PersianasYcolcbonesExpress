@@ -6,7 +6,7 @@
     <title>Almacén · Lista de cotizaciones</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=3" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=4" rel="stylesheet">
     <!-- Paleta del módulo Almacén (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -28,16 +28,18 @@
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-    <!-- Pestañas de estado (con cuántas hay) -->
+    <!-- Un recuadro por estado (con cuántas hay): al tocarlo, la lista muestra solo ese estado -->
     <div class="estados-tabs mb-3">
-        <a th:href="@{/cotizaciones/lista(buscar=${buscar}, mes=${mes})}" class="estado-tab no-token"
+        <a th:href="@{/cotizaciones/lista(buscar=${buscar}, mes=${mes})}" class="estado-tab tab-todas no-token"
            th:classappend="${estado == ''} ? 'activa'">
-            Todas <span class="cuenta-tab" th:text="${totalBusqueda}">0</span>
+            <span class="tab-nombre">📋 Todas</span>
+            <span class="tab-numero" th:text="${totalBusqueda}">0</span>
         </a>
         <a th:each="e : ${estados}" th:href="@{/cotizaciones/lista(estado=${e.codigo}, buscar=${buscar}, mes=${mes})}"
-           class="estado-tab no-token" th:classappend="${estado == e.codigo} ? 'activa'">
-            <span th:text="${e.icono + ' ' + e.nombre}">Vendida</span>
-            <span class="cuenta-tab" th:text="${e.cantidad}">0</span>
+           class="estado-tab no-token"
+           th:classappend="${'tab-' + #strings.toLowerCase(#strings.replace(e.codigo, '_', '-'))} + ${estado == e.codigo ? ' activa' : ''}">
+            <span class="tab-nombre" th:text="${e.icono + ' ' + e.nombre}">Vendida</span>
+            <span class="tab-numero" th:text="${e.cantidad}">0</span>
         </a>
     </div>
 

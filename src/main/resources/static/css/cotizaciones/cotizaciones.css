@@ -168,23 +168,36 @@
     text-decoration: none;
 }
 
-/* Pestañas de estado de la lista */
-.estados-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.estado-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: var(--v-suave, #555);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 0.88rem;
+/* Recuadros de estado de la lista (uno por estado, con su número) */
+.estados-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
 }
-.estado-tab:hover { border-color: var(--v-accent, #ec1561); color: #fff; }
-.estado-tab.activa { background: linear-gradient(135deg, var(--v-accent, #ec1561), var(--v-accent2, #a5107f)); border-color: transparent; color: #fff; }
-.cuenta-tab { background: rgba(0, 0, 0, 0.25); border-radius: 999px; padding: 0 7px; font-size: 0.78rem; }
+.estado-tab {
+    --c: #cbb8e0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--c) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+    border-left: 5px solid var(--c);
+    color: var(--v-texto, #222);
+    text-decoration: none;
+    transition: transform .1s, background .1s;
+}
+.estado-tab:hover { background: color-mix(in srgb, var(--c) 20%, transparent); color: #fff; transform: translateY(-1px); }
+.estado-tab .tab-nombre { font-weight: 700; font-size: 0.9rem; }
+.estado-tab .tab-numero { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--c); }
+.estado-tab.activa { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+.estado-tab.tab-todas      { --c: #ff4d94; }
+.estado-tab.tab-agendada   { --c: #4dabf7; }
+.estado-tab.tab-vendida    { --c: #2ecc71; }
+.estado-tab.tab-en-espera  { --c: #ffc107; }
+.estado-tab.tab-aplazada   { --c: #f08c00; }
+.estado-tab.tab-cancelada  { --c: #e74c3c; }
 .tabla-cotizaciones td { vertical-align: top; }
 
 /* Calendario: color de la cita según su estado */
