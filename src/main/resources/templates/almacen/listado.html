@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css?v=4">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=5">
 </head>
 <body>
 <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -111,69 +111,68 @@
 
         <div class="table-wrapper">
         <table class="table table-hover align-middle table-sm mb-0">
+            <!-- Columnas agrupadas (antes eran 23 y el Estado quedaba por fuera de la pantalla):
+                 cada casilla junta lo que va junto, así se ve TODO el pedido, con su estado, sin deslizar. -->
             <thead>
                 <tr>
                     <th></th>
                     <th>#</th>
                     <th>Cliente</th>
-                    <th>Cédula</th>
-                    <th>Dirección</th>
-                    <th class="col-descripcion">Descripción</th>
-                    <th>Teléfono</th>
+                    <th class="col-descripcion">Dirección y descripción</th>
                     <th>Vendedor</th>
-                    <th>Fabricante</th>
-                    <th>Fecha pedido</th>
-                    <th>Fecha entrega</th>
-                    <th>Total</th>
-                    <th>Descuento</th>
-                    <th>Precio Cliente</th>
-                    <th>Costo fábrica</th>
-                    <th>Utilidad</th>
-                    <th>Abono</th>
-                    <th>Saldo</th>
-                    <th>Pago</th>
-                    <th>Método de pago</th>
+                    <th>Fechas</th>
+                    <th>Valores</th>
+                    <th>Abono y saldo</th>
                     <th>Estado</th>
-                    <th>Cambiar estado</th>
                     <th th:if="${puedeCrearPedidos}">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 <th:block th:each="p, iter : ${pedidos}">
                     <tr>
-                        <td class="d-flex gap-1">
-                            <button type="button" class="btn btn-sm btn-outline-secondary btn-ver-detalle"
-                                    th:data-bs-toggle="collapse"
-                                    th:data-bs-target="'#detalle-' + ${p.id}"
-                                    title="Ver productos">
-                                🧾
-                            </button>
-                            <a th:href="@{/almacen/imprimir/{id}(id=${p.id})}" data-imprimir-aqui
-                               class="btn btn-sm btn-outline-secondary" title="Imprimir pedido (Ctrl + clic para verlo antes)">🖨️</a>
-                            <a th:href="@{/almacen/compartir/{id}(id=${p.id})}"
-                               class="btn btn-sm btn-outline-success" title="Compartir por WhatsApp">📲</a>
+                        <td class="celda-botones">
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-ver-detalle"
+                                        th:data-bs-toggle="collapse"
+                                        th:data-bs-target="'#detalle-' + ${p.id}"
+                                        title="Ver productos">
+                                    🧾
+                                </button>
+                                <a th:href="@{/almacen/imprimir/{id}(id=${p.id})}" data-imprimir-aqui
+                                   class="btn btn-sm btn-outline-secondary" title="Imprimir pedido (Ctrl + clic para verlo antes)">🖨️</a>
+                                <a th:href="@{/almacen/compartir/{id}(id=${p.id})}"
+                                   class="btn btn-sm btn-outline-success" title="Compartir por WhatsApp">📲</a>
+                            </div>
                         </td>
                         <!-- El número de fila ahora se calcula respecto a la página actual, no solo al índice local -->
                         <td th:text="${(paginaActual * 10) + iter.count}"></td>
-                        <td>
-                            <span th:text="${p.nombreCliente}"></span>
+                        <!-- Cliente: nombre, cédula y teléfono -->
+                        <td class="celda-cliente">
+                            <div class="fw-bold" th:text="${p.nombreCliente}"></div>
+                            <div class="dato-chico" th:unless="${#strings.isEmpty(p.cedula)}" th:text="'CC ' + ${p.cedula}"></div>
+                            <div class="dato-chico" th:unless="${#strings.isEmpty(p.telefono)}" th:text="'📞 ' + ${p.telefono}"></div>
                         </td>
-                        <td th:text="${p.cedula}"></td>
-                        <td th:text="${p.direccion}"></td>
+                        <!-- Dirección y descripción -->
                         <td class="col-descripcion">
+                            <div class="dato-chico" th:unless="${#strings.isEmpty(p.direccion)}" th:text="'📍 ' + ${p.direccion}"></div>
                             <div class="desc-texto" th:id="'desc-' + ${p.id}" th:text="${p.descripcion}"></div>
                             <button type="button" class="btn-desc-toggle" style="display:none;"
                                     th:if="${p.descripcion != null and p.descripcion != ''}"
                                     th:onclick="'toggleDescripcion(' + ${p.id} + ', this)'">Ver más</button>
                         </td>
-                        <td th:text="${p.telefono}"></td>
-                        <td th:text="${p.vendedor}"></td>
-                        <td th:text="${p.fabrica}"></td>
-                        <td th:text="${#temporals.format(p.fechaPedido, 'dd/MM/yyyy HH:mm')}"></td>
+                        <!-- Vendedor y fabricante -->
+                        <td>
+                            <div th:text="${p.vendedor}"></div>
+                            <div class="dato-chico" th:unless="${#strings.isEmpty(p.fabrica)}" th:text="'🏭 ' + ${p.fabrica}"></div>
+                        </td>
+                        <!-- Fechas: pedido y entrega (con "Cambiar") -->
                         <td class="celda-entrega">
-                            <span th:if="${p.fechaEntrega != null}"
-                                  th:text="${#temporals.format(p.fechaEntrega, 'dd/MM/yyyy HH:mm')}"></span>
-                            <span th:unless="${p.fechaEntrega != null}" class="text-muted">Sin definir</span>
+                            <div class="dato-chico">Pedido: <span th:text="${#temporals.format(p.fechaPedido, 'dd/MM/yyyy HH:mm')}"></span></div>
+                            <div>Entrega:
+                                <strong th:if="${p.fechaEntrega != null}"
+                                        th:text="${#temporals.format(p.fechaEntrega, 'dd/MM/yyyy HH:mm')}"></strong>
+                                <span th:unless="${p.fechaEntrega != null}" class="text-muted">Sin definir</span>
+                            </div>
                             <!-- Cambiar solo la fecha de entrega (el admin de la tienda también puede) -->
                             <details class="cambiar-entrega">
                                 <summary title="Cambiar la fecha de entrega">✏️ Cambiar</summary>
@@ -185,35 +184,44 @@
                                 </form>
                             </details>
                         </td>
-                        <td th:text="${#numbers.formatDecimal(p.total, 1, 'POINT', 0, 'NONE')}"></td>
-                        <td th:text="${#numbers.formatDecimal(p.descuento, 1, 'POINT', 0, 'NONE')}"></td>
-                        <td th:text="${#numbers.formatDecimal(p.precioCliente, 1, 'POINT', 0, 'NONE')}"></td>
-                        <td th:text="${#numbers.formatDecimal(costoFabricaPorPedido[p.id], 1, 'POINT', 0, 'NONE')}"
-                            th:classappend="${costoFabricaPorPedido[p.id].signum() == 0} ? 'text-warning'"
-                            th:title="${costoFabricaPorPedido[p.id].signum() == 0} ? 'Este pedido no tiene precio de fábrica: llénalo con ✏️' : 'Suma del precio fábrica × cantidad de cada producto'"></td>
-                        <td class="fw-bold" th:text="${#numbers.formatDecimal(utilidadPorPedido[p.id], 1, 'POINT', 0, 'NONE')}"></td>
-                        <td>
-                            <div class="mb-1 fw-bold" th:text="${#numbers.formatDecimal(p.abono, 1, 'POINT', 0, 'NONE')}"></div>
-                            <form th:action="@{/almacen/abonar/{id}(id=${p.id})}" method="post" class="d-flex gap-1">
-                                <input type="number" step="0.01" min="0.01" name="monto"
-                                       placeholder="+ monto" class="form-control form-control-sm" style="width:90px;">
+                        <!-- Valores: total, descuento, precio al cliente, costo de fábrica y utilidad -->
+                        <td class="celda-valores">
+                            <div class="fila-valor"><span>Total</span><span th:text="${#numbers.formatDecimal(p.total, 1, 'POINT', 0, 'NONE')}"></span></div>
+                            <div class="fila-valor" th:if="${p.descuento != null and p.descuento.signum() > 0}"><span>Descuento</span><span th:text="'− ' + ${#numbers.formatDecimal(p.descuento, 1, 'POINT', 0, 'NONE')}"></span></div>
+                            <div class="fila-valor fw-bold"><span>Cliente</span><span th:text="${#numbers.formatDecimal(p.precioCliente, 1, 'POINT', 0, 'NONE')}"></span></div>
+                            <div class="fila-valor" th:classappend="${costoFabricaPorPedido[p.id].signum() == 0} ? 'text-warning'"
+                                 th:title="${costoFabricaPorPedido[p.id].signum() == 0} ? 'Este pedido no tiene precio de fábrica: llénalo con ✏️' : 'Suma del precio fábrica × cantidad de cada producto'">
+                                <span>Costo fábrica</span><span th:text="${#numbers.formatDecimal(costoFabricaPorPedido[p.id], 1, 'POINT', 0, 'NONE')}"></span></div>
+                            <div class="fila-valor fila-utilidad"><span>Utilidad</span><span th:text="${#numbers.formatDecimal(utilidadPorPedido[p.id], 1, 'POINT', 0, 'NONE')}"></span></div>
+                        </td>
+                        <!-- Abono, saldo, pago y método -->
+                        <td class="celda-abono">
+                            <div class="fila-valor"><span>Abono</span><strong th:text="${#numbers.formatDecimal(p.abono, 1, 'POINT', 0, 'NONE')}"></strong></div>
+                            <div class="fila-valor"><span>Saldo</span><strong th:text="${#numbers.formatDecimal(p.saldo, 1, 'POINT', 0, 'NONE')}"></strong></div>
+                            <div class="mt-1">
+                                <span class="badge"
+                                      th:classappend="${p.estadoPago == 'Pagado Completo' ? 'badge-pagado' : 'badge-pendiente'}"
+                                      th:text="${p.estadoPago}"></span>
+                                <span class="dato-chico" th:unless="${#strings.isEmpty(p.metodoPago)}" th:text="${p.metodoPago}"></span>
+                            </div>
+                            <!-- Agregar abono: se abre con "＋ Abonar" (así la columna no es tan ancha) -->
+                            <details class="cambiar-entrega abonar">
+                                <summary title="Agregar un abono">＋ Abonar</summary>
+                            <form th:action="@{/almacen/abonar/{id}(id=${p.id})}" method="post" class="d-flex flex-wrap gap-1 mt-1 form-abono">
+                                <input type="number" step="0.01" min="0.01" name="monto" required
+                                       placeholder="+ monto" class="form-control form-control-sm" style="width:100px;">
                                 <!-- A qué cuenta entró: el abono queda anotado solo en Contabilidad -->
-                                <select name="cuentaId" class="form-select form-select-sm" style="width:118px;" required
+                                <select name="cuentaId" class="form-select form-select-sm" style="width:110px;" required
                                         title="¿A qué cuenta entró el abono?" aria-label="Cuenta a la que entró el abono">
                                     <option value="">Cuenta…</option>
                                     <option th:each="c : ${cuentasContables}" th:value="${c.id}" th:text="${c.nombre}">NEQUI</option>
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-outline-success" title="Agregar abono">+</button>
+                                <button type="submit" class="btn btn-sm btn-outline-success" title="Agregar abono">💾</button>
                             </form>
+                            </details>
                         </td>
-                        <td th:text="${#numbers.formatDecimal(p.saldo, 1, 'POINT', 0, 'NONE')}"></td>
-                        <td>
-                            <span class="badge"
-                                  th:classappend="${p.estadoPago == 'Pagado Completo' ? 'badge-pagado' : 'badge-pendiente'}"
-                                  th:text="${p.estadoPago}"></span>
-                        </td>
-                        <td th:text="${p.metodoPago}"></td>
-                        <td>
+                        <!-- Estado (con su razón) y cambiarlo -->
+                        <td class="celda-estado">
                             <span class="badge"
                                   th:classappend="${p.estado == 'Pendiente' ? 'badge-estado-pendiente' :
                                                    (p.estado == 'Pedido' ? 'badge-estado-pedido' :
@@ -224,11 +232,9 @@
                                   th:text="${p.estado == 'Garantía' ? '🛠️ Garantía' : (p.estado == 'Cancelado' ? '❌ Cancelado' : p.estado)}"></span>
                             <div class="razon-estado" th:if="${razonPorPedido != null and razonPorPedido[p.id] != null}"
                                  th:text="'Razón: ' + ${razonPorPedido[p.id]}"></div>
-                        </td>
-                        <td>
                             <form th:action="@{/almacen/actualizar-estado/{id}(id=${p.id})}" method="post"
-                                  class="d-flex flex-wrap gap-1 form-estado" th:data-actual="${p.estado}">
-                                <select name="estado" class="form-select form-select-sm" style="width:140px;">
+                                  class="d-flex flex-wrap gap-1 form-estado mt-1" th:data-actual="${p.estado}">
+                                <select name="estado" class="form-select form-select-sm" style="width:125px;" aria-label="Cambiar estado">
                                     <option value="Pendiente" th:selected="${p.estado == 'Pendiente'}">Pendiente</option>
                                     <option value="Pedido"     th:selected="${p.estado == 'Pedido'}">Pedido</option>
                                     <option value="En Bodega"  th:selected="${p.estado == 'En Bodega'}">En Bodega</option>
@@ -237,21 +243,23 @@
                                     <option value="Garantía"   th:selected="${p.estado == 'Garantía'}">🛠️ Garantía</option>
                                     <option value="Cancelado"  th:selected="${p.estado == 'Cancelado'}">❌ Cancelado</option>
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-outline-primary">💾</button>
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Guardar estado">💾</button>
                                 <input type="text" name="motivo" class="form-control form-control-sm campo-razon" maxlength="500"
                                        placeholder="¿Por qué? (obligatorio)" hidden>
                             </form>
                         </td>
                         <td th:if="${puedeCrearPedidos}">
-                            <a th:href="@{/almacen/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-secondary">✏️</a>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                    data-bs-toggle="modal" data-bs-target="#modalEliminarTienda"
-                                    th:attr="data-id=${p.id}, data-cliente=${p.nombreCliente}">🗑️</button>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/almacen/editar/{id}(id=${p.id})}" class="btn btn-sm btn-outline-secondary" title="Editar">✏️</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                        data-bs-toggle="modal" data-bs-target="#modalEliminarTienda"
+                                        th:attr="data-id=${p.id}, data-cliente=${p.nombreCliente}">🗑️</button>
+                            </div>
                         </td>
                     </tr>
 
                     <tr class="fila-detalle-productos">
-                        <td colspan="23" class="p-0">
+                        <td colspan="10" class="p-0">
                             <div class="collapse" th:id="'detalle-' + ${p.id}">
                                 <div class="p-3">
                                     <p class="titulo-detalle-productos mb-2" style="font-size:0.85rem;">Productos del pedido</p>
