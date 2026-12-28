@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="'Pedido #' + ${o.numero} + ' · Producción'">Pedido · Producción</title>
-    <link rel="stylesheet" href="/css/produccion/produccion.css?v=1">
+    <link rel="stylesheet" href="/css/produccion/produccion.css?v=2">
 </head>
 <body>
 <!-- Ficha de UN pedido para los trabajadores (la abre el QR de la orden impresa). Sin precios. -->
@@ -33,16 +33,38 @@
             <span th:text="${o.cliente}">HENRY ARCE</span>
         </div>
         <div class="pr-orden-sub"><span th:text="${o.resumen}">6 persianas</span> · <span th:text="${o.fecha}">23/12/2026</span></div>
+        <div class="pr-progreso-grande" th:if="${totalFabricados > 0}">
+            <span th:text="'✔ ' + ${totalFinalizados} + ' de ' + ${totalFabricados} + ' finalizados'">✔ 4 de 6 finalizados</span>
+            <span th:if="${totalDespachados > 0}" th:text="'🚚 ' + ${totalDespachados} + ' de ' + ${totalFabricados} + ' despachados'"></span>
+        </div>
 
         <ul class="pr-lista-productos">
             <th:block th:each="p : ${o.items}">
-                <li th:unless="${p.ventaDirecta}" th:classappend="${p.ensamblado} ? 'hecho'">
+                <li th:unless="${p.ventaDirecta}" th:id="'producto-' + ${p.id}"
+                    th:classappend="(${p.ensamblado == true} ? 'hecho' : '') + (${productoResaltado != null and productoResaltado == p.id} ? ' resaltado' : '')">
                     <strong th:text="${#strings.isEmpty(p.descripcion)} ? 'Producto' : ${p.descripcion}">H1</strong>
                     <span class="pr-chip" th:text="${p.rielOndaSerena} ? 'RIEL' : ${p.tipoSistema}">SIN CABEZAL</span>
                     <span th:text="${p.rielOndaSerena} ? ${p.ancho + ' m'} : ${p.ancho + ' × ' + p.altura + ' m'}">3.2 × 1.4 m</span>
                     <span th:unless="${#strings.isEmpty(p.colorTelaDeseado)}" th:text="'· ' + ${p.colorTelaDeseado}">· Gris</span>
                     <span th:unless="${#strings.isEmpty(p.ladoControl)}" th:text="'· ' + ${p.ladoControl}">· Mando derecho</span>
                     <span th:if="${p.alContrario}" class="pr-chip pr-chip-aviso">🔄 Al contrario</span>
+                    <!-- Estado y botón de ESTE producto (lo mismo que escanear su etiqueta) -->
+                    <span class="pr-prod-accion">
+                        <span th:if="${p.despachado == true}" class="pr-chip pr-chip-ok">🚚 Despachado</span>
+                        <span th:if="${p.ensamblado == true and p.despachado != true}" class="pr-chip pr-chip-ok">✔ Finalizado</span>
+                        <form th:if="${p.ensamblado != true}" method="post" action="/produccion/finalizar">
+                            <input type="hidden" name="productos" th:value="${p.id}">
+                            <input type="hidden" name="volver" value="orden">
+                            <input type="hidden" name="ficha" th:value="${o.numero}">
+                            <button type="submit" class="pr-btn pr-btn-mini pr-btn-accion">✔ Finalizar este</button>
+                        </form>
+                        <form th:if="${p.ensamblado == true and p.despachado != true and o.finalizada}" method="post" action="/produccion/despachar">
+                            <input type="hidden" name="productos" th:value="${p.id}">
+                            <input type="hidden" name="volver" value="orden">
+                            <input type="hidden" name="ficha" th:value="${o.numero}">
+                            <button type="submit" class="pr-btn pr-btn-mini pr-btn-despachar">🚚 Despachar este</button>
+                        </form>
+                    </span>
                 </li>
                 <li th:if="${p.ventaDirecta}" class="venta">➕ Venta directa: <span th:text="${p.descripcion}"></span></li>
             </th:block>
@@ -52,12 +74,14 @@
         <form th:if="${!o.soloVenta and !o.finalizada}" method="post" action="/produccion/finalizar" class="pr-ficha-accion">
             <input type="hidden" name="ordenes" th:value="${o.numero}">
             <input type="hidden" name="volver" value="orden">
-            <button type="submit" class="pr-btn pr-btn-accion pr-btn-grande">✔ Marcar FINALIZADO</button>
+            <input type="hidden" name="ficha" th:value="${o.numero}">
+            <button type="submit" class="pr-btn pr-btn-accion pr-btn-grande">✔ Marcar TODO el pedido FINALIZADO</button>
         </form>
         <form th:if="${!o.soloVenta and o.finalizada and !o.despachada}" method="post" action="/produccion/despachar" class="pr-ficha-accion">
             <input type="hidden" name="ordenes" th:value="${o.numero}">
             <input type="hidden" name="volver" value="orden">
-            <button type="submit" class="pr-btn pr-btn-despachar pr-btn-grande">🚚 Marcar DESPACHADO</button>
+            <input type="hidden" name="ficha" th:value="${o.numero}">
+            <button type="submit" class="pr-btn pr-btn-despachar pr-btn-grande">🚚 Marcar TODO el pedido DESPACHADO</button>
         </form>
         <div th:if="${o.despachada}" class="pr-alerta pr-ok">✅ Este pedido ya está despachado.</div>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Producción · Fábrica</title>
-    <link rel="stylesheet" href="/css/produccion/produccion.css?v=1">
+    <link rel="stylesheet" href="/css/produccion/produccion.css?v=2">
 </head>
 <body>
 <!-- ═══════════════════════════════════════════════════════════════
@@ -42,10 +42,13 @@
         <input type="search" id="buscarPedido" class="pr-buscar" placeholder="Buscar # o cliente…" autocomplete="off">
     </div>
     <p class="pr-ayuda" th:if="${ver == 'finalizar'}">
-        Marca los pedidos que ya <strong>terminaste</strong> (o escanea el QR de su orden) y toca <strong>Finalizar</strong>.
+        Marca los pedidos que ya <strong>terminaste</strong> y toca <strong>Finalizar</strong>.
+        📷 El QR de la <strong>orden de pedido</strong> marca TODO el pedido; el QR de cada <strong>etiqueta</strong> marca solo ese producto
+        (si faltan etiquetas por escanear, el pedido queda <strong>en proceso</strong>).
     </p>
     <p class="pr-ayuda" th:if="${ver == 'despachar'}">
-        Marca los pedidos que <strong>salen</strong> (o escanea el QR de su orden o etiqueta) y toca <strong>Despachar</strong>.
+        Marca los pedidos que <strong>salen</strong> y toca <strong>Despachar</strong>.
+        📷 El QR de la <strong>orden</strong> despacha TODO el pedido; el de cada <strong>etiqueta</strong>, solo ese producto.
     </p>
 
     <div th:if="${#lists.isEmpty(ordenes)}" class="pr-vacio"
@@ -67,22 +70,30 @@
                 </span>
                 <span class="pr-estado" th:if="${o.estado == 'En proceso'}">En proceso</span>
             </label>
-            <div class="pr-orden-sub">
+            <div class="pr-orden-sub"
+                 th:with="totalFab=${o.items.?[!ventaDirecta].size()},
+                          listos=${ver == 'finalizar' ? o.items.?[!ventaDirecta and ensamblado == true].size() : o.items.?[!ventaDirecta and despachado == true].size()}">
                 <span th:text="${o.resumen}">6 persianas</span> · <span th:text="${o.fecha}">23/12/2026</span>
                 · <a th:href="@{/produccion/orden/{n}(n=${o.numero})}">Ver ficha</a>
+                <span class="pr-progreso" th:if="${listos > 0}"
+                      th:text="${listos + ' de ' + totalFab + (ver == 'finalizar' ? ' listos' : ' despachados')}">2 de 6 listos</span>
+                <!-- Lo escaneado con las etiquetas (lo llena produccion.js) -->
+                <span class="pr-escaneo" hidden></span>
             </div>
             <details class="pr-productos">
                 <summary th:text="'Ver productos (' + ${o.totalProductos} + ')'">Ver productos</summary>
                 <ul>
                     <th:block th:each="p : ${o.items}">
-                        <li th:unless="${p.ventaDirecta}" th:classappend="${p.ensamblado} ? 'hecho'">
+                        <li th:unless="${p.ventaDirecta}" th:data-producto="${p.id}" th:data-nombre="${p.descripcion}"
+                            th:classappend="${(ver == 'finalizar' ? p.ensamblado : p.despachado) == true} ? 'hecho'">
                             <strong th:text="${#strings.isEmpty(p.descripcion)} ? 'Producto' : ${p.descripcion}">H1</strong>
                             <span class="pr-chip" th:text="${p.rielOndaSerena} ? 'RIEL' : ${p.tipoSistema}">SIN CABEZAL</span>
                             <span th:text="${p.rielOndaSerena} ? ${p.ancho + ' m'} : ${p.ancho + ' × ' + p.altura + ' m'}">3.2 × 1.4 m</span>
                             <span th:unless="${#strings.isEmpty(p.colorTelaDeseado)}" th:text="'· ' + ${p.colorTelaDeseado}">· Gris</span>
                             <span th:unless="${#strings.isEmpty(p.ladoControl)}" th:text="'· ' + ${p.ladoControl}">· Mando derecho</span>
                             <span th:if="${p.alContrario}" class="pr-chip pr-chip-aviso">🔄 Al contrario</span>
-                            <span th:if="${p.ensamblado and o.estado == 'En proceso'}" class="pr-chip pr-chip-ok">✔ listo</span>
+                            <span th:if="${ver == 'finalizar' and p.ensamblado == true}" class="pr-chip pr-chip-ok">✔ listo</span>
+                            <span th:if="${ver == 'despachar' and p.despachado == true}" class="pr-chip pr-chip-ok">🚚 salió</span>
                         </li>
                         <li th:if="${p.ventaDirecta}" class="venta">➕ Venta directa: <span th:text="${p.descripcion}"></span></li>
                     </th:block>
@@ -92,7 +103,7 @@
 
         <!-- Barra de abajo: cuántos van escogidos y el botón -->
         <div class="pr-pie">
-            <span class="pr-pie-texto"><strong id="cuentaEscogidos">0</strong> escogido(s)</span>
+            <span class="pr-pie-texto" id="textoEscogidos"><strong id="cuentaEscogidos">0</strong> escogido(s)</span>
             <button type="submit" class="pr-btn pr-btn-accion" id="btnAccion" disabled
                     th:text="${ver == 'finalizar'} ? '✔ Finalizar' : '🚚 Despachar'">✔ Finalizar</button>
         </div>
@@ -121,6 +132,6 @@
 </div>
 
 <script src="/js/vendor/jsQR.min.js"></script>
-<script src="/js/produccion/produccion.js?v=1"></script>
+<script src="/js/produccion/produccion.js?v=2"></script>
 </body>
 </html>

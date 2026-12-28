@@ -334,6 +334,9 @@ public class OrdenServicio {
         String medidaFinal = p.isVentaDirecta() ? "" :
                 fila.get("ancho") + ("—".equals(fila.get("alto")) ? "" : " × " + fila.get("alto")) + " m";
         r.add(etiqueta("ID", "IDENTIFICACIÓN", medidaFinal, det, ordenNumero, producto, n, total, cliente));
+        // El QR de la etiqueta de identificación es de ESTE producto (Producción: se finaliza producto por producto)
+        r.get(0).put("pedidoId", p.getId());
+        r.get(0).put("ventaDirecta", p.isVentaDirecta());
 
         if (p.isVentaDirecta()) return r;
 

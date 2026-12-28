@@ -55,8 +55,10 @@
             <span class="etq-titulo" th:text="${e['titulo']}">TELA</span>
             <span class="etq-num" th:text="${e['numero']}">1/5</span>
         </div>
-        <!-- En la etiqueta de identificación va el QR del pedido (Producción: finalizar / despachar) -->
-        <div class="etq-qr" th:if="${e['tipo'] == 'ID'}" th:data-qr="'/produccion/orden/' + ${e['pedido']}"></div>
+        <!-- En la etiqueta de identificación va el QR de ESE PRODUCTO (Producción: se finaliza producto por producto;
+             cuando se escanean todas las etiquetas del pedido, el pedido queda finalizado) -->
+        <div class="etq-qr" th:if="${e['tipo'] == 'ID' and e['pedidoId'] != null and e['ventaDirecta'] != true}"
+             th:data-qr="'/produccion/producto/' + ${e['pedidoId']}"></div>
         <div class="etq-producto" th:text="${e['producto']}">H1-H2 (1/2)</div>
         <div class="etq-grande" th:unless="${#strings.isEmpty(e['grande'])}" th:text="${e['grande']}">1,270 × 1,700 m</div>
         <div class="etq-detalle">

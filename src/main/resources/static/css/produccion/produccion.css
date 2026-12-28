@@ -136,3 +136,15 @@ form[data-accion="despachar"] .pr-pie .pr-btn-accion,
 .pr-escaneados li.mal { color: #b02a37; }
 .pr-escaner-pie { display: flex; gap: 8px; }
 .pr-escaner-pie .pr-btn { flex: 1; }
+
+/* Producto por producto (QR de las etiquetas) */
+.pr-progreso { margin-left: 6px; font-weight: 700; color: #664d03; background: #fff3cd; border-radius: 6px; padding: 1px 7px; }
+.pr-escaneo { margin-left: 6px; font-weight: 700; color: #0f5132; background: #d1e7dd; border-radius: 6px; padding: 1px 7px; }
+.pr-productos li.escaneado, .pr-lista-productos li.escaneado { background: #e8f6ee; border-radius: 6px; padding-left: 6px; }
+.pr-productos li.escaneado::before { content: "📦"; }
+.pr-progreso-grande { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-weight: 800; }
+.pr-progreso-grande span { background: #e9ecef; border-radius: 8px; padding: 4px 10px; }
+.pr-lista-productos li.resaltado { background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 8px; }
+.pr-prod-accion { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.pr-prod-accion form { margin: 0; }
+.pr-btn-mini { padding: 6px 10px; font-size: 0.85rem; }

@@ -29,7 +29,11 @@ import java.util.Set;
  *    (tipo, medidas, color, mando). Nada de precios, inventario, contabilidad ni crear pedidos.
  *  - Escogen varios pedidos (con la casilla o escaneando el código QR de la orden impresa)
  *    y los marcan Finalizados o Despachados de una vez.
- *  - El QR de la orden abre /produccion/orden/{n}: la ficha de ese pedido con su botón.
+ *  - DOS clases de QR:
+ *      · el de la ORDEN DE PEDIDO (/produccion/orden/{n}) = TODO el pedido de una vez;
+ *      · el de cada ETIQUETA de identificación (/produccion/producto/{id}) = SOLO ese producto.
+ *    Si se escanean todas las etiquetas del pedido, queda Finalizado; si solo unas, queda
+ *    "En proceso" (no terminado) hasta que se escaneen las que faltan.
  *
  * Entran: TRABAJADOR_FABRICA, y también FABRICA y ADMIN (el jefe también puede escanear).
  * Aquí solo se AVANZA el estado (Pendiente → Finalizado → Despachado). Devolver un pedido
@@ -74,17 +78,59 @@ public class ProduccionControlador {
         return "produccion/lista";
     }
 
-    /** La ficha de UN pedido (la abre el QR de la orden impresa). */
+    /** La ficha de UN pedido (la abre el QR de la orden impresa). ?producto=id resalta ese producto. */
     @GetMapping("/orden/{numero}")
-    public String orden(@PathVariable("numero") int numero, Model model, RedirectAttributes ra) {
+    public String orden(@PathVariable("numero") int numero,
+                        @RequestParam(required = false) Integer producto,
+                        Model model, RedirectAttributes ra) {
         OrdenServicio.OrdenVista o = vista(numero);
         if (o == null) {
             ra.addFlashAttribute("error", "No existe el pedido #" + numero + ".");
             return "redirect:/produccion";
         }
+        int fabricados = 0, finalizados = 0, despachados = 0;
+        for (Pedido p : o.getItems()) {
+            if (p.isVentaDirecta()) continue;
+            fabricados++;
+            if (Boolean.TRUE.equals(p.getEnsamblado())) finalizados++;
+            if (Boolean.TRUE.equals(p.getDespachado())) despachados++;
+        }
         model.addAttribute("o", o);
+        model.addAttribute("productoResaltado", producto);
+        model.addAttribute("totalFabricados", fabricados);
+        model.addAttribute("totalFinalizados", finalizados);
+        model.addAttribute("totalDespachados", despachados);
         model.addAttribute("puedeVerFabrica", tieneRol("FABRICA") || tieneRol("ADMIN"));
         return "produccion/orden";
+    }
+
+    /** El QR de la ETIQUETA de un producto (con la cámara del celular): abre la ficha del pedido con ese producto resaltado. */
+    @GetMapping("/producto/{id}")
+    public String producto(@PathVariable("id") int id, RedirectAttributes ra) {
+        Pedido p = pedidoRepository.findById(id).orElse(null);
+        if (p == null) {
+            ra.addFlashAttribute("error", "Ese producto ya no existe.");
+            return "redirect:/produccion";
+        }
+        return "redirect:/produccion/orden/" + p.getOrdenClave() + "?producto=" + p.getId();
+    }
+
+    /** Para el escáner: en qué va un PRODUCTO (QR de una etiqueta) que no está en la lista que se ve. */
+    @GetMapping("/consulta-producto/{id}")
+    @ResponseBody
+    public Map<String, Object> consultaProducto(@PathVariable("id") int id) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("id", id);
+        Pedido p = pedidoRepository.findById(id).orElse(null);
+        r.put("existe", p != null);
+        if (p != null) {
+            r.put("orden", p.getOrdenClave());
+            r.put("nombre", nombreProducto(p));
+            r.put("ventaDirecta", p.isVentaDirecta());
+            r.put("finalizado", Boolean.TRUE.equals(p.getEnsamblado()));
+            r.put("despachado", Boolean.TRUE.equals(p.getDespachado()));
+        }
+        return r;
     }
 
     /** Para el escáner: en qué va un pedido (cuando no está en la lista que se está viendo). */
@@ -133,8 +179,18 @@ public class ProduccionControlador {
                 }
             }
         }
-        String volver = destino(request.getParameter("volver"), request.getParameter("estadoFiltro"), accion, numeros);
-        if (numeros.isEmpty()) {
+        Set<Integer> productos = new LinkedHashSet<>();
+        String[] valoresProd = request.getParameterValues("productos");
+        if (valoresProd != null) {
+            for (String v : valoresProd) {
+                for (String parte : v.split(",")) {
+                    try { productos.add(Integer.parseInt(parte.trim())); } catch (NumberFormatException ignorada) { }
+                }
+            }
+        }
+        String volver = destino(request.getParameter("volver"), request.getParameter("estadoFiltro"),
+                request.getParameter("ficha"), accion, numeros);
+        if (numeros.isEmpty() && productos.isEmpty()) {
             ra.addFlashAttribute("error", "No escogiste ningún pedido.");
             return volver;
         }
@@ -165,11 +221,50 @@ public class ProduccionControlador {
             hechos.add("#" + n);
         }
 
+        // ── Productos sueltos (QR de las etiquetas): solo ese producto ──
+        Set<Integer> ordenesTocadas = new LinkedHashSet<>();
+        for (int id : productos) {
+            Pedido p = pedidoRepository.findById(id).orElse(null);
+            if (p == null || p.isVentaDirecta()) { noExisten.add("producto " + id); continue; }
+            if (numeros.contains(p.getOrdenClave())) continue;   // ya se hizo con todo el pedido
+            String nombre = "#" + p.getOrdenClave() + " " + nombreProducto(p);
+            if (FINALIZAR.equals(accion)) {
+                if (Boolean.TRUE.equals(p.getEnsamblado())) { yaEstaban.add(nombre); continue; }
+                p.setEnsamblado(true);
+            } else {
+                if (Boolean.TRUE.equals(p.getDespachado())) { yaEstaban.add(nombre); continue; }
+                if (!Boolean.TRUE.equals(p.getEnsamblado())) { sinFinalizar.add(nombre); continue; }
+                p.setDespachado(true);
+            }
+            p.calcularEstadoGeneral();
+            pedidoRepository.save(p);
+            hechos.add(nombre);
+            ordenesTocadas.add(p.getOrdenClave());
+        }
+        // Cómo quedó cada pedido al que se le marcaron productos sueltos
+        List<String> comoQuedo = new ArrayList<>();
+        for (int n : ordenesTocadas) {
+            int total = 0, listos = 0;
+            for (Pedido p : ordenServicio.productosDeOrden(n)) {
+                if (p.isVentaDirecta()) continue;
+                total++;
+                boolean listo = FINALIZAR.equals(accion) ? Boolean.TRUE.equals(p.getEnsamblado()) : Boolean.TRUE.equals(p.getDespachado());
+                if (listo) listos++;
+            }
+            if (total > 0 && listos == total) {
+                comoQuedo.add("Pedido #" + n + " " + (FINALIZAR.equals(accion) ? "FINALIZADO completo ✔" : "DESPACHADO completo ✔"));
+            } else {
+                comoQuedo.add("Pedido #" + n + " " + (FINALIZAR.equals(accion) ? "en proceso" : "despachado en parte")
+                        + ": " + listos + " de " + total + " (faltan " + (total - listos) + ")");
+            }
+        }
+
         String verbo = FINALIZAR.equals(accion) ? "finalizado" : "despachado";
         if (!hechos.isEmpty()) {
             ra.addFlashAttribute("mensaje", (FINALIZAR.equals(accion) ? "✔ " : "🚚 ")
                     + (hechos.size() == 1 ? "Pedido " + hechos.get(0) + " " + verbo + "."
-                                          : hechos.size() + " pedidos " + verbo + "s: " + String.join(", ", hechos) + "."));
+                                          : hechos.size() + " " + verbo + "s: " + String.join(", ", hechos) + ".")
+                    + (comoQuedo.isEmpty() ? "" : " " + String.join(" · ", comoQuedo) + "."));
         }
         List<String> avisos = new ArrayList<>();
         if (!yaEstaban.isEmpty()) avisos.add("Ya estaban " + verbo + "s: " + String.join(", ", yaEstaban) + ".");
@@ -181,7 +276,10 @@ public class ProduccionControlador {
     }
 
     /** A dónde vuelve: a la ficha del pedido, a Fábrica → Pedidos (selección múltiple) o a la lista. */
-    private static String destino(String volver, String estadoFiltro, String accion, Set<Integer> numeros) {
+    private static String destino(String volver, String estadoFiltro, String ficha, String accion, Set<Integer> numeros) {
+        if ("orden".equals(volver) && ficha != null && ficha.matches("\\d{1,9}")) {
+            return "redirect:/produccion/orden/" + ficha;
+        }
         if ("taller".equals(volver)) {
             String estado = estadoFiltro != null && java.util.List.of("Todos", "Pendiente", "Finalizado", "Despachado")
                     .contains(estadoFiltro) ? estadoFiltro : "Todos";
@@ -223,6 +321,12 @@ public class ProduccionControlador {
         if (items.isEmpty()) return null;
         items.sort((a, b) -> Integer.compare(a.getId(), b.getId()));
         return new OrdenServicio.OrdenVista(numero, items, items);
+    }
+
+    /** "H3" (o el tipo si no tiene descripción). */
+    private static String nombreProducto(Pedido p) {
+        if (p.getDescripcion() != null && !p.getDescripcion().isBlank()) return p.getDescripcion().trim();
+        return p.isRielOndaSerena() ? "Riel" : "producto " + p.getId();
     }
 
     private static boolean tieneRol(String rol) {

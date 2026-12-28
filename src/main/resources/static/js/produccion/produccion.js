@@ -5,7 +5,10 @@
  *  - 📷 Escanear: abre la cámara y lee los QR de las órdenes impresas (o etiquetas) uno tras otro.
  *    Cada QR leído marca ese pedido en la lista. Si el pedido no está en esta lista, dice por qué
  *    (ya está finalizado, ya se despachó, todavía no está finalizado…).
- *  El QR trae la dirección ".../produccion/orden/931" (también sirve con la cámara normal del celular).
+ *  Dos clases de QR (también sirven con la cámara normal del celular):
+ *   · ".../produccion/orden/931"     → la ORDEN DE PEDIDO: marca TODO el pedido.
+ *   · ".../produccion/producto/5120" → la ETIQUETA de un producto: marca SOLO ese producto.
+ *     Si se escanean todas las etiquetas del pedido, queda terminado; si no, queda en proceso.
  */
 (function () {
     'use strict';
@@ -17,23 +20,44 @@
 
     function checks() { return form ? [...form.querySelectorAll('.pr-check')] : []; }
     function escogidos() { return checks().filter(c => c.checked); }
+    function productosEscaneados() { return form ? [...form.querySelectorAll('input[name="productos"]')] : []; }
     function tarjeta(numero) { return form ? form.querySelector('.pr-orden[data-numero="' + numero + '"]') : null; }
 
     function actualizar() {
         const n = escogidos().length;
-        if (cuenta) cuenta.textContent = n;
-        if (btnAccion) btnAccion.disabled = n === 0;
+        const np = productosEscaneados().length;
+        const texto = document.getElementById('textoEscogidos');
+        if (texto) {
+            texto.innerHTML = '<strong>' + n + '</strong> pedido(s)' + (np ? ' · <strong>' + np + '</strong> producto(s)' : '');
+        } else if (cuenta) cuenta.textContent = n;
+        if (btnAccion) btnAccion.disabled = n + np === 0;
         checks().forEach(c => c.closest('.pr-orden').classList.toggle('escogida', c.checked));
+        // En cada pedido: cuántas etiquetas van escaneadas
+        if (form) form.querySelectorAll('.pr-orden').forEach(t => {
+            const total = t.querySelectorAll('li[data-producto]').length;
+            const esc = t.querySelectorAll('li.escaneado').length;
+            const yaListos = t.querySelectorAll('li[data-producto].hecho').length;
+            const caja = t.querySelector('.pr-escaneo');
+            if (!caja) return;
+            caja.hidden = esc === 0;
+            caja.textContent = '📦 ' + (esc + yaListos) + ' de ' + total
+                + ((esc + yaListos) >= total ? ' — pedido completo ✔' : ' — faltan ' + (total - esc - yaListos));
+            if (esc > 0 && !t.classList.contains('escogida')) t.classList.add('con-escaneo');
+        });
         const btnEsc = document.getElementById('btnAccionEscaner');
-        if (btnEsc) btnEsc.disabled = n === 0;
+        if (btnEsc) btnEsc.disabled = n + np === 0;
     }
     if (form) {
         form.addEventListener('change', e => { if (e.target.classList.contains('pr-check')) actualizar(); });
         form.addEventListener('submit', e => {
             const nums = escogidos().map(c => '#' + c.value);
-            if (!nums.length) { e.preventDefault(); return; }
+            const prods = productosEscaneados().length;
+            if (!nums.length && !prods) { e.preventDefault(); return; }
             const verbo = accion === 'despachar' ? 'DESPACHAR' : 'FINALIZAR';
-            if (!confirm('¿' + verbo + ' ' + (nums.length === 1 ? 'el pedido ' : 'estos ' + nums.length + ' pedidos: ') + nums.join(', ') + '?')) {
+            const partes = [];
+            if (nums.length) partes.push((nums.length === 1 ? 'el pedido completo ' : nums.length + ' pedidos completos: ') + nums.join(', '));
+            if (prods) partes.push(prods + ' producto(s) escaneados por etiqueta');
+            if (!confirm('¿' + verbo + ' ' + partes.join(' y ') + '?')) {
                 e.preventDefault();
                 return;
             }
@@ -101,7 +125,56 @@
         return m ? m[1] : null;
     }
 
+    /** QR de la ETIQUETA de un producto: marca solo ese producto. */
+    async function productoLeido(id) {
+        const clave = 'p' + id;
+        if (yaLeidos.has(clave)) return;
+        yaLeidos.add(clave);
+        const li = form ? form.querySelector('li[data-producto="' + id + '"]') : null;
+        if (li) {
+            const t = li.closest('.pr-orden');
+            const num = t.dataset.numero;
+            const nombre = li.dataset.nombre || ('producto ' + id);
+            if (li.classList.contains('hecho')) {
+                const ya = accion === 'despachar' ? 'ya salió' : 'ya estaba finalizado';
+                decir('#' + num + ' ' + nombre + ': ' + ya, 'ok');
+                anotar('• #' + num + ' ' + nombre + ': ' + ya, false);
+                return;
+            }
+            const i = document.createElement('input');
+            i.type = 'hidden'; i.name = 'productos'; i.value = id;
+            form.appendChild(i);
+            li.classList.add('escaneado');
+            const det = t.querySelector('details'); if (det) det.open = true;
+            actualizar();
+            t.classList.remove('recien'); void t.offsetWidth; t.classList.add('recien');
+            const caja = t.querySelector('.pr-escaneo');
+            decir('📦 #' + num + ' ' + nombre + ' — ' + (caja ? caja.textContent.replace('📦 ', '') : ''), 'ok');
+            anotar('📦 #' + num + ' ' + nombre, false);
+            pitar(true);
+            return;
+        }
+        let porque = 'no está en esta lista';
+        let quien = 'producto ' + id;
+        try {
+            const r = await fetch('/produccion/consulta-producto/' + id, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+            const d = await r.json();
+            if (d.existe) quien = '#' + d.orden + ' ' + d.nombre;
+            if (!d.existe) porque = 'ese producto ya no existe';
+            else if (d.ventaDirecta) porque = 'es venta directa (no se fabrica)';
+            else if (d.despachado) porque = 'ya salió (despachado)';
+            else if (accion === 'finalizar' && d.finalizado) porque = 'ya está finalizado';
+            else if (accion === 'despachar' && !d.finalizado) porque = 'todavía no está finalizado';
+            else if (accion === 'despachar') porque = 'su pedido todavía no está finalizado completo';
+        } catch (e) { /* sin conexión */ }
+        decir('⚠ ' + quien + ': ' + porque, 'mal');
+        anotar('⚠ ' + quien + ': ' + porque, true);
+        pitar(false);
+    }
+
     async function leido(texto) {
+        const mp = /produccion\/producto\/(\d+)/.exec(texto);
+        if (mp) { productoLeido(mp[1]); return; }
         const n = numeroDe(texto);
         if (!n) { decir('Ese QR no es de una orden de la fábrica.', 'mal'); pitar(false); return; }
         if (yaLeidos.has(n)) {
@@ -192,7 +265,7 @@
     document.getElementById('btnListoEscaner').addEventListener('click', cerrar);
     document.getElementById('btnAccionEscaner').addEventListener('click', () => {
         cerrar();
-        if (form && escogidos().length) form.requestSubmit ? form.requestSubmit() : form.submit();
+        if (form && (escogidos().length || productosEscaneados().length)) form.requestSubmit ? form.requestSubmit() : form.submit();
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !escaner.hidden) cerrar(); });
 })();
