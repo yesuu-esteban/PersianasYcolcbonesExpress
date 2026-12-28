@@ -83,7 +83,7 @@ public class AdjuntoControlador {
         } else {
             try {
                 Integer referencia = Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo) ? null : ref;
-                if (referencia == null && (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.COTIZACION.equals(tipo))) {
+                if (referencia == null && (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.COTIZACION.equals(tipo) || Adjunto.TAREA.equals(tipo))) {
                     throw new IllegalArgumentException("No se sabe a qué pedido o cotización va.");
                 }
                 guardados = adjuntoServicio.guardar(tipo, referencia, archivos, nota, usuario);
@@ -160,12 +160,47 @@ public class AdjuntoControlador {
         return "adjuntos/galeria";
     }
 
+    /**
+     * Lista (JSON) de las fotos y videos de un pedido, cotización o tarea.
+     * La usa el cuadro de fotos de los formularios para mostrarlas sin recargar la página.
+     */
+    @GetMapping("/lista")
+    @ResponseBody
+    public ResponseEntity<?> lista(@RequestParam String tipo, @RequestParam Integer ref) {
+        String usuario = usuarioActual();
+        if (!AdjuntoServicio.tipoValido(tipo) || !puedeVer(tipo, usuario)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", "No tienes permiso para ver estas fotos."));
+        }
+        List<Map<String, Object>> r = new ArrayList<>();
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy h:mm a", new java.util.Locale("es", "CO"));
+        for (AdjuntoRepository.Info i : adjuntoServicio.listar(tipo, ref)) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", i.getId());
+            m.put("video", i.getContentType() != null && i.getContentType().startsWith("video/"));
+            m.put("nota", i.getNota() == null ? "" : i.getNota());
+            m.put("quien", i.getSubidoPor() == null ? "" : i.getSubidoPor());
+            m.put("fecha", i.getFecha() == null ? "" : i.getFecha().format(f));
+            m.put("puedeBorrar", puedeEliminar(i.getSubidoPor(), usuario));
+            r.add(m);
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(r);
+    }
+
     @PostMapping("/{id}/eliminar")
-    public String eliminar(@PathVariable("id") long id, @RequestParam(required = false) String volver) {
-        String destino = volverSeguro(volver);
+    public ResponseEntity<?> eliminar(@PathVariable("id") long id, @RequestParam(required = false) String volver,
+                                      HttpServletRequest request) {
         Adjunto a = adjuntoRepository.findById(id).orElse(null);
-        if (a != null && puedeEliminar(a.getSubidoPor(), usuarioActual())) adjuntoRepository.delete(a);
-        return "redirect:" + destino;
+        boolean borrado = false;
+        if (a != null && puedeEliminar(a.getSubidoPor(), usuarioActual())) {
+            adjuntoRepository.delete(a);
+            borrado = true;
+        }
+        if (quiereJson(request)) {
+            return ResponseEntity.status(borrado ? HttpStatus.OK : HttpStatus.FORBIDDEN)
+                    .contentType(MediaType.APPLICATION_JSON).body(Map.of("ok", borrado));
+        }
+        return ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, volverSeguro(volver)).build();
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -176,6 +211,7 @@ public class AdjuntoControlador {
         if (tipo == null) return false;
         switch (tipo) {
             case Adjunto.PEDIDO_ALMACEN:
+            case Adjunto.TAREA:
                 return tieneRol("TIENDA", "TIENDA_ADMIN", "ADMIN", "SUPERUSUARIO", "INSTALADOR");
             case Adjunto.COTIZACION:
                 return CotizacionControlador.puedeEntrar();
@@ -191,7 +227,7 @@ public class AdjuntoControlador {
     /** Ver: quien puede subir ahí, o quien está en el chat donde salió. */
     private boolean puedeVer(String tipo, String usuario) {
         if (puedeSubir(tipo, usuario)) return true;
-        if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo)) return chatAlmacen.esIntegrante(usuario);
+        if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.TAREA.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo)) return chatAlmacen.esIntegrante(usuario);
         if (Adjunto.COTIZACION.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo)) return chatCotizaciones.esIntegrante(usuario);
         return false;
     }

@@ -5,7 +5,11 @@
  *   .barra-subida (opcional, muestra el avance) · .msg-subida (opcional, mensajes)
  * Antes de subir, las FOTOS se achican (lado mayor 1600 px, JPEG): pesan 10 veces menos y suben rápido.
  * Los videos van tal cual (máximo 60 MB).
- * Al terminar: recarga la página, o si el form tiene data-recargar="no", lanza el evento "adjuntos-subidos".
+ * Al terminar: recarga la página, o si el form tiene data-recargar="no" (o está dentro de un .adj-viva),
+ * lanza el evento "adjuntos-subidos".
+ *
+ * Cuadro de fotos "vivo" (.adj-viva con data-tipo y data-ref): carga la lista de /adjuntos/lista y la vuelve
+ * a pintar cuando se sube o se borra algo, SIN recargar la página (así no se pierde lo escrito en un formulario).
  */
 (function () {
     'use strict';
@@ -105,7 +109,7 @@
             let r = {};
             try { r = JSON.parse(xhr.responseText); } catch (e) { /* respuesta rara */ }
             if (xhr.status === 200 && r.ok) {
-                if (form.dataset.recargar === 'no') {
+                if (form.dataset.recargar === 'no' || form.closest('.adj-viva')) {
                     form.reset();
                     pintarVista(form);
                     if (barra) barra.hidden = true;
@@ -149,4 +153,87 @@
         const i = document.getElementById(b.dataset.abrirArchivo);
         if (i) i.click();
     });
+
+    // ═══ Cuadro de fotos vivo ═══
+    function pintarLista(caja, lista) {
+        const gal = caja.querySelector('.adj-galeria');
+        const cuenta = caja.querySelector('.adj-cuenta');
+        if (cuenta) cuenta.textContent = lista.length ? '(' + lista.length + ')' : '';
+        if (!gal) return;
+        gal.innerHTML = '';
+        if (!lista.length) {
+            const p = document.createElement('p');
+            p.className = 'adj-vacio';
+            p.textContent = 'Todavía no hay fotos ni videos.';
+            gal.appendChild(p);
+            return;
+        }
+        lista.forEach(a => {
+            const fig = document.createElement('figure');
+            fig.className = 'adj-item';
+            const url = '/adjuntos/' + a.id;
+            if (a.video) {
+                const v = document.createElement('video');
+                v.src = url; v.controls = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
+                fig.appendChild(v);
+            } else {
+                const l = document.createElement('a');
+                l.href = url; l.target = '_blank'; l.rel = 'noopener';
+                const img = document.createElement('img');
+                img.src = url; img.loading = 'lazy'; img.alt = 'Foto';
+                l.appendChild(img);
+                fig.appendChild(l);
+            }
+            const cap = document.createElement('figcaption');
+            if (a.nota) {
+                const n = document.createElement('span');
+                n.className = 'adj-nota-txt'; n.textContent = a.nota;
+                cap.appendChild(n);
+            }
+            const q = document.createElement('span');
+            q.className = 'adj-quien';
+            q.textContent = a.fecha + (a.quien ? ' · ' + a.quien : '');
+            cap.appendChild(q);
+            if (a.puedeBorrar) {
+                const f = document.createElement('div');
+                f.className = 'adj-borrar';
+                const b = document.createElement('button');
+                b.type = 'button'; b.title = 'Borrar'; b.textContent = '🗑️';
+                b.addEventListener('click', () => borrar(caja, a.id));
+                f.appendChild(b);
+                cap.appendChild(f);
+            }
+            fig.appendChild(cap);
+            gal.appendChild(fig);
+        });
+    }
+
+    function cargar(caja) {
+        const url = '/adjuntos/lista?tipo=' + encodeURIComponent(caja.dataset.tipo) + '&ref=' + encodeURIComponent(caja.dataset.ref);
+        fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(lista => pintarLista(caja, Array.isArray(lista) ? lista : []))
+            .catch(() => {
+                const gal = caja.querySelector('.adj-galeria');
+                if (gal) gal.innerHTML = '<p class="adj-vacio">No se pudieron cargar las fotos.</p>';
+            });
+    }
+
+    function borrar(caja, id) {
+        if (!confirm('¿Borrar esta foto / video?')) return;
+        fetch('/adjuntos/' + id + '/eliminar', { method: 'POST', headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(r => { if (!r.ok) alert('No se pudo borrar (solo quien la subió o un administrador).'); })
+            .finally(() => cargar(caja));
+    }
+
+    function iniciarVivas() {
+        document.querySelectorAll('.adj-viva[data-tipo][data-ref]').forEach(caja => {
+            if (caja.dataset.iniciada) return;
+            caja.dataset.iniciada = '1';
+            caja.addEventListener('adjuntos-subidos', () => cargar(caja));
+            cargar(caja);
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarVivas);
+    else iniciarVivas();
 })();

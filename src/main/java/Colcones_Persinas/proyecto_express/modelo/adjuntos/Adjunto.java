@@ -26,6 +26,8 @@ public class Adjunto {
     public static final String COTIZACION = "COTIZACION";
     public static final String CHAT_ALMACEN = "CHAT_ALMACEN";
     public static final String CHAT_COTIZACIONES = "CHAT_COTIZACIONES";
+    /** Tarea del calendario de instalaciones que no tiene pedido (tarea personal, visita, etc.). */
+    public static final String TAREA = "TAREA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

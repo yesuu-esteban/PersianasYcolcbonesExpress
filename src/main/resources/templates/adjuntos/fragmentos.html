@@ -52,5 +52,18 @@
     </figure>
 </div>
 
+<!-- Cuadro completo para formularios: fotos ya subidas + subir más, sin recargar la página.
+     fotos(tipo, ref, titulo, ayuda) · tipo: PEDIDO_ALMACEN, COTIZACION o TAREA -->
+<section th:fragment="fotos(tipo, ref, titulo, ayuda)" class="adj-viva adj-caja-form"
+         th:attr="data-tipo=${tipo},data-ref=${ref}">
+    <h2 class="adj-viva-titulo"><span th:text="${titulo != null ? titulo : '📷 Fotos y videos'}">📷 Fotos y videos</span>
+        <span class="adj-cuenta"></span></h2>
+    <div class="adj-galeria"><p class="adj-vacio">Cargando fotos…</p></div>
+    <details class="adj-viva-subir" open>
+        <summary>➕ Agregar fotos o videos</summary>
+        <form th:replace="~{adjuntos/fragmentos :: subir(${tipo}, ${ref}, '/portal', ${ayuda})}"></form>
+    </details>
+</section>
+
 </body>
 </html>

@@ -3,9 +3,11 @@ package Colcones_Persinas.proyecto_express.servicio.adjuntos;
 import Colcones_Persinas.proyecto_express.modelo.adjuntos.Adjunto;
 import Colcones_Persinas.proyecto_express.modelo.almacen.PedidoTienda;
 import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
+import Colcones_Persinas.proyecto_express.modelo.instalaciones.TareaCalendario;
 import Colcones_Persinas.proyecto_express.repository.adjuntos.AdjuntoRepository;
 import Colcones_Persinas.proyecto_express.repository.almacen.PedidoTiendaRepository;
 import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
+import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatAlmacenServicio;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
 import org.slf4j.Logger;
@@ -40,10 +42,12 @@ public class AdjuntoServicio {
     private final CitaCotizacionRepository citaRepository;
     private final ChatAlmacenServicio chatAlmacen;
     private final ChatCotizacionesServicio chatCotizaciones;
+    private final TareaCalendarioRepository tareaRepository;
 
     public AdjuntoServicio(AdjuntoRepository adjuntoRepository, PedidoTiendaRepository pedidoTiendaRepository,
                            CitaCotizacionRepository citaRepository, ChatAlmacenServicio chatAlmacen,
-                           ChatCotizacionesServicio chatCotizaciones) {
+                           ChatCotizacionesServicio chatCotizaciones, TareaCalendarioRepository tareaRepository) {
+        this.tareaRepository = tareaRepository;
         this.adjuntoRepository = adjuntoRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
         this.citaRepository = citaRepository;
@@ -53,7 +57,8 @@ public class AdjuntoServicio {
 
     public static boolean tipoValido(String tipo) {
         return Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.COTIZACION.equals(tipo)
-                || Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo);
+                || Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo)
+                || Adjunto.TAREA.equals(tipo);
     }
 
     /**
@@ -105,7 +110,7 @@ public class AdjuntoServicio {
             boolean primero = guardados == 0;
             String texto = primero ? textoChat(titulo, n, validos.size()) : "";
             try {
-                if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo)) {
+                if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.TAREA.equals(tipo)) {
                     chatAlmacen.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero);
                 } else {
                     chatCotizaciones.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero);
@@ -143,6 +148,11 @@ public class AdjuntoServicio {
                 if (p == null) return "Pedido #" + referenciaId;
                 return "Pedido #" + p.getId() + " · " + nz(p.getNombreCliente())
                         + (p.getEstado() != null && !p.getEstado().isBlank() ? " (" + p.getEstado() + ")" : "");
+            }
+            if (Adjunto.TAREA.equals(tipo)) {
+                TareaCalendario t = tareaRepository.findById(referenciaId).orElse(null);
+                if (t == null) return "Tarea";
+                return "Tarea · " + nz(t.getTituloMostrado()) + " · " + nz(t.getFechaLarga()) + " " + nz(t.getHoraRango());
             }
             if (Adjunto.COTIZACION.equals(tipo)) {
                 CitaCotizacion c = citaRepository.findById(referenciaId).orElse(null);
