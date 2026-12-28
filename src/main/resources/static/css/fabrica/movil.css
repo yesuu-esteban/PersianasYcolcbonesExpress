@@ -44,11 +44,60 @@
     .app-content > div > .d-flex.justify-content-end:first-of-type,
     .app-content > .d-flex.justify-content-end:first-child { flex-wrap: wrap; gap: 6px; }
 
-    /* ── Tablas: se deslizan de lado dentro de su cuadro (sidebar.js las mete en .tabla-scroll) ── */
-    .tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
-    .tabla-scroll > table { margin-bottom: 0; }
-    .tabla-scroll > table th { white-space: nowrap; }
-    .app-content .table > :not(caption) > * > * { padding: 6px 8px; }
+    /* ── TABLAS: cada fila es una tarjeta "Columna: valor" (sidebar.js pone el nombre de cada columna) ── */
+    .app-content table.tabla-movil { display: block; width: 100% !important; border: 0; background: transparent; }
+    .app-content table.tabla-movil > thead { display: none; }
+    .app-content table.tabla-movil > tbody, .app-content table.tabla-movil > tfoot { display: block; width: 100%; }
+    .app-content table.tabla-movil > tbody > tr, .app-content table.tabla-movil > tfoot > tr {
+        display: block; width: 100%; background: #fff;
+        border: 1px solid #dee2e6; border-radius: 10px; margin: 0 0 8px; padding: 4px 10px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .app-content table.tabla-movil > tbody > tr > td, .app-content table.tabla-movil > tbody > tr > th,
+    .app-content table.tabla-movil > tfoot > tr > td, .app-content table.tabla-movil > tfoot > tr > th {
+        display: block; width: auto !important; max-width: none !important; min-width: 0 !important;
+        padding: 6px 0 !important; border: 0 !important; border-top: 1px dashed #e9ecef !important;
+        background: transparent !important; text-align: right; white-space: normal !important;
+        overflow: visible !important; text-overflow: clip !important; word-break: break-word;
+    }
+    .app-content table.tabla-movil > tbody > tr > :first-child,
+    .app-content table.tabla-movil > tfoot > tr > :first-child { border-top: 0 !important; }
+    /* El nombre de la columna, a la izquierda */
+    .app-content table.tabla-movil td::before, .app-content table.tabla-movil th::before {
+        content: attr(data-label); float: left; max-width: 45%; margin-right: 10px; line-height: 1.9;
+        text-align: left; font-weight: 700; font-size: 0.75rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.02em;
+    }
+    .app-content table.tabla-movil td[data-label=""]::before, .app-content table.tabla-movil th[data-label=""]::before,
+    .app-content table.tabla-movil td:not([data-label])::before { content: none; }
+    /* Casilla sin nombre de columna (ej. el nombre del producto en Precios de venta): va como título de la tarjeta */
+    .app-content table.tabla-movil td[data-label=""], .app-content table.tabla-movil th[data-label=""] { text-align: left; font-weight: 700; }
+    /* Que la tarjeta envuelva la etiqueta flotante */
+    .app-content table.tabla-movil td::after, .app-content table.tabla-movil th::after { content: ""; display: table; clear: both; }
+    /* Lo que ocupa varias columnas (ej. "No hay registros") va entero */
+    .app-content table.tabla-movil .celda-ancha { display: block; text-align: center; }
+    .app-content table.tabla-movil .celda-ancha::before { content: none; }
+    /* Lo que va dentro de cada casilla (campos, botones, formularios) se acomoda y no se sale */
+    .app-content table.tabla-movil td > *, .app-content table.tabla-movil th > * { max-width: 100%; }
+    .app-content table.tabla-movil td form { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin: 0; }
+    .app-content table.tabla-movil .input-group { width: 60%; max-width: 230px; flex-wrap: nowrap; }
+    .app-content table.tabla-movil td.d-flex { display: flex !important; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+    .app-content table.tabla-movil td.d-flex::before { margin-right: auto; }
+    .app-content table.tabla-movil td.d-flex::after { content: none; }
+    .app-content table.tabla-movil td .input-group { display: inline-flex; vertical-align: middle; }
+    .app-content .table-responsive { overflow: visible; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
+    .app-content .card > table.tabla-movil, .app-content .card .tabla-movil { padding: 8px; }
+
+    /* Recibos de fábrica: cada producto en dos renglones (nombre arriba; precio, cantidad y Quitar abajo) */
+    .fila-producto-form { flex-wrap: wrap; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed #dee2e6; }
+    .fila-producto-form .col-nombre { flex: 1 1 100% !important; max-width: none !important; }
+    .fila-producto-form .col-precio { flex: 1 1 40% !important; max-width: none !important; }
+    .fila-producto-form .col-cant { flex: 0 1 22% !important; max-width: none !important; }
+
+    /* Acordeones (inventario): abiertos muestran todo, sin cortar */
+    .grupo-body.abierto, .panel-alertas-body.abierto { max-height: none !important; overflow: visible; }
+    .grupo-rollo, .grupo-insumo { margin: 8px 6px; }
+    .grupo-header { flex-wrap: wrap; gap: 6px; padding: 10px; }
+    .grupo-titulo { flex-wrap: wrap; gap: 6px; }
 
     /* Pestañas (Todos / Pendiente / …): una sola fila que se desliza */
     .app-content .nav-pills, .app-content .nav-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }

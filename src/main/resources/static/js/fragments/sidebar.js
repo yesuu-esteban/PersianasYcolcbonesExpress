@@ -34,8 +34,11 @@
 /* ── Celular ──────────────────────────────────────────────────────────────
  * 1) Si a la página le falta la etiqueta "viewport", se le pone: sin ella el celular muestra la
  *    página de computador en miniatura (todo diminuto).
- * 2) Cada tabla (menos la de pedidos, que en el celular se vuelve tarjetas) queda dentro de un
- *    cuadro que se desliza de lado, así no se sale de la pantalla.
+ * 2) TABLAS: a cada casilla se le pone el nombre de su columna (data-label). En el celular
+ *    (movil.css) cada fila se vuelve una tarjeta "Columna: valor", así no se corta nada ni
+ *    hay que deslizar de lado. También sirve con las tablas que se arman después
+ *    (ej. el inventario las dibuja con JavaScript).
+ *    La tabla de pedidos (tabla-excel) tiene su propio diseño de tarjetas y no se toca.
  */
 (function () {
     if (!document.querySelector('head meta[name="viewport"]')) {
@@ -44,13 +47,44 @@
         m.content = 'width=device-width, initial-scale=1';
         document.head.appendChild(m);
     }
-    document.querySelectorAll('.app-content table').forEach(t => {
-        if (t.classList.contains('tabla-excel')) return;
-        const padre = t.parentElement;
-        if (!padre || padre.classList.contains('tabla-scroll') || padre.classList.contains('table-responsive')) return;
-        const caja = document.createElement('div');
-        caja.className = 'tabla-scroll';
-        padre.insertBefore(caja, t);
-        caja.appendChild(t);
-    });
+
+    function etiquetar(tabla) {
+        if (!tabla || tabla.classList.contains('tabla-excel') || tabla.dataset.movil === 'no') return;
+        const titulos = [];
+        const filaTitulos = tabla.querySelector('thead tr');
+        if (filaTitulos) {
+            [...filaTitulos.children].forEach(th => {
+                const n = th.colSpan || 1;
+                for (let k = 0; k < n; k++) titulos.push(th.textContent.replace(/\s+/g, ' ').trim());
+            });
+        }
+        tabla.classList.add('tabla-movil');
+        tabla.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr').forEach(tr => {
+            let i = 0;
+            [...tr.children].forEach(celda => {
+                if (!celda.hasAttribute('data-label')) celda.setAttribute('data-label', titulos[i] || '');
+                if ((celda.colSpan || 1) > 1) celda.classList.add('celda-ancha');
+                i += celda.colSpan || 1;
+            });
+        });
+    }
+
+    const contenido = document.querySelector('.app-content');
+    if (!contenido) return;
+    contenido.querySelectorAll('table').forEach(etiquetar);
+
+    // Tablas o filas que aparecen después (filtros, inventario, agregar filas…)
+    let pendiente = null;
+    new MutationObserver(cambios => {
+        const tablas = new Set();
+        cambios.forEach(c => c.addedNodes.forEach(n => {
+            if (n.nodeType !== 1) return;
+            if (n.tagName === 'TABLE') tablas.add(n);
+            else if (n.closest && n.closest('table')) tablas.add(n.closest('table'));
+            if (n.querySelectorAll) n.querySelectorAll('table').forEach(t => tablas.add(t));
+        }));
+        if (!tablas.size) return;
+        clearTimeout(pendiente);
+        pendiente = setTimeout(() => tablas.forEach(etiquetar), 30);
+    }).observe(contenido, { childList: true, subtree: true });
 })();
