@@ -184,3 +184,68 @@ function enviarEliminar(url, devolverMaterial) {
         guardar(abiertos);
     });
 })();
+
+
+/* ── SELECCIÓN MÚLTIPLE ───────────────────────────────────────────────────
+ * Con la casilla de cada pedido se escogen varios. Abajo sale la barra con:
+ *   ✔ Finalizar / 🚚 Despachar  → todos los escogidos de una vez (solo avanza: no devuelve)
+ *   📄 Resumen para el cliente  → valores y total de los escogidos, SIN costos, para mandar al comprador
+ */
+(function () {
+    const barra = document.getElementById('barraSeleccion');
+    const form = document.getElementById('formSeleccion');
+    const todos = document.getElementById('selTodos');
+    if (!barra || !form) return;
+    const casillas = () => [...document.querySelectorAll('.sel-orden')];
+    const escogidos = () => casillas().filter(c => c.checked);
+
+    function actualizar() {
+        const n = escogidos().length;
+        document.getElementById('cuentaSeleccion').textContent = n;
+        barra.hidden = n === 0;
+        document.body.classList.toggle('con-seleccion', n > 0);
+        casillas().forEach(c => {
+            const fila = c.closest('tr.fila-orden');
+            if (fila) fila.classList.toggle('orden-escogida', c.checked);
+        });
+        if (todos) {
+            todos.checked = n > 0 && n === casillas().length;
+            todos.indeterminate = n > 0 && n < casillas().length;
+        }
+    }
+    document.addEventListener('change', (e) => {
+        if (e.target.classList && e.target.classList.contains('sel-orden')) actualizar();
+    });
+    if (todos) todos.addEventListener('change', () => {
+        casillas().forEach(c => { c.checked = todos.checked; });
+        actualizar();
+    });
+
+    barra.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sel-accion]');
+        if (!b) return;
+        const accion = b.dataset.selAccion;
+        const nums = escogidos().map(c => c.value);
+        if (accion === 'limpiar') { casillas().forEach(c => { c.checked = false; }); actualizar(); return; }
+        if (!nums.length) return;
+        if (accion === 'resumen') {
+            window.location.href = '/taller/resumen-cliente?ordenes=' + nums.join(',');
+            return;
+        }
+        // Finalizar / despachar: la venta directa no se fabrica, se salta
+        const fabricados = escogidos().filter(c => c.dataset.soloVenta !== 'true').map(c => c.value);
+        if (!fabricados.length) { alert('Los escogidos son solo venta directa: no hay nada que finalizar ni despachar.'); return; }
+        const verbo = accion === 'despachar' ? 'DESPACHAR' : 'FINALIZAR';
+        if (!confirm('¿' + verbo + ' ' + fabricados.length + ' pedido(s): #' + fabricados.join(', #') + '?'
+                + (accion === 'despachar' ? '\n(Los que todavía no estén finalizados no se despachan.)' : ''))) return;
+        form.querySelectorAll('input[name="ordenes"]').forEach(i => i.remove());
+        fabricados.forEach(n => {
+            const i = document.createElement('input');
+            i.type = 'hidden'; i.name = 'ordenes'; i.value = n;
+            form.appendChild(i);
+        });
+        form.action = accion === 'despachar' ? '/produccion/despachar' : '/produccion/finalizar';
+        form.submit();
+    });
+    actualizar();
+})();

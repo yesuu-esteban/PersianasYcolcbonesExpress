@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='pedidos-fabrica', titulo='📋 Gestión de Órdenes de Fabricación')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=11">
+    <link rel="stylesheet" href="/css/fabrica/pedidos.css?v=12">
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -109,8 +109,22 @@
     <div class="barra-recoger" th:if="${not #lists.isEmpty(pedidos)}">
         <button type="button" class="btn btn-sm btn-outline-secondary" data-recoger-todos="abrir">▾ Abrir todos</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-recoger-todos="cerrar">▸ Recoger todos</button>
-        <small class="text-muted">Toca la cabecera de un pedido (o ▸) para ver u ocultar sus productos.</small>
+        <label class="sel-todos"><input type="checkbox" id="selTodos"> Escoger todos</label>
+        <small class="text-muted">Toca la cabecera de un pedido (o ▸) para ver u ocultar sus productos. Con la casilla ☐ escoges varios.</small>
     </div>
+
+    <!-- Selección múltiple: sale abajo cuando hay pedidos escogidos -->
+    <div class="barra-seleccion" id="barraSeleccion" hidden>
+        <strong><span id="cuentaSeleccion">0</span> pedido(s) escogido(s)</strong>
+        <button type="button" class="btn btn-sm btn-success" data-sel-accion="finalizar">✔ Finalizar</button>
+        <button type="button" class="btn btn-sm btn-primary" data-sel-accion="despachar">🚚 Despachar</button>
+        <button type="button" class="btn btn-sm btn-dark" data-sel-accion="resumen">📄 Resumen para el cliente</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-sel-accion="limpiar">✕ Quitar selección</button>
+    </div>
+    <form id="formSeleccion" method="post" hidden>
+        <input type="hidden" name="volver" value="taller">
+        <input type="hidden" name="estadoFiltro" th:value="${estadoActivo}">
+    </form>
 
     <div class="tabla-excel-wrap" th:if="${not #lists.isEmpty(pedidos)}">
     <div style="max-height: 68vh; overflow-y: auto;">
@@ -137,6 +151,8 @@
                 <td colspan="9">
                     <div class="cabecera-orden">
                         <div class="datos-orden">
+                            <input type="checkbox" class="sel-orden" th:value="${o.numero}" th:data-solo-venta="${o.soloVenta}"
+                                   title="Escoger este pedido (para finalizar, despachar o el resumen de varios)">
                             <button type="button" class="btn-recoger" th:data-orden="${o.numero}"
                                     title="Ver / ocultar los productos de este pedido" aria-expanded="true">▾</button>
                             <strong th:text="'🧾 Pedido #' + ${o.numero}">Pedido</strong>
@@ -287,7 +303,7 @@
            th:href="@{/taller/pedidos(estado=${estadoActivo}, desde=${desde}, hasta=${hasta}, anio=${anio}, buscar=${buscar}, distribuidor=${distribuidor}, tipo=${tipoFiltro}, sistema=${sistemaFiltro}, pagina=${paginaActual + 1})}">Siguiente →</a>
     </div>
 
-    <script src="/js/fabrica/pedidos.js?v=7"></script>
+    <script src="/js/fabrica/pedidos.js?v=8"></script>
     <script src="/js/imprimir_aqui.js?v=1"></script>
 </div>
 

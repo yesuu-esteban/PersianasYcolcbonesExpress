@@ -1,0 +1,32 @@
+/* Resumen para el cliente (templates/fabrica/resumen_cliente.html): sin costos, para mandar al comprador */
+body.resumen-cliente { max-width: 900px; margin: 0 auto; padding: 14px; background: #fff; }
+.rc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #ccc; }
+.rc-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 7px 14px; font-size: 0.85rem; cursor: pointer; text-decoration: none;
+    border: 1px solid #6c757d; border-radius: 6px; background: #fff; color: #222;
+}
+.rc-oscuro { background: #212529; border-color: #212529; color: #fff; }
+.rc-verde { background: #198754; border-color: #198754; color: #fff; }
+.rc-ayuda { font-size: 0.75rem; color: #666; }
+
+.rc-cabeza { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #222; padding-bottom: 6px; margin-bottom: 12px; }
+.rc-marca { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.06em; }
+.rc-sub { font-size: 0.85rem; color: #555; text-transform: uppercase; letter-spacing: 0.08em; }
+.rc-fecha { font-size: 0.85rem; }
+
+.rc-pedido { margin-bottom: 14px; }
+/* En el resumen no hay columna de costos: la tabla ocupa todo el ancho */
+.resumen-cliente .tabla-op { width: 100%; }
+
+.rc-gran-total { border: 2px solid #222; border-radius: 6px; padding: 10px 14px; margin: 6px 0 14px; page-break-inside: avoid; break-inside: avoid; }
+.rc-gt-lista div { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 2px 0; border-bottom: 1px dotted #bbb; }
+.rc-gt-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 1.05rem; font-weight: 800; }
+.rc-gt-total strong { font-size: 1.35rem; }
+.rc-pie { text-align: center; font-size: 0.75rem; color: #666; margin-top: 10px; }
+
+@media print {
+    .no-print { display: none !important; }
+    body.resumen-cliente { max-width: none; padding: 0; }
+    .rc-pedido { page-break-inside: avoid; break-inside: avoid; }
+}

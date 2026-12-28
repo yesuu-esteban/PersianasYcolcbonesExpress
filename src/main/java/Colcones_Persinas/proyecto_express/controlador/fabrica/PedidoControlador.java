@@ -1719,6 +1719,135 @@ public class PedidoControlador {
     }
 
     /**
+     * RESUMEN PARA EL CLIENTE de uno o varios pedidos (los que se escogieron en la lista):
+     * productos, medidas, color, mando, insumos, valores, descuento y total de cada pedido, y el
+     * TOTAL GENERAL. NUNCA lleva costos de fabricación: es para mandarle al comprador
+     * (imprimir / guardar en PDF / WhatsApp). Plantilla: templates/fabrica/resumen_cliente.html
+     * Ej: /taller/resumen-cliente?ordenes=931,937
+     */
+    @GetMapping(value = "/resumen-cliente", produces = "text/html;charset=UTF-8")
+    @ResponseBody
+    public String resumenCliente(HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        try {
+            // Los números se leen a mano (vienen "931,937" o repetidos ?ordenes=931&ordenes=937)
+            java.util.LinkedHashSet<Integer> numeros = new java.util.LinkedHashSet<>();
+            String[] valores = request.getParameterValues("ordenes");
+            if (valores != null) {
+                for (String v : valores) for (String parte : v.split(",")) {
+                    try { numeros.add(Integer.parseInt(parte.trim().replace("#", ""))); } catch (NumberFormatException ignorada) { }
+                }
+            }
+            if (numeros.isEmpty()) return paginaAviso("Escoge uno o varios pedidos en la lista para ver su resumen.");
+
+            Map<String, String> nombres = construirNombresAmigables();
+            List<Map<String, Object>> resumenes = new ArrayList<>();
+            double granTotal = 0.0;
+            StringBuilder wa = new StringBuilder();
+            for (int n : numeros) {
+                List<Pedido> items = ordenServicio.productosDeOrden(n);
+                if (items.isEmpty()) continue;
+                List<Map<String, Object>> hojas = new ArrayList<>();
+                for (Pedido p : items) hojas.add(armarHoja(p, nombres));
+                OrdenPedido datos = ordenServicio.datosDe(items.get(0).getOrdenClave());
+                org.springframework.ui.ExtendedModelMap m = new org.springframework.ui.ExtendedModelMap();
+                ponerOrdenDePedido(m, items.get(0).getOrdenClave(), items, hojas, datos, true);
+
+                // Solo lo que ve el cliente (nada de costos)
+                Map<String, Object> r = new HashMap<>();
+                r.put("numero", items.get(0).getOrdenClave());
+                r.put("distribuidor", items.get(0).getNombreDecorador());
+                r.put("cliente", items.get(0).getNombreClienteFinal());
+                r.put("telefono", datos != null && datos.getTelefono() != null ? datos.getTelefono() : "");
+                r.put("fecha", items.get(0).getFechaCreacionFormateada());
+                r.put("mayorista", datos != null && datos.isEsMayorista());
+                r.put("filas", m.get("ordenFilas"));
+                r.put("hayIns", m.get("ordenHayInsumos"));
+                r.put("totalProductos", m.get("ordenTotalProductos"));
+                r.put("extras", m.get("ordenExtras"));
+                r.put("subtotal", m.get("ordenSubtotal"));
+                r.put("descuento", m.get("ordenDescuento"));
+                r.put("textoDescuento", m.get("ordenTextoDescuento"));
+                r.put("total", m.get("ordenTotal"));
+                resumenes.add(r);
+                granTotal += ((Number) m.get("ordenTotal")).doubleValue();
+                textoWhatsappDe(wa, r);
+            }
+            if (resumenes.isEmpty()) return paginaAviso("Esos pedidos ya no existen.");
+            if (resumenes.size() > 1) wa.append("💰 *TOTAL GENERAL (").append(resumenes.size()).append(" pedidos): ")
+                    .append(plata(granTotal)).append("*");
+            else if (wa.length() > 0) wa.setLength(wa.length() - 1);   // sin la línea en blanco del final
+
+            org.springframework.ui.ExtendedModelMap model = new org.springframework.ui.ExtendedModelMap();
+            model.addAttribute("resumenes", resumenes);
+            model.addAttribute("granTotal", granTotal);
+            model.addAttribute("hoy", java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota"))
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            model.addAttribute("textoWhatsapp", wa.toString().trim());
+            model.addAttribute("urlWhatsapp", "https://api.whatsapp.com/send?text="
+                    + java.net.URLEncoder.encode(wa.toString().trim(), java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"));
+            org.thymeleaf.web.servlet.IServletWebExchange exchange = org.thymeleaf.web.servlet.JakartaServletWebApplication
+                    .buildApplication(request.getServletContext()).buildExchange(request, response);
+            return motorPlantillas.process("fabrica/resumen_cliente",
+                    new org.thymeleaf.context.WebContext(exchange, java.util.Locale.of("es", "CO"), model));
+        } catch (Exception e) {
+            Throwable causa = e;
+            while (causa.getCause() != null && causa.getCause() != causa) causa = causa.getCause();
+            System.err.println("[Resumen para el cliente] " + causa);
+            e.printStackTrace();
+            return paginaAviso("No se pudo armar el resumen. Motivo: " + causa.getClass().getSimpleName()
+                    + (causa.getMessage() != null ? " — " + causa.getMessage() : ""));
+        }
+    }
+
+    /** El texto del resumen para mandar por WhatsApp (sin costos). */
+    @SuppressWarnings("unchecked")
+    private static void textoWhatsappDe(StringBuilder wa, Map<String, Object> r) {
+        wa.append("🧾 *Pedido #").append(r.get("numero")).append("*");
+        if (Boolean.TRUE.equals(r.get("mayorista"))) wa.append(" (precio distribuidor)");
+        wa.append("\n");
+        String quien = String.valueOf(r.get("distribuidor") != null ? r.get("distribuidor") : "").trim();
+        String cliente = String.valueOf(r.get("cliente") != null ? r.get("cliente") : "").trim();
+        if (!cliente.isEmpty() && !cliente.equalsIgnoreCase(quien)) quien = quien.isEmpty() ? cliente : quien + " · " + cliente;
+        if (!quien.isEmpty()) wa.append("👤 ").append(quien).append("\n");
+        List<Map<String, Object>> filas = (List<Map<String, Object>>) r.get("filas");
+        if (filas != null) {
+            for (Map<String, Object> f : filas) {
+                StringBuilder l = new StringBuilder();
+                l.append(f.get("numero")).append(". ").append(f.get("tipo"));
+                Object desc = f.get("descripcion");
+                if (desc != null && !String.valueOf(desc).isBlank()) l.append(" ").append(desc);
+                String ancho = String.valueOf(f.get("ancho")), alto = String.valueOf(f.get("alto"));
+                if (!"—".equals(ancho)) l.append(" · ").append(ancho).append("—".equals(alto) ? "" : " × " + alto).append(" m");
+                Object color = f.get("color");
+                if (color != null && !"—".equals(color) && !String.valueOf(color).isBlank()) l.append(" · ").append(color);
+                Object mando = f.get("mando");
+                if (mando instanceof List<?> lm && !lm.isEmpty()) l.append(" · ").append(String.join(", ", (List<String>) lm));
+                if (!Boolean.TRUE.equals(f.get("valorEnInsumos"))) {
+                    double v = f.get("valor") instanceof Number num ? num.doubleValue() : 0;
+                    l.append(" — ").append(v > 0 ? plata(v) : "sin precio");
+                }
+                wa.append(l).append("\n");
+                Object ins = f.get("insumosLineas");
+                if (ins instanceof List<?> li) {
+                    for (Object o : li) {
+                        Map<String, Object> x = (Map<String, Object>) o;
+                        wa.append("   ➕ ").append(x.get("texto"));
+                        if (x.get("valor") instanceof Number nv) wa.append(" — ").append(plata(nv.doubleValue()));
+                        wa.append("\n");
+                    }
+                }
+            }
+        }
+        double desc = r.get("descuento") instanceof Number d ? d.doubleValue() : 0;
+        if (desc > 0) {
+            wa.append("Subtotal: ").append(plata(((Number) r.get("subtotal")).doubleValue())).append("\n");
+            wa.append("Descuento").append(r.get("textoDescuento") != null && !String.valueOf(r.get("textoDescuento")).isBlank()
+                    ? " (" + r.get("textoDescuento") + ")" : "").append(": − ").append(plata(desc)).append("\n");
+        }
+        wa.append("*Total: ").append(plata(((Number) r.get("total")).doubleValue())).append("*\n\n");
+    }
+
+    /**
      * IMPRESIÓN DE ETIQUETAS (para la impresora de etiquetas): una etiqueta de identificación por
      * producto y una por cada corte (tela, tubo, perfil, cabezal, riel…), cada una en su propia hoja
      * del tamaño de la etiqueta. Plantilla: templates/fabrica/etiquetas.html

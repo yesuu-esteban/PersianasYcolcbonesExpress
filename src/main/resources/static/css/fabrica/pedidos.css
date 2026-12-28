@@ -139,3 +139,19 @@ table.tabla-excel tbody tr.fila-detalle.abierta.recogida { display: none !import
 }
 .btn-recoger:hover { background: #212529; color: #fff; }
 .orden-recogida .btn-recoger { background: #212529; color: #fff; }
+
+/* ── Selección múltiple ── */
+.sel-orden { width: 18px; height: 18px; cursor: pointer; accent-color: #198754; flex: 0 0 auto; }
+.sel-todos { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; margin: 0 4px; cursor: pointer; }
+.sel-todos input { width: 16px; height: 16px; accent-color: #198754; }
+tr.fila-orden.orden-escogida td { background: #e2f4ea !important; }
+.barra-seleccion {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1050;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: #212529; color: #fff; border-radius: 12px; padding: 10px 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.barra-seleccion[hidden] { display: none; }
+.barra-seleccion strong { margin-right: 6px; }
+.barra-seleccion .btn-outline-secondary { color: #ddd; border-color: #777; }
+body.con-seleccion .tabla-excel-wrap { margin-bottom: 70px; }

@@ -133,7 +133,7 @@ public class ProduccionControlador {
                 }
             }
         }
-        String volver = destino(request.getParameter("volver"), accion, numeros);
+        String volver = destino(request.getParameter("volver"), request.getParameter("estadoFiltro"), accion, numeros);
         if (numeros.isEmpty()) {
             ra.addFlashAttribute("error", "No escogiste ningún pedido.");
             return volver;
@@ -180,8 +180,13 @@ public class ProduccionControlador {
         return volver;
     }
 
-    /** A dónde vuelve: a la ficha del pedido (si se hizo desde ahí) o a la lista. */
-    private static String destino(String volver, String accion, Set<Integer> numeros) {
+    /** A dónde vuelve: a la ficha del pedido, a Fábrica → Pedidos (selección múltiple) o a la lista. */
+    private static String destino(String volver, String estadoFiltro, String accion, Set<Integer> numeros) {
+        if ("taller".equals(volver)) {
+            String estado = estadoFiltro != null && java.util.List.of("Todos", "Pendiente", "Finalizado", "Despachado")
+                    .contains(estadoFiltro) ? estadoFiltro : "Todos";
+            return "redirect:/taller/pedidos?estado=" + estado;
+        }
         if ("orden".equals(volver) && numeros.size() == 1) {
             return "redirect:/produccion/orden/" + numeros.iterator().next();
         }
