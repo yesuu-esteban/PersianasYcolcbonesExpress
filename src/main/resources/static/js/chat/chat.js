@@ -190,9 +190,38 @@
             autor.style.color = colorDe(m.autor);
             b.appendChild(autor);
         }
-        const tx = el('div', 'texto');
-        textoConLinks(tx, m.texto);
-        b.appendChild(tx);
+        // Foto o video (subido en el chat, en una garantía o en una cotización)
+        if (m.adjuntoId) {
+            const url = '/adjuntos/' + m.adjuntoId;
+            if (m.adjuntoTipo === 'video') {
+                const v = el('video', 'chat-media');
+                v.src = url;
+                v.controls = true;
+                v.preload = 'metadata';
+                v.setAttribute('playsinline', '');
+                v.addEventListener('error', () => v.replaceWith(el('div', 'texto adjunto-borrado', '🗑️ Este video ya no está')));
+                b.appendChild(v);
+            } else {
+                const a = el('a', 'chat-media-link no-token');
+                a.href = url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                const img = el('img', 'chat-media');
+                img.src = url;
+                img.loading = 'lazy';
+                img.alt = 'Foto';
+                // Cuando carga la foto, si se estaba al final, se baja para que se vea completa
+                img.addEventListener('load', () => { if (cercaDelFinal()) bajar(); });
+                img.addEventListener('error', () => a.replaceWith(el('div', 'texto adjunto-borrado', '🗑️ Esta foto ya no está')));
+                a.appendChild(img);
+                b.appendChild(a);
+            }
+        }
+        if (m.texto) {
+            const tx = el('div', 'texto');
+            textoConLinks(tx, m.texto);
+            b.appendChild(tx);
+        }
         const pie = el('div', 'pie');
         if (m.puedeBorrar) {
             const borrar = el('button', 'btn-borrar-msg', '🗑️');
@@ -306,6 +335,21 @@
     function ajustarAltura() {
         campo.style.height = 'auto';
         campo.style.height = Math.min(campo.scrollHeight, 140) + 'px';
+    }
+
+    // ── 📎 Fotos y videos: se suben con js/adjuntos/subir.js; lo escrito en la caja va como texto ──
+    const formAdjunto = document.getElementById('formAdjuntoChat');
+    if (formAdjunto) {
+        const notaAdjunto = formAdjunto.querySelector('[name="nota"]');
+        formAdjunto.querySelectorAll('input[type="file"]').forEach(i => i.addEventListener('change', () => {
+            if (notaAdjunto) notaAdjunto.value = campo.value.trim();
+        }));
+        formAdjunto.addEventListener('adjuntos-subidos', async () => {
+            campo.value = '';
+            ajustarAltura();
+            primeraVez = true;
+            await actualizar();
+        });
     }
 
     form.addEventListener('submit', async (e) => {

@@ -106,6 +106,10 @@ public class PedidoTiendaControlador {
     @Autowired
     private CitaCotizacionRepository citaCotizacionRepository;
 
+    // ── NUEVO: fotos y videos de cada pedido (garantías…) ──
+    @Autowired
+    private Colcones_Persinas.proyecto_express.servicio.adjuntos.AdjuntoServicio adjuntoServicio;
+
     @PreAuthorize("hasAnyRole('TIENDA','ADMIN')")
     @GetMapping("/nuevo")
     public String mostrarFormulario(@RequestParam(name = "cotizacion", required = false) Integer cotizacion,
@@ -328,20 +332,34 @@ public class PedidoTiendaControlador {
                 : new ArrayList<>();
 
         model.addAttribute("pedidos", pedidosPagina);
-        // ── Razón de los pedidos en Garantía o Cancelado ──
-        List<Integer> idsConRazon = new ArrayList<>();
-        for (PedidoTienda p : pedidosPagina) {
-            if (CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_GARANTIA)
-                    || CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_CANCELADO)) idsConRazon.add(p.getId());
-        }
+        // ── Último cambio de estado (fecha y quién) de cada pedido, y la razón de Garantía / Cancelado ──
+        List<Integer> idsPagina = new ArrayList<>();
+        for (PedidoTienda p : pedidosPagina) idsPagina.add(p.getId());
         Map<Integer, String> razonPorPedido = new HashMap<>();
+        Map<Integer, String> cambioEstadoPorPedido = new HashMap<>();
         try {
-            calendarioServicio.ultimasNovedades(idsConRazon).forEach((pid, n) ->
-                    razonPorPedido.put(pid, n.getMotivo() + (n.getFechaTexto().isEmpty() ? "" : " (" + n.getFechaTexto() + ")")));
+            Map<Integer, Colcones_Persinas.proyecto_express.modelo.almacen.NovedadPedido> novedades =
+                    calendarioServicio.ultimasNovedades(idsPagina);
+            for (PedidoTienda p : pedidosPagina) {
+                Colcones_Persinas.proyecto_express.modelo.almacen.NovedadPedido n = novedades.get(p.getId());
+                if (n == null) continue;
+                // La fecha solo vale si la novedad es del estado que tiene ahora el pedido
+                if (mismoEstado(n.getEstado(), p.getEstado())) {
+                    cambioEstadoPorPedido.put(p.getId(), n.getFechaTexto()
+                            + (n.getUsuario() == null || n.getUsuario().isBlank() ? "" : " · " + n.getUsuario()));
+                    boolean conRazon = CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_GARANTIA)
+                            || CalendarioServicio.pedidoEn(p, CalendarioServicio.PEDIDO_CANCELADO);
+                    if (conRazon && n.getMotivo() != null && !n.getMotivo().isBlank()) razonPorPedido.put(p.getId(), n.getMotivo());
+                }
+            }
         } catch (Exception e) {
-            // si algo falla con las razones, el listado abre igual
+            // si algo falla con el historial, el listado abre igual
         }
         model.addAttribute("razonPorPedido", razonPorPedido);
+        model.addAttribute("cambioEstadoPorPedido", cambioEstadoPorPedido);
+        // Cuántas fotos / videos tiene cada pedido (ej. de la garantía)
+        model.addAttribute("fotosPorPedido", adjuntoServicio.contar(
+                Colcones_Persinas.proyecto_express.modelo.adjuntos.Adjunto.PEDIDO_ALMACEN, idsPagina));
         // Costo de fábrica de cada pedido (suma del "Precio fábrica" × cantidad de sus productos) y la utilidad
         Map<Integer, BigDecimal> costoFabricaPorPedido = new HashMap<>();
         Map<Integer, BigDecimal> utilidadPorPedido = new HashMap<>();

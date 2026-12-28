@@ -266,6 +266,30 @@ public class ChatCotizacionesServicio {
         return m;
     }
 
+    /**
+     * Publica una FOTO o un VIDEO en el chat (lo subido a una cotización o directo en el chat).
+     * Un mensaje por archivo: el primero lleva el texto.
+     */
+    public MensajeChat publicarAdjunto(String usuario, String texto, Long adjuntoId, boolean video, boolean avisar) {
+        String t = texto == null ? "" : texto.strip();
+        if (t.length() > MAX_TEXTO) t = t.substring(0, MAX_TEXTO);
+        MensajeChat m = new MensajeChat();
+        m.setTipo(MensajeChat.TEXTO);
+        m.setAutorUsuario(normal(usuario));
+        m.setAutorNombre(nombreDe(usuario));
+        m.setTexto(t);
+        m.setAdjuntoId(adjuntoId);
+        m.setAdjuntoTipo(video ? "video" : "imagen");
+        m.setFechaHora(LocalDateTime.now(ZONA));
+        mensajeRepository.save(m);
+        if (esIntegrante(usuario)) marcarLeido(usuario, m.getId());
+        if (avisar) {
+            notificarATodosMenos(usuario, (video ? "🎥 " : "📷 ") + primerNombre(m.getAutorNombre()) + " · Cotizaciones",
+                    t.isEmpty() ? (video ? "Envió un video" : "Envió una foto") : t, "chat", false);
+        }
+        return m;
+    }
+
     /** Borra un mensaje escrito: lo puede borrar quien lo escribió o un administrador. */
     public void borrarMensaje(long id, String usuario) {
         MensajeChat m = mensajeRepository.findById(id)
@@ -307,15 +331,15 @@ public class ChatCotizacionesServicio {
             String hora = m.getFechaHora() != null ? CitaCotizacion.textoHora(m.getFechaHora().toLocalTime()) : "";
             if (MensajeChat.AGENDA.equals(m.getTipo())) {
                 r.add(new MensajeVista(m.getId(), m.getTipo(), "", "Programa", false, m.getTexto(), fecha, hora,
-                        agendas.getOrDefault(m.getFechaAgenda(), List.of()), null, false));
+                        agendas.getOrDefault(m.getFechaAgenda(), List.of()), null, false, null, null));
             } else if (MensajeChat.AVISO.equals(m.getTipo())) {
                 CitaVista c = citas.get(m.getCitaId());
                 if (c == null) continue;   // la cita ya no existe
                 r.add(new MensajeVista(m.getId(), m.getTipo(), "", "Programa", false, m.getTexto(), fecha, hora,
-                        null, c, false));
+                        null, c, false, null, null));
             } else {
                 r.add(new MensajeVista(m.getId(), m.getTipo(), m.getAutorUsuario(), m.getAutorNombre(), mio,
-                        m.getTexto(), fecha, hora, null, null, mio || admin));
+                        m.getTexto(), fecha, hora, null, null, mio || admin, m.getAdjuntoId(), m.getAdjuntoTipo()));
             }
         }
         return r;
@@ -514,5 +538,5 @@ public class ChatCotizacionesServicio {
 
     public record MensajeVista(long id, String tipo, String autor, String autorNombre, boolean mio, String texto,
                                String fecha, String hora, List<CitaVista> citas, CitaVista cita,
-                               boolean puedeBorrar) {}
+                               boolean puedeBorrar, Long adjuntoId, String adjuntoTipo) {}
 }

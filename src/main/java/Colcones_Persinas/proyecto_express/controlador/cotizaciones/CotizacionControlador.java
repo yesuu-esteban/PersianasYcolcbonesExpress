@@ -4,6 +4,9 @@ import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
 import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
 import Colcones_Persinas.proyecto_express.servicio.cotizaciones.GeocodificadorServicio;
+import Colcones_Persinas.proyecto_express.servicio.adjuntos.AdjuntoServicio;
+import Colcones_Persinas.proyecto_express.modelo.adjuntos.Adjunto;
+import Colcones_Persinas.proyecto_express.repository.adjuntos.AdjuntoRepository;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -70,12 +73,14 @@ public class CotizacionControlador {
     private final CitaCotizacionRepository citaRepository;
     private final GeocodificadorServicio geocodificador;
     private final ChatCotizacionesServicio chat;
+    private final AdjuntoServicio adjuntoServicio;   // fotos y videos de la cotización
 
     public CotizacionControlador(CitaCotizacionRepository citaRepository, GeocodificadorServicio geocodificador,
-                                 ChatCotizacionesServicio chat) {
+                                 ChatCotizacionesServicio chat, AdjuntoServicio adjuntoServicio) {
         this.citaRepository = citaRepository;
         this.geocodificador = geocodificador;
         this.chat = chat;
+        this.adjuntoServicio = adjuntoServicio;
     }
 
     /**
@@ -271,7 +276,13 @@ public class CotizacionControlador {
     // ═══════════════════════════════════════════════════════════════
 
     @GetMapping("/{id}")
-    public String ver(@PathVariable("id") int id, Model model, RedirectAttributes ra) {
+    public String ver(@PathVariable("id") int id,
+                      @RequestParam(required = false) Integer subidas,
+                      @RequestParam(required = false) String errorSubida,
+                      Model model, RedirectAttributes ra) {
+        if (subidas != null && subidas > 0) model.addAttribute("mensaje", subidas == 1
+                ? "Se subió 1 archivo y salió en el chat de cotizaciones." : "Se subieron " + subidas + " archivos y salieron en el chat de cotizaciones.");
+        if (errorSubida != null) model.addAttribute("error", errorSubida);
         if (!puedeEntrar()) return SIN_ACCESO;
         Optional<CitaCotizacion> c = citaRepository.findById(id);
         if (c.isEmpty()) {
@@ -292,6 +303,16 @@ public class CotizacionControlador {
         }
         model.addAttribute("estados", estados);
         model.addAttribute("puedeCrearPedidos", puedeCrearPedidos());
+        // Fotos y videos de la cotización (lo que se midió, la ventana, el sitio…)
+        List<AdjuntoRepository.Info> adjuntos = adjuntoServicio.listar(Adjunto.COTIZACION, id);
+        Map<Long, Boolean> puedeBorrar = new HashMap<>();
+        String yo = usuarioActual();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean admin = auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERUSUARIO".equals(a.getAuthority())
+                || "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_TIENDA_ADMIN".equals(a.getAuthority()));
+        for (AdjuntoRepository.Info a : adjuntos) puedeBorrar.put(a.getId(), admin || (a.getSubidoPor() != null && a.getSubidoPor().equalsIgnoreCase(yo)));
+        model.addAttribute("adjuntos", adjuntos);
+        model.addAttribute("puedeBorrarAdjuntos", puedeBorrar);
         return "cotizaciones/ver";
     }
 

@@ -293,6 +293,11 @@ public class CalendarioServicio {
             }
             return;
         }
+        // Cualquier otro cambio de estado también queda anotado (con fecha y quién), para ver en el
+        // listado cuándo se cambió por última vez
+        if (estadoAntes != null && nuevoEstadoPedido != null && !mismoEstado(estadoAntes, nuevoEstadoPedido)) {
+            anotarNovedad(pedidoId, nuevoEstadoPedido, "", usuario, "Almacén");
+        }
         sincronizarEstadoTerminado(pedidoId, nuevoEstadoPedido, usuario);
     }
 

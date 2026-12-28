@@ -7,6 +7,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="/css/cotizaciones/cotizaciones.css?v=4" rel="stylesheet">
+    <link href="/css/adjuntos/adjuntos.css?v=2" rel="stylesheet">
     <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -90,6 +91,21 @@
         </div>
     </div>
 
+    <!-- Fotos y videos de la cotización (salen también en el chat de cotizaciones) -->
+    <div class="card shadow-sm mb-3 tarjeta-adjuntos">
+        <div class="card-body">
+            <h5 class="mb-2" th:text="'📷 Fotos y videos (' + ${#lists.size(adjuntos)} + ')'">📷 Fotos y videos</h5>
+            <div th:replace="~{adjuntos/fragmentos :: galeria(${adjuntos}, ${puedeBorrarAdjuntos}, '/cotizaciones/' + ${cita.id})}"></div>
+            <details class="mt-2" th:open="${#lists.isEmpty(adjuntos)}">
+                <summary class="fw-bold">➕ Agregar fotos o videos</summary>
+                <div class="mt-2">
+                    <form th:replace="~{adjuntos/fragmentos :: subir('COTIZACION', ${cita.id}, '/cotizaciones/' + ${cita.id},
+                          'Fotos o videos del sitio, las ventanas, las medidas… Ayudan a armar la cotización. Salen también en el chat.')}"></form>
+                </div>
+            </details>
+        </div>
+    </div>
+
     <!-- Mapa: solo si se puso la ubicación exacta (link o coordenadas). Con solo la dirección no sale. -->
     <div class="card shadow-sm mb-3" th:if="${cita.tieneUbicacion}">
         <div class="card-body">
@@ -143,5 +159,6 @@
 </div>
 <script src="/js/cotizaciones/cotizaciones.js?v=3"></script>
 <script src="/js/cotizaciones/estado.js?v=1"></script>
+<script src="/js/adjuntos/subir.js?v=1"></script>
 </body>
 </html>

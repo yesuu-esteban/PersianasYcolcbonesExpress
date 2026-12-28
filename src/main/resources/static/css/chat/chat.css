@@ -256,3 +256,18 @@ body.chat-body { background: #e5ddd5; overscroll-behavior: none; }
 }
 .badge-rol.badge-admin { background: #d1f2e4; color: #0f6b44; }
 .acciones-integrante { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ── Fotos y videos en el chat ── */
+.burbuja .chat-media { display: block; max-width: min(280px, 70vw); max-height: 340px; width: auto; border-radius: 10px; margin: 2px 0 4px; background: #000; }
+.burbuja video.chat-media { width: min(280px, 70vw); }
+.burbuja .chat-media-link { display: block; }
+.btn-adjuntar {
+    flex: 0 0 auto; width: 42px; height: 42px; border: 0; border-radius: 50%;
+    background: transparent; font-size: 1.3rem; cursor: pointer; align-self: flex-end;
+}
+.btn-adjuntar:hover { background: rgba(127,127,127,0.15); }
+.chat-adjuntar { margin: 0; padding: 0 12px; }
+.chat-adjuntar .barra-subida { height: 6px; border-radius: 999px; background: rgba(127,127,127,.25); overflow: hidden; margin: 4px 0; }
+.chat-adjuntar .barra-subida span { display: block; height: 100%; width: 0; background: #25d366; transition: width .2s; }
+.chat-adjuntar .msg-subida { margin: 2px 0; font-size: 0.85rem; font-weight: 600; color: #ff8a80; }
+.burbuja .adjunto-borrado { opacity: .7; font-style: italic; }

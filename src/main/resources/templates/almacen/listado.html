@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css?v=6">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=7">
 </head>
 <body>
 <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -159,6 +159,10 @@
                                    class="btn btn-sm btn-outline-secondary" title="Imprimir pedido (Ctrl + clic para verlo antes)">🖨️</a>
                                 <a th:href="@{/almacen/compartir/{id}(id=${p.id})}"
                                    class="btn btn-sm btn-outline-success" title="Compartir por WhatsApp">📲</a>
+                                <!-- Fotos y videos del pedido (garantía, instalación…): se ven y se suben aquí -->
+                                <a th:href="@{/adjuntos/pedido/{id}(id=${p.id}, volver='/almacen/listado')}"
+                                   class="btn btn-sm btn-outline-info btn-fotos" title="Fotos y videos del pedido">📷<span class="cuenta-fotos"
+                                   th:if="${fotosPorPedido != null and fotosPorPedido[p.id] != null}" th:text="${fotosPorPedido[p.id]}">2</span></a>
                             </div>
                         </td>
                         <!-- El número de fila ahora se calcula respecto a la página actual, no solo al índice local -->
@@ -247,8 +251,15 @@
                                                    (p.estado == 'Garantía' ? 'badge-estado-garantia' :
                                                    (p.estado == 'Cancelado' ? 'badge-estado-cancelado' : 'badge-estado-terminado')))))}"
                                   th:text="${p.estado == 'Garantía' ? '🛠️ Garantía' : (p.estado == 'Cancelado' ? '❌ Cancelado' : p.estado)}"></span>
+                            <!-- Cuándo se cambió el estado (y quién) -->
+                            <div class="cambio-estado" th:if="${cambioEstadoPorPedido != null and cambioEstadoPorPedido[p.id] != null}"
+                                 th:text="'🕒 ' + ${cambioEstadoPorPedido[p.id]}">27/12/2026 10:30 a. m. · fabian</div>
                             <div class="razon-estado" th:if="${razonPorPedido != null and razonPorPedido[p.id] != null}"
                                  th:text="'Razón: ' + ${razonPorPedido[p.id]}"></div>
+                            <!-- Garantía: las fotos / videos de lo que pasó -->
+                            <a th:if="${p.estado == 'Garantía'}" class="link-fotos-garantia"
+                               th:href="@{/adjuntos/pedido/{id}(id=${p.id}, volver='/almacen/listado')}"
+                               th:text="${fotosPorPedido != null and fotosPorPedido[p.id] != null} ? ('📷 Fotos de la garantía (' + ${fotosPorPedido[p.id]} + ')') : '📷 Subir fotos de la garantía'">📷 Fotos</a>
                             <form th:action="@{/almacen/actualizar-estado/{id}(id=${p.id})}" method="post"
                                   class="d-flex flex-wrap gap-1 form-estado mt-1" th:data-actual="${p.estado}">
                                 <select name="estado" class="form-select form-select-sm" style="width:125px;" aria-label="Cambiar estado">

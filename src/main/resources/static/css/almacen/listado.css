@@ -220,3 +220,11 @@ table.table > :not(caption) > tr > td, table.table > tbody > tr > td, table.tabl
     .ec-nombre { font-size: 0.68rem; white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
     .ec-numero { font-size: 1.15rem; }
 }
+
+/* Fecha del último cambio de estado y fotos */
+.cambio-estado { font-size: 0.72rem; color: #cbb8e0; margin-top: 3px; }
+.link-fotos-garantia { display: inline-block; margin-top: 4px; font-size: 0.78rem; font-weight: 700; color: #ffc078; text-decoration: none; }
+.link-fotos-garantia:hover { color: #fff; text-decoration: underline; }
+.btn-fotos { position: relative; }
+.cuenta-fotos { position: absolute; top: -6px; right: -6px; background: #ec1561; color: #fff; border-radius: 999px;
+    font-size: 0.62rem; font-weight: 800; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; }

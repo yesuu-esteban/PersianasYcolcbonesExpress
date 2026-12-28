@@ -1,0 +1,58 @@
+/* Fotos y videos: galería de un pedido, cotizaciones y chats (templates/adjuntos/*) */
+
+/* ── Página de la galería (sirve en celular) ── */
+body.adj-pagina {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #1a0f2e 0%, #241536 100%); color: #f4f0fb; min-height: 100vh;
+}
+.adj-barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: linear-gradient(90deg, #3a1550, #5a1250); }
+.adj-volver { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 5px 10px; font-size: .88rem; }
+.adj-titulo { font-weight: 800; }
+.adj-contenido { max-width: 900px; margin: 0 auto; padding: 12px; }
+.adj-contenido h1 { font-size: 1.2rem; margin: 4px 0; }
+.adj-estado { margin: 0 0 10px; color: #cbb8e0; }
+.adj-caja { background: #2a1b42; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.adj-caja h2 { font-size: 1rem; margin: 0 0 8px; }
+.adj-alerta { border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-weight: 600; }
+.adj-alerta.bien { background: rgba(46,204,113,.15); border: 1px solid #2ecc71; color: #7ff0a8; }
+.adj-alerta.mal { background: rgba(231,76,60,.15); border: 1px solid #e74c3c; color: #ff9a90; }
+
+/* ── Formulario para subir ── */
+.form-adjuntos { display: flex; flex-direction: column; gap: 8px; }
+.adj-ayuda { margin: 0; font-size: .85rem; opacity: .8; }
+.adj-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.adj-botones .adj-btn { flex: 1 1 180px; }
+.adj-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(127,127,127,.45);
+    background: rgba(127,127,127,.12); color: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
+}
+.adj-btn:hover { filter: brightness(1.15); }
+.adj-camara { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+.adj-enviar { background: linear-gradient(135deg, #ec1561, #b81050); border: 0; color: #fff; }
+.adj-enviar:disabled { opacity: .6; cursor: wait; }
+.adj-nota { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(127,127,127,.45);
+    background: rgba(0,0,0,.15); color: inherit; padding: 8px 10px; font-size: 16px; resize: vertical; }
+.vista-previa { display: flex; flex-wrap: wrap; gap: 6px; }
+.vista-previa:empty { display: none; }
+.miniatura { width: 72px; height: 72px; border-radius: 8px; overflow: hidden; background: rgba(127,127,127,.2);
+    display: flex; align-items: center; justify-content: center; font-size: .7rem; text-align: center; padding: 2px; }
+.miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.barra-subida { height: 8px; border-radius: 999px; background: rgba(127,127,127,.25); overflow: hidden; }
+.barra-subida span { display: block; height: 100%; width: 0; background: #2ecc71; transition: width .2s; }
+.msg-subida { margin: 0; font-weight: 600; font-size: .88rem; }
+.msg-subida.mal { color: #ff8a80; }
+.msg-subida.bien { color: #7ff0a8; }
+
+/* ── Galería ── */
+.adj-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.adj-vacio { grid-column: 1 / -1; opacity: .7; margin: 0; }
+.adj-item { margin: 0; background: rgba(0,0,0,.2); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.adj-item img, .adj-item video { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #000; }
+.adj-item figcaption { padding: 6px 8px; font-size: .75rem; display: flex; flex-direction: column; gap: 2px; position: relative; }
+.adj-nota-txt { font-weight: 600; white-space: pre-wrap; padding-right: 26px; }
+.adj-quien { opacity: .7; padding-right: 26px; }
+.adj-borrar { position: absolute; top: 4px; right: 4px; margin: 0; }
+.adj-borrar button { border: 0; background: rgba(231,76,60,.25); border-radius: 6px; cursor: pointer; padding: 2px 6px; }
+@media (max-width: 480px) { .adj-galeria { grid-template-columns: repeat(2, 1fr); } }

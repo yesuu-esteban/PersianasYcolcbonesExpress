@@ -51,6 +51,13 @@ public class MensajeChat {
     @Column(name = "cita_id")
     private Integer citaId;
 
+    /** TEXTO con foto o video: el adjunto (tabla "adjunto") y si es "imagen" o "video". */
+    @Column(name = "adjunto_id")
+    private Long adjuntoId;
+
+    @Column(name = "adjunto_tipo", length = 10)
+    private String adjuntoTipo;
+
     /** AGENDA: el día de las citas. */
     @Column(name = "fecha_agenda")
     private LocalDate fechaAgenda;

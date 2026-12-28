@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Fotos y videos · ' + ${titulo}">Fotos y videos</title>
+    <link rel="stylesheet" href="/css/adjuntos/adjuntos.css?v=2">
+</head>
+<body class="adj-pagina">
+<!-- Fotos y videos de un pedido del almacén (garantía, instalación…). Lo que se sube sale también en el chat del almacén. -->
+<header class="adj-barra">
+    <a th:href="${volver}" class="adj-volver">← Volver</a>
+    <span class="adj-titulo">📷 Fotos y videos</span>
+</header>
+<main class="adj-contenido">
+    <h1 th:text="${titulo}">Pedido #12 · Cliente</h1>
+    <p class="adj-estado" th:if="${estado != null}">Estado: <strong th:text="${estado}">Garantía</strong></p>
+
+    <div th:if="${mensaje}" class="adj-alerta bien" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="adj-alerta mal" th:text="${error}"></div>
+
+    <section class="adj-caja" th:if="${puedeSubir}">
+        <h2>Subir</h2>
+        <form th:replace="~{adjuntos/fragmentos :: subir(${tipo}, ${ref}, ${aqui},
+              'Toma fotos o videos de lo que pasó (ej. el daño de la garantía o cómo quedó la instalación). Salen también en el chat del almacén.')}"></form>
+    </section>
+
+    <section class="adj-caja">
+        <h2 th:text="'Lo que hay (' + ${#lists.size(adjuntos)} + ')'">Lo que hay</h2>
+        <div th:replace="~{adjuntos/fragmentos :: galeria(${adjuntos}, ${puedeBorrar}, ${aqui})}"></div>
+    </section>
+</main>
+<script src="/js/adjuntos/subir.js?v=1"></script>
+</body>
+</html>

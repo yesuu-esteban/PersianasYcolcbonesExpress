@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"></head>
+<body>
+<!-- ═══════════════════════════════════════════════════════════════
+     FOTOS Y VIDEOS: partes que se reusan (galería de un pedido, cotización…)
+       subir(tipo, ref, volver, ayuda)  → formulario para tomar / escoger fotos y videos
+       galeria(adjuntos, puedeBorrar, volver) → las fotos y videos ya subidos
+     Necesitan /css/adjuntos/adjuntos.css y /js/adjuntos/subir.js
+     ═══════════════════════════════════════════════════════════════ -->
+
+<form th:fragment="subir(tipo, ref, volver, ayuda)" class="form-adjuntos" method="post" action="/adjuntos/subir"
+      enctype="multipart/form-data">
+    <input type="hidden" name="tipo" th:value="${tipo}">
+    <input type="hidden" name="ref" th:value="${ref}">
+    <input type="hidden" name="volver" th:value="${volver}">
+    <p class="adj-ayuda" th:if="${ayuda != null}" th:text="${ayuda}">Toma o escoge fotos y videos.</p>
+    <div class="adj-botones">
+        <!-- Cámara del celular (foto o video) -->
+        <input type="file" name="archivos" th:id="'camara-' + ${tipo} + '-' + ${ref}" accept="image/*,video/*" capture="environment" hidden>
+        <button type="button" class="adj-btn adj-camara" th:data-abrir-archivo="'camara-' + ${tipo} + '-' + ${ref}">📷 Tomar foto o video</button>
+        <!-- Galería / archivos (varios) -->
+        <input type="file" name="archivos" th:id="'galeria-' + ${tipo} + '-' + ${ref}" accept="image/*,video/*" multiple hidden>
+        <button type="button" class="adj-btn" th:data-abrir-archivo="'galeria-' + ${tipo} + '-' + ${ref}">🖼️ Escoger de la galería</button>
+    </div>
+    <div class="vista-previa"></div>
+    <textarea name="nota" rows="2" maxlength="500" class="adj-nota"
+              placeholder="¿Qué se ve? (opcional) Ej: la tela llegó rayada en la esquina"></textarea>
+    <div class="barra-subida" hidden><span></span></div>
+    <p class="msg-subida" hidden></p>
+    <button type="submit" class="adj-btn adj-enviar" data-texto="⬆️ Subir y mandar al chat">⬆️ Subir y mandar al chat</button>
+</form>
+
+<div th:fragment="galeria(adjuntos, puedeBorrar, volver)" class="adj-galeria">
+    <p class="adj-vacio" th:if="${#lists.isEmpty(adjuntos)}">Todavía no hay fotos ni videos.</p>
+    <figure class="adj-item" th:each="a : ${adjuntos}">
+        <a th:if="${!#strings.startsWith(a.contentType, 'video/')}" th:href="'/adjuntos/' + ${a.id}" target="_blank" rel="noopener">
+            <img th:src="'/adjuntos/' + ${a.id}" loading="lazy" th:alt="${a.nombre}">
+        </a>
+        <video th:if="${#strings.startsWith(a.contentType, 'video/')}" th:src="'/adjuntos/' + ${a.id}"
+               controls preload="metadata" playsinline></video>
+        <figcaption>
+            <span class="adj-nota-txt" th:if="${!#strings.isEmpty(a.nota)}" th:text="${a.nota}">nota</span>
+            <span class="adj-quien" th:text="${(a.fecha != null ? #temporals.format(a.fecha, 'dd/MM/yyyy h:mm a') : '') + (#strings.isEmpty(a.subidoPor) ? '' : ' · ' + a.subidoPor)}">fecha · usuario</span>
+            <form th:if="${puedeBorrar != null and puedeBorrar[a.id] == true}" method="post"
+                  th:action="'/adjuntos/' + ${a.id} + '/eliminar'" class="adj-borrar"
+                  onsubmit="return confirm('¿Borrar esta foto / video?');">
+                <input type="hidden" name="volver" th:value="${volver}">
+                <button type="submit" title="Borrar">🗑️</button>
+            </form>
+        </figcaption>
+    </figure>
+</div>
+
+</body>
+</html>

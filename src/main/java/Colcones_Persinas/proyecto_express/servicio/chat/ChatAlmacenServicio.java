@@ -261,6 +261,30 @@ public class ChatAlmacenServicio {
         return m;
     }
 
+    /**
+     * Publica una FOTO o un VIDEO en el chat (lo subido a un pedido, ej. una garantía, o directo en el chat).
+     * Un mensaje por archivo: el primero lleva el texto.
+     */
+    public MensajeAlmacen publicarAdjunto(String usuario, String texto, Long adjuntoId, boolean video, boolean avisar) {
+        String t = texto == null ? "" : texto.strip();
+        if (t.length() > MAX_TEXTO) t = t.substring(0, MAX_TEXTO);
+        MensajeAlmacen m = new MensajeAlmacen();
+        m.setTipo(MensajeAlmacen.TEXTO);
+        m.setAutorUsuario(normal(usuario));
+        m.setAutorNombre(nombreDe(usuario));
+        m.setTexto(t);
+        m.setAdjuntoId(adjuntoId);
+        m.setAdjuntoTipo(video ? "video" : "imagen");
+        m.setFechaHora(LocalDateTime.now(ZONA));
+        mensajeRepository.save(m);
+        if (esIntegrante(usuario)) marcarLeido(usuario, m.getId());
+        if (avisar) {
+            notificarATodosMenos(usuario, (video ? "🎥 " : "📷 ") + primerNombre(m.getAutorNombre()) + " · Almacén",
+                    t.isEmpty() ? (video ? "Envió un video" : "Envió una foto") : t, false);
+        }
+        return m;
+    }
+
     public void borrarMensaje(long id, String usuario) {
         MensajeAlmacen m = mensajeRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Ese mensaje ya no existe."));
@@ -304,15 +328,15 @@ public class ChatAlmacenServicio {
             String hora = m.getFechaHora() != null ? textoHora(m.getFechaHora().toLocalTime()) : "";
             if (MensajeAlmacen.AGENDA.equals(m.getTipo())) {
                 r.add(new MensajeVista(m.getId(), m.getTipo(), "", "Programa", false, m.getTexto(), fecha, hora,
-                        agendas.getOrDefault(m.getFechaAgenda(), List.of()), null, false));
+                        agendas.getOrDefault(m.getFechaAgenda(), List.of()), null, false, null, null));
             } else if (MensajeAlmacen.AVISO.equals(m.getTipo())) {
                 TareaVista t = tareas.get(m.getTareaId());
                 if (t == null) continue;   // la tarea ya no existe o se canceló
                 r.add(new MensajeVista(m.getId(), m.getTipo(), "", "Programa", false, m.getTexto(), fecha, hora,
-                        null, t, false));
+                        null, t, false, null, null));
             } else {
                 r.add(new MensajeVista(m.getId(), m.getTipo(), m.getAutorUsuario(), m.getAutorNombre(), mio,
-                        m.getTexto(), fecha, hora, null, null, mio || admin));
+                        m.getTexto(), fecha, hora, null, null, mio || admin, m.getAdjuntoId(), m.getAdjuntoTipo()));
             }
         }
         return r;
@@ -675,5 +699,5 @@ public class ChatAlmacenServicio {
 
     public record MensajeVista(long id, String tipo, String autor, String autorNombre, boolean mio, String texto,
                                String fecha, String hora, List<TareaVista> citas, TareaVista cita,
-                               boolean puedeBorrar) {}
+                               boolean puedeBorrar, Long adjuntoId, String adjuntoTipo) {}
 }

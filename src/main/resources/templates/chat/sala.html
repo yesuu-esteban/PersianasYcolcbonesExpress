@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="/images/app/icono-192.png">
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/chat/chat.css?v=4" rel="stylesheet">
+    <link href="/css/chat/chat.css?v=5" rel="stylesheet">
     <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -61,7 +61,19 @@
     <button type="button" class="btn-bajar" id="btnBajar" hidden title="Ir al último mensaje">⬇</button>
 
     <!-- ═══ ESCRIBIR ═══ -->
+    <!-- 📎 Foto o video: lo escrito en la caja va como texto de la foto (js/adjuntos/subir.js) -->
+    <form class="form-adjuntos chat-adjuntar" id="formAdjuntoChat" method="post" action="/adjuntos/subir"
+          enctype="multipart/form-data" data-recargar="no" data-enviar-al-escoger="si">
+        <input type="hidden" name="tipo" th:value="${salaBase == '/chat-almacen' ? 'CHAT_ALMACEN' : 'CHAT_COTIZACIONES'}">
+        <input type="hidden" name="volver" th:value="${salaBase}">
+        <input type="hidden" name="nota" value="">
+        <input type="file" name="archivos" id="adjuntoChat" accept="image/*,video/*" multiple hidden>
+        <div class="barra-subida" hidden><span></span></div>
+        <p class="msg-subida" hidden></p>
+        <button type="submit" hidden>Subir</button>
+    </form>
     <form class="chat-escribir" id="formEnviar" autocomplete="off">
+        <button type="button" class="btn-adjuntar" data-abrir-archivo="adjuntoChat" title="Mandar foto o video">📎</button>
         <textarea id="texto" name="texto" rows="1" maxlength="1000" placeholder="Escribe un mensaje" required></textarea>
         <button type="submit" class="btn-enviar" id="btnEnviar" title="Enviar">➤</button>
     </form>
@@ -145,7 +157,8 @@
     window.chatUnidad = /*[[${salaUnidad}]]*/ 'cita';
     window.chatUnidades = /*[[${salaUnidades}]]*/ 'citas';
 </script>
-<script src="/js/chat/chat.js?v=7"></script>
+<script src="/js/chat/chat.js?v=8"></script>
+<script src="/js/adjuntos/subir.js?v=1"></script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>
