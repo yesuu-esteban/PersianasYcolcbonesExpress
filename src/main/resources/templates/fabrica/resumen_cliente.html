@@ -112,8 +112,8 @@
         </table>
     </section>
 
-    <!-- Total de todos los pedidos escogidos -->
-    <section class="rc-gran-total" th:if="${#lists.size(resumenes) > 1}">
+    <!-- Cuadro del total: sale siempre (con uno o con varios pedidos) -->
+    <section class="rc-gran-total">
         <div class="rc-gt-lista">
             <div th:each="r : ${resumenes}">
                 <span th:text="'Pedido #' + ${r['numero']} + ' · ' + ${r['cliente']}">Pedido #931</span>
@@ -121,7 +121,7 @@
             </div>
         </div>
         <div class="rc-gt-total">
-            <span th:text="'TOTAL GENERAL (' + ${#lists.size(resumenes)} + ' pedidos)'">TOTAL GENERAL</span>
+            <span th:text="${#lists.size(resumenes) == 1} ? 'TOTAL A PAGAR' : ('TOTAL GENERAL (' + ${#lists.size(resumenes)} + ' pedidos)')">TOTAL GENERAL</span>
             <strong th:text="'$' + ${#numbers.formatDecimal(granTotal, 1, 'POINT', 0, 'COMMA')}">$0</strong>
         </div>
     </section>
