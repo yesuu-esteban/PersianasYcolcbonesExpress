@@ -223,8 +223,10 @@ table.table > :not(caption) > tr > td, table.table > tbody > tr > td, table.tabl
 
 /* Fecha del último cambio de estado y fotos */
 .cambio-estado { font-size: 0.72rem; color: #cbb8e0; margin-top: 3px; }
-.link-fotos-garantia { display: inline-block; margin-top: 4px; font-size: 0.78rem; font-weight: 700; color: #ffc078; text-decoration: none; }
-.link-fotos-garantia:hover { color: #fff; text-decoration: underline; }
+.link-fotos { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+    color: #7fd8ff; border: 1px solid rgba(127,216,255,.45); background: rgba(127,216,255,.08); text-decoration: none; }
+.link-fotos.es-garantia { color: #ffc078; border-color: rgba(255,192,120,.55); background: rgba(255,192,120,.1); }
+.link-fotos:hover { color: #fff; border-color: #fff; }
 .btn-fotos { position: relative; }
 .cuenta-fotos { position: absolute; top: -6px; right: -6px; background: #ec1561; color: #fff; border-radius: 999px;
     font-size: 0.62rem; font-weight: 800; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; }
