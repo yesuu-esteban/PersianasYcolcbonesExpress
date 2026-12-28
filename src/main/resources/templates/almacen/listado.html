@@ -166,7 +166,7 @@
                             </div>
                         </td>
                         <!-- El número de fila ahora se calcula respecto a la página actual, no solo al índice local -->
-                        <td th:text="${(paginaActual * 10) + iter.count}"></td>
+                        <td th:text="${totalPedidosFiltrados - (paginaActual * 10) - iter.index}"></td>
                         <!-- Cliente: nombre, cédula y teléfono -->
                         <td class="celda-cliente">
                             <div class="fw-bold" th:text="${p.nombreCliente}"></div>
