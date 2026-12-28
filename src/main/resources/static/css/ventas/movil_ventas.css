@@ -1,0 +1,119 @@
+/* ═══════════════════════════════════════════════════════════════
+   ALMACÉN EN EL CELULAR (todas las pantallas con el menú del Almacén:
+   pedidos, recibos, contabilidad, cotizaciones, instalaciones…).
+   Lo carga fragments/menu_ventas.html. En computador no cambia nada.
+   El chat (body.chat-body) tiene su propio diseño y no se toca.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    html { -webkit-text-size-adjust: 100%; }
+
+    /* ── Menos espacio perdido ── */
+    body:not(.chat-body) { padding: 8px !important; }
+    body:not(.chat-body) .container, body:not(.chat-body) .container-fluid,
+    body:not(.chat-body) .container[class*="col-"] { padding-left: 0 !important; padding-right: 0 !important; max-width: none !important; width: 100% !important; }
+    body:not(.chat-body) main { padding-left: 0 !important; padding-right: 0 !important; }
+    body:not(.chat-body) .row { --bs-gutter-x: 0.6rem; }
+    body:not(.chat-body) .card-body, body:not(.chat-body) .card-header { padding: 10px 12px; }
+    body:not(.chat-body) .p-4 { padding: 12px !important; }
+    body:not(.chat-body) .p-5 { padding: 16px !important; }
+    body:not(.chat-body) .mb-4 { margin-bottom: 12px !important; }
+    body:not(.chat-body) .mt-4 { margin-top: 12px !important; }
+    body:not(.chat-body) .py-3 { padding-top: 8px !important; padding-bottom: 8px !important; }
+    body:not(.chat-body) h1 { font-size: 1.3rem; }
+    body:not(.chat-body) h2 { font-size: 1.2rem; }
+    body:not(.chat-body) h3 { font-size: 1.1rem; }
+    body:not(.chat-body) h4, body:not(.chat-body) h5 { font-size: 1rem; }
+    body:not(.chat-body) .alert { padding: 8px 12px; margin-bottom: 10px; }
+    body:not(.chat-body) .alert:empty { display: none; }
+
+    /* Campos: 16px (el iPhone no hace zoom al tocarlos) */
+    body:not(.chat-body) .form-control, body:not(.chat-body) .form-select,
+    body:not(.chat-body) input[type="text"], body:not(.chat-body) input[type="number"],
+    body:not(.chat-body) input[type="date"], body:not(.chat-body) input[type="month"],
+    body:not(.chat-body) select, body:not(.chat-body) textarea { font-size: 16px; }
+
+    /* ── Encabezados con el logo y muchos botones (Pedidos, Reporte, Contabilidad…) ──
+       El logo ya no va (arriba la barra dice "Almacén") y los botones quedan en fila compacta.
+       "Portal" y "Cerrar sesión" están en la barra y en el menú ☰, aquí sobran. */
+    body:not(.chat-body) .marca-header {
+        padding: 8px !important; margin-bottom: 10px !important; gap: 8px !important;
+        flex-direction: column; align-items: stretch !important;
+    }
+    body:not(.chat-body) .marca-header .logo-marca, body:not(.chat-body) .marca-header .logo,
+    body:not(.chat-body) .marca-header > .icono, body:not(.chat-body) .marca-header .titulo-marca { display: none !important; }
+    body:not(.chat-body) .marca-header a[href="/portal"], body:not(.chat-body) .marca-header a[href="/logout"] { display: none !important; }
+    body:not(.chat-body) .marca-header > .d-flex { display: flex !important; flex-wrap: wrap; gap: 6px !important; }
+    body:not(.chat-body) .marca-header .btn { width: auto !important; flex: 1 1 auto; padding: 7px 10px; font-size: 0.85rem; }
+    /* Secciones de contabilidad: una fila que se desliza */
+    body:not(.chat-body) .menu-conta {
+        display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 6px !important;
+        padding-bottom: 4px; grid-template-columns: none !important; -webkit-overflow-scrolling: touch;
+    }
+    body:not(.chat-body) .menu-conta .btn { flex: 0 0 auto !important; width: auto !important; white-space: nowrap; padding: 6px 12px; font-size: 0.85rem; }
+
+    /* Barras de título con botones a la derecha: el título arriba y los botones abajo, en fila */
+    body:not(.chat-body) .d-flex.justify-content-between.align-items-center { flex-wrap: wrap; gap: 8px; }
+    body:not(.chat-body) .d-flex.justify-content-between.align-items-center > h1,
+    body:not(.chat-body) .d-flex.justify-content-between.align-items-center > h2,
+    body:not(.chat-body) .d-flex.justify-content-between.align-items-center > h3 { flex: 1 1 100%; margin-bottom: 0; }
+    body:not(.chat-body) .d-flex.gap-2, body:not(.chat-body) form .d-flex { flex-wrap: wrap; }
+    body:not(.chat-body) .d-flex.gap-2 > .btn { white-space: nowrap; }
+    /* "Portal" y "Cerrar sesión" sueltos en la página: ya están arriba (← Portal) y en el menú ☰ */
+    body:not(.chat-body) .btn[href="/portal"], body:not(.chat-body) .btn[href="/logout"] { display: none !important; }
+
+    /* Pestañas */
+    body:not(.chat-body) .nav-pills, body:not(.chat-body) .nav-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+    body:not(.chat-body) .nav-pills .nav-link, body:not(.chat-body) .nav-tabs .nav-link { white-space: nowrap; }
+
+    /* ═══ TABLAS: cada fila es una tarjeta "Columna: valor" (js/ventas/movil_ventas.js pone los nombres) ═══ */
+    table.tabla-movil { display: block; width: 100% !important; min-width: 0 !important; border: 0 !important; background: transparent !important; }
+    table.tabla-movil > thead { display: none; }
+    table.tabla-movil > tbody, table.tabla-movil > tfoot { display: block; width: 100%; }
+    table.tabla-movil > tbody > tr, table.tabla-movil > tfoot > tr {
+        display: block; width: 100%;
+        /* Fondo apenas marcado con el mismo color del texto: sirve en tema oscuro y en tema claro */
+        background: color-mix(in srgb, currentColor 6%, transparent) !important;
+        border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; margin: 0 0 8px; padding: 4px 12px;
+    }
+    table.tabla-movil > tbody > tr > td, table.tabla-movil > tbody > tr > th,
+    table.tabla-movil > tfoot > tr > td, table.tabla-movil > tfoot > tr > th {
+        display: block; width: auto !important; max-width: none !important; min-width: 0 !important;
+        padding: 6px 0 !important; border: 0 !important; border-top: 1px dashed color-mix(in srgb, currentColor 18%, transparent) !important;
+        background: transparent !important; box-shadow: none !important; color: inherit !important;
+        text-align: right; white-space: normal !important;
+        overflow: visible !important; text-overflow: clip !important; word-break: break-word;
+    }
+    table.tabla-movil { --bs-table-bg: transparent; --bs-table-accent-bg: transparent; --bs-table-striped-bg: transparent; --bs-table-hover-bg: transparent; }
+    table.tabla-movil > tbody > tr > :first-child, table.tabla-movil > tfoot > tr > :first-child { border-top: 0 !important; }
+    table.tabla-movil td::before, table.tabla-movil th::before {
+        content: attr(data-label); float: left; max-width: 45%; margin-right: 10px; line-height: 1.9;
+        text-align: left; font-weight: 700; font-size: 0.72rem; color: inherit; opacity: 0.65;
+        text-transform: uppercase; letter-spacing: 0.02em;
+    }
+    table.tabla-movil td::after, table.tabla-movil th::after { content: ""; display: table; clear: both; }
+    table.tabla-movil td[data-label=""]::before, table.tabla-movil th[data-label=""]::before { content: none; }
+    table.tabla-movil td[data-label=""], table.tabla-movil th[data-label=""] { text-align: left; font-weight: 700; }
+    table.tabla-movil .celda-ancha { text-align: center; }
+    table.tabla-movil .celda-ancha::before { content: none; }
+    table.tabla-movil td > * { max-width: 100%; }
+    table.tabla-movil td form { margin: 0; }
+    table.tabla-movil td .d-flex, table.tabla-movil td .btn-group { display: inline-flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+    table.tabla-movil td details { display: inline-block; text-align: left; }
+    table.tabla-movil td .form-select, table.tabla-movil td .form-control { display: inline-block; width: auto; max-width: 100%; }
+    body:not(.chat-body) .table-responsive { overflow: visible !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
+
+    /* ═══ Pantallas puntuales ═══ */
+    /* Recibos: cada producto en dos renglones */
+    .fila-producto-form { flex-wrap: wrap; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--v-linea, #dee2e6); }
+    .fila-producto-form .col-nombre { flex: 1 1 100% !important; max-width: none !important; }
+    .fila-producto-form .col-precio { flex: 1 1 40% !important; max-width: none !important; }
+    .fila-producto-form .col-cant { flex: 0 1 22% !important; max-width: none !important; }
+    body.recibo-form .container { padding: 12px !important; }
+    body:not(.chat-body) fieldset { padding: 10px !important; margin-left: 0 !important; margin-right: 0 !important; min-width: 0; }
+
+    /* Calendario de cotizaciones: se desliza de lado dentro de su cuadro */
+    .calendario-envoltura { margin: 0 -8px; border-radius: 0; }
+
+    /* Paginación */
+    body:not(.chat-body) .pagination { flex-wrap: wrap; }
+}

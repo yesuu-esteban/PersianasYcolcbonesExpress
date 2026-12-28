@@ -31,6 +31,8 @@
 
 <th:block th:fragment="menu(activo)">
     <link rel="stylesheet" href="/css/fragments/menu_ventas.css?v=2">
+    <!-- Arreglos para el celular (todas las pantallas del Almacén) -->
+    <link rel="stylesheet" href="/css/ventas/movil_ventas.css?v=1">
     <aside class="mv-sidebar" id="menuVentas" aria-label="Menú del Almacén">
         <div class="mv-brand">
             <span class="mv-icono">⚙️</span>
@@ -80,6 +82,7 @@
     </aside>
     <div class="mv-fondo" data-cerrar-menu-ventas hidden></div>
     <script src="/js/fragments/menu_ventas.js?v=2" defer></script>
+    <script src="/js/ventas/movil_ventas.js?v=1" defer></script>
 </th:block>
 
 </body>
