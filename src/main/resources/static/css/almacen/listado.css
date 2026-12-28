@@ -192,3 +192,31 @@ table.table > :not(caption) > tr > td, table.table > tbody > tr > td, table.tabl
     .fila-valor { justify-content: flex-end; gap: 6px; }
     .celda-valores, .celda-abono, .celda-estado, .celda-entrega, .celda-cliente { min-width: 0; }
 }
+
+/* ═══ Recuadros por estado (arriba del listado) ═══ */
+.estados-pedido { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.estado-caja {
+    --c: #cbb8e0;
+    display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 12px; text-decoration: none;
+    color: #f4f0fb; background: color-mix(in srgb, var(--c) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-left: 5px solid var(--c);
+    transition: transform .1s, background .1s;
+}
+.estado-caja:hover { color: #fff; background: color-mix(in srgb, var(--c) 22%, transparent); transform: translateY(-1px); }
+.estado-caja.activa { background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 0 2px var(--c); }
+.ec-nombre { font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+.ec-numero { font-size: 1.45rem; font-weight: 800; line-height: 1.1; color: var(--c); }
+.ec-todos { --c: #ff4d94; }
+.ec-pendiente { --c: #adb5bd; }
+.ec-pedido { --c: #b197fc; }
+.ec-en-bodega { --c: #0dcaf0; }
+.ec-instalado { --c: #ffc107; }
+.ec-terminado { --c: #2ecc71; }
+.ec-garantia { --c: #f08c00; }
+.ec-cancelado { --c: #e74c3c; }
+@media (max-width: 768px) {
+    .estados-pedido { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .estado-caja { padding: 6px 8px; border-left-width: 4px; }
+    .ec-nombre { font-size: 0.68rem; white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
+    .ec-numero { font-size: 1.15rem; }
+}

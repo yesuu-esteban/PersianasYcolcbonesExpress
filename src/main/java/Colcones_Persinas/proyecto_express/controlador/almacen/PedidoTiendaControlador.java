@@ -72,6 +72,18 @@ public class PedidoTiendaControlador {
     // Cuántos pedidos se muestran por página en el listado.
     private static final int TAMANO_PAGINA = 10;
 
+    /** Los estados de un pedido del almacén, en orden (son los recuadros de arriba del listado). */
+    public static final List<String> ESTADOS_PEDIDO =
+            List.of("Pendiente", "Pedido", "En Bodega", "Instalado", "Terminado", "Garantía", "Cancelado");
+
+    /** ¿Mismo estado? Sin importar mayúsculas ni tildes ("Garantia" = "Garantía"). */
+    private static boolean mismoEstado(String a, String b) {
+        if (a == null || b == null) return false;
+        java.util.function.Function<String, String> n = x -> java.text.Normalizer.normalize(x.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        return n.apply(a).equals(n.apply(b));
+    }
+
     @Autowired
     private PedidoTiendaRepository pedidoTiendaRepository;
 
@@ -213,6 +225,7 @@ public class PedidoTiendaControlador {
             @RequestParam(required = false) String pagado,
             @RequestParam(required = false) String mes,
             @RequestParam(required = false) String anio,
+            @RequestParam(required = false) String estado,
             @RequestParam(required = false, defaultValue = "0") int pagina,
             Model model) {
 
@@ -279,6 +292,27 @@ public class PedidoTiendaControlador {
                 .filter(p -> anioFiltro == null
                         || (p.getFechaPedido() != null && p.getFechaPedido().getYear() == anioFiltro))
                 .collect(Collectors.toList());
+
+        // ─── Recuadros por ESTADO (con cuántos hay, según los demás filtros) y filtro por estado ───
+        Map<String, Integer> conteoEstados = new LinkedHashMap<>();
+        for (String e : ESTADOS_PEDIDO) conteoEstados.put(e, 0);
+        for (PedidoTienda p : pedidosFiltrados) {
+            for (String e : ESTADOS_PEDIDO) {
+                if (mismoEstado(p.getEstado(), e)) { conteoEstados.merge(e, 1, Integer::sum); break; }
+            }
+        }
+        int totalTodosEstados = pedidosFiltrados.size();
+        String estadoFiltro = "";
+        if (estado != null && !estado.isBlank()) {
+            for (String e : ESTADOS_PEDIDO) if (mismoEstado(estado, e)) estadoFiltro = e;
+        }
+        if (!estadoFiltro.isEmpty()) {
+            final String ef = estadoFiltro;
+            pedidosFiltrados = pedidosFiltrados.stream().filter(p -> mismoEstado(p.getEstado(), ef)).collect(Collectors.toList());
+        }
+        model.addAttribute("conteoEstados", conteoEstados);
+        model.addAttribute("totalTodosEstados", totalTodosEstados);
+        model.addAttribute("estadoFiltro", estadoFiltro);
 
         // ─── Paginación: máximo TAMANO_PAGINA pedidos por página ───
         int totalPedidosFiltrados = pedidosFiltrados.size();

@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css?v=5">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=6">
 </head>
 <body>
 <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -49,6 +49,8 @@
         <form method="get" th:action="@{/almacen/listado}" class="card-filtro row g-3 align-items-end">
             <!-- Cada vez que se busca/filtra, se vuelve a la página 1 -->
             <input type="hidden" name="pagina" value="0">
+            <!-- Se mantiene el recuadro de estado escogido al buscar -->
+            <input type="hidden" name="estado" th:value="${estadoFiltro}">
 
             <div class="col-6 col-md-2">
                 <label class="form-label fw-bold">Nombre</label>
@@ -103,6 +105,21 @@
 
         <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
         <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- ═══ Un recuadro por ESTADO, con cuántos pedidos hay: al tocarlo se ven solo esos ═══ -->
+        <div class="estados-pedido" th:if="${conteoEstados != null}">
+            <a class="estado-caja ec-todos" th:classappend="${estadoFiltro == ''} ? 'activa'"
+               th:href="@{/almacen/listado(nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
+                <span class="ec-nombre">📋 Todos</span>
+                <span class="ec-numero" th:text="${totalTodosEstados}">0</span>
+            </a>
+            <a th:each="e : ${conteoEstados}" class="estado-caja"
+               th:classappend="${'ec-' + #strings.toLowerCase(#strings.replace(#strings.replace(e.key, ' ', '-'), 'í', 'i'))} + ${estadoFiltro == e.key ? ' activa' : ''}"
+               th:href="@{/almacen/listado(estado=${e.key}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
+                <span class="ec-nombre" th:text="${e.key == 'Pendiente' ? '⏳ Pendiente' : (e.key == 'Pedido' ? '📦 Pedido' : (e.key == 'En Bodega' ? '🏬 En bodega' : (e.key == 'Instalado' ? '🔧 Instalado' : (e.key == 'Terminado' ? '✅ Terminado' : (e.key == 'Garantía' ? '🛠️ Garantía' : '❌ Cancelado')))))}">Estado</span>
+                <span class="ec-numero" th:text="${e.value}">0</span>
+            </a>
+        </div>
 
         <p class="info-resultados" th:if="${totalPedidosFiltrados != null}">
             <span th:text="${totalPedidosFiltrados}"></span> pedido(s) encontrado(s) ·
@@ -308,19 +325,19 @@
             <ul class="pagination justify-content-center paginacion-tienda flex-wrap">
                 <li class="page-item" th:classappend="${paginaActual == 0} ? 'disabled'">
                     <a class="page-link"
-                       th:href="@{/almacen/listado(pagina=${paginaActual - 1}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
+                       th:href="@{/almacen/listado(pagina=${paginaActual - 1}, estado=${estadoFiltro}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
                         « Anterior
                     </a>
                 </li>
                 <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPaginas - 1)}"
                     th:classappend="${i == paginaActual} ? 'active'">
                     <a class="page-link"
-                       th:href="@{/almacen/listado(pagina=${i}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}"
+                       th:href="@{/almacen/listado(pagina=${i}, estado=${estadoFiltro}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}"
                        th:text="${i + 1}"></a>
                 </li>
                 <li class="page-item" th:classappend="${paginaActual == totalPaginas - 1} ? 'disabled'">
                     <a class="page-link"
-                       th:href="@{/almacen/listado(pagina=${paginaActual + 1}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
+                       th:href="@{/almacen/listado(pagina=${paginaActual + 1}, estado=${estadoFiltro}, nombre=${nombre}, cedula=${cedula}, direccion=${direccion}, fechaEntrega=${fechaEntrega}, pagado=${pagado}, mes=${mes}, anio=${anio})}">
                         Siguiente »
                     </a>
                 </li>
