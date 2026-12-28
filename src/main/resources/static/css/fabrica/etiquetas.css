@@ -94,3 +94,19 @@ body.modo-tirilla .etq-id .etq-grande { font-size: 1.8em; }
     body.modo-tirilla.cortar-cada .etiqueta + .etiqueta::before { content: none; }
 }
 body.modo-tirilla .etq-detalle { margin-bottom: 1.2mm; }
+
+/* ═══ QR del pedido en la etiqueta de IDENTIFICACIÓN (Producción: finalizar / despachar) ═══ */
+.etiqueta { position: relative; }
+.etq-qr { display: none; }
+.etq-id .etq-qr {
+    --qr: min(calc(var(--alto, 40mm) * 0.42), 22mm);
+    display: block; position: absolute; right: 2.6mm; bottom: 2.2mm;
+    width: var(--qr); height: var(--qr); background: #fff;
+}
+.etq-qr svg { width: 100%; height: 100%; display: block; }
+/* El texto de abajo no se mete debajo del QR */
+.etq-id .etq-detalle, .etq-id .etq-pie { padding-right: calc(min(calc(var(--alto, 40mm) * 0.42), 22mm) + 1.5mm); }
+/* En tirilla el QR va debajo, centrado, antes del cliente */
+body.modo-tirilla .etq-id .etq-qr { position: static; width: 20mm; height: 20mm; margin: 1mm auto 1.5mm; order: 9; }
+body.modo-tirilla .etq-pie { order: 10; }
+body.modo-tirilla .etq-id .etq-detalle, body.modo-tirilla .etq-id .etq-pie { padding-right: 0; }

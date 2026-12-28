@@ -11,6 +11,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -25,6 +26,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // Los TRABAJADORES DE FÁBRICA solo entran a Producción (y a su cuenta): nada de recibos,
+        // chats, contabilidad ni lo demás que hoy solo pide "haber iniciado sesión".
+        WebExpressionAuthorizationManager logueadoNoTrabajador =
+                new WebExpressionAuthorizationManager("isAuthenticated() and !hasRole('TRABAJADOR_FABRICA')");
         http
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -57,15 +62,19 @@ public class SecurityConfig {
                 // Fábrica
                 .requestMatchers("/taller/**", "/inventario/**", "/reportes/**").hasAnyRole("FABRICA", "ADMIN")
 
+                // Producción: los trabajadores de fábrica (y el jefe) ven lo que falta por finalizar
+                // y despachar, y lo marcan (también con el código QR de la orden impresa)
+                .requestMatchers("/produccion", "/produccion/**").hasAnyRole("TRABAJADOR_FABRICA", "FABRICA", "ADMIN")
+
                 // Cada usuario logueado (cualquier rol) gestiona su propia cuenta
                 .requestMatchers("/mi-cuenta/**").authenticated()
 
                 // Administración de usuarios: SOLO el super usuario (crear, editar, eliminar cuentas)
                 .requestMatchers("/usuarios", "/usuarios/**").hasRole("SUPERUSUARIO")
 
-                .requestMatchers("/recibos/**").authenticated()
+                .requestMatchers("/recibos/**").access(logueadoNoTrabajador)
 
-                .anyRequest().authenticated()
+                .anyRequest().access(logueadoNoTrabajador)
             )
             .formLogin(login -> login.disable())
             // Se desactiva el "cerrar sesión" que trae Spring Security por defecto: atrapaba

@@ -1,0 +1,138 @@
+/* Producción: pantalla de los trabajadores de fábrica (templates/produccion/*). Pensada para el celular. */
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f1f3f5;
+    color: #212529;
+    font-size: 16px;
+}
+a { color: #0b5ed7; }
+
+/* Barra de arriba */
+.pr-barra {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: #212529; color: #fff;
+}
+.pr-titulo { font-weight: 800; font-size: 1.1rem; }
+.pr-barra-der { display: flex; gap: 6px; flex-wrap: wrap; }
+.pr-link {
+    color: #fff; text-decoration: none; font-size: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 5px 10px;
+}
+.pr-salir { border-color: #e35d6a; color: #ffb3ba; }
+
+.pr-contenido { max-width: 820px; margin: 0 auto; padding: 12px 12px 110px; }
+
+/* Avisos */
+.pr-alerta { border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-weight: 600; }
+.pr-ok { background: #d1e7dd; color: #0f5132; border: 1px solid #a3cfbb; }
+.pr-aviso { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; }
+.pr-error { background: #f8d7da; color: #842029; border: 1px solid #f1aeb5; }
+
+/* Pestañas */
+.pr-pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.pr-pestana {
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    padding: 12px 8px; border-radius: 12px;
+    background: #fff; border: 2px solid #dee2e6;
+    color: #495057; text-decoration: none; font-weight: 700;
+}
+.pr-pestana.activa { border-color: #212529; background: #212529; color: #fff; }
+.pr-cuenta { background: #e9ecef; color: #212529; border-radius: 999px; padding: 1px 9px; font-size: 0.85rem; }
+.pr-pestana.activa .pr-cuenta { background: #ffc107; }
+
+.pr-herramientas { display: flex; gap: 8px; margin-bottom: 6px; }
+.pr-buscar {
+    flex: 1; min-width: 0;
+    padding: 10px 12px; border-radius: 10px; border: 1px solid #ced4da; font-size: 1rem;
+}
+.pr-ayuda { font-size: 0.85rem; color: #6c757d; margin: 4px 2px 10px; }
+.pr-vacio { text-align: center; padding: 40px 10px; font-size: 1.1rem; color: #6c757d; }
+
+/* Botones */
+.pr-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 16px; border-radius: 10px; border: 1px solid #adb5bd;
+    background: #fff; color: #212529; font-size: 1rem; font-weight: 700;
+    text-decoration: none; cursor: pointer;
+}
+.pr-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pr-btn-qr { background: #0d6efd; border-color: #0d6efd; color: #fff; white-space: nowrap; }
+.pr-btn-accion { background: #198754; border-color: #198754; color: #fff; }
+.pr-btn-despachar { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+.pr-btn-grande { width: 100%; padding: 16px; font-size: 1.15rem; }
+.pr-btn-volver { width: 100%; margin-top: 12px; }
+
+/* Cada pedido */
+.pr-orden {
+    background: #fff; border: 2px solid #dee2e6; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px;
+    transition: border-color .15s, background .15s;
+}
+.pr-orden.escogida { border-color: #198754; background: #f0faf4; }
+.pr-orden.recien { animation: pr-brillo 1.2s ease-out; }
+@keyframes pr-brillo { 0% { box-shadow: 0 0 0 6px rgba(25, 135, 84, 0.55); } 100% { box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); } }
+.pr-orden-cabeza { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pr-check { width: 26px; height: 26px; flex: 0 0 auto; accent-color: #198754; }
+.pr-num { font-weight: 800; font-size: 1.15rem; }
+.pr-quien { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.pr-quien span { color: #495057; font-size: 0.9rem; }
+.pr-estado { margin-left: auto; font-size: 0.75rem; background: #fff3cd; color: #664d03; border-radius: 6px; padding: 2px 8px; }
+.pr-orden-sub { font-size: 0.82rem; color: #6c757d; margin: 4px 0 0 36px; }
+.pr-productos { margin: 6px 0 0 36px; }
+.pr-productos summary { cursor: pointer; font-size: 0.85rem; color: #0b5ed7; }
+.pr-productos ul, .pr-lista-productos { list-style: none; padding: 0; margin: 6px 0 0; }
+.pr-productos li, .pr-lista-productos li {
+    padding: 6px 0; border-top: 1px dashed #dee2e6; font-size: 0.9rem;
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center;
+}
+.pr-productos li.hecho, .pr-lista-productos li.hecho { color: #6c757d; }
+.pr-productos li.venta, .pr-lista-productos li.venta { color: #6c757d; font-style: italic; }
+.pr-chip { font-size: 0.72rem; font-weight: 700; background: #212529; color: #fff; border-radius: 5px; padding: 1px 6px; }
+.pr-chip-aviso { background: #ffc107; color: #212529; }
+.pr-chip-ok { background: #198754; }
+
+/* Barra de abajo con el botón */
+.pr-pie {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 2px solid #dee2e6; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.08);
+}
+.pr-pie .pr-btn-accion { min-width: 160px; padding: 12px 18px; }
+form[data-accion="despachar"] .pr-pie .pr-btn-accion,
+.pr-escaner[data-accion="despachar"] #btnAccionEscaner { background: #0d6efd; border-color: #0d6efd; }
+
+/* Ficha de un pedido */
+.pr-ficha { background: #fff; border-radius: 14px; padding: 16px; border: 2px solid #dee2e6; }
+.pr-ficha-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pr-num-grande { font-size: 1.8rem; }
+.pr-estado-grande { font-weight: 800; border-radius: 8px; padding: 4px 12px; }
+.e-pendiente { background: #e9ecef; color: #495057; }
+.e-finalizado { background: #cff4fc; color: #055160; }
+.e-despachado { background: #d1e7dd; color: #0f5132; }
+.pr-ficha-quien { display: flex; flex-direction: column; margin-top: 6px; font-size: 1.05rem; }
+.pr-ficha-quien span { color: #495057; }
+.pr-ficha .pr-orden-sub { margin-left: 0; }
+.pr-ficha-accion { margin-top: 14px; }
+
+/* Escáner */
+.pr-escaner { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; }
+.pr-escaner[hidden] { display: none; }
+.pr-escaner-caja { width: min(480px, 100%); max-height: 100%; overflow-y: auto; background: #fff; border-radius: 14px; padding: 12px; }
+.pr-escaner-cabeza { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pr-cerrar { border: 0; background: #e9ecef; border-radius: 8px; width: 36px; height: 36px; font-size: 1.1rem; cursor: pointer; }
+.pr-video { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 1 / 1; }
+.pr-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-mira { position: absolute; inset: 18%; border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 12px; pointer-events: none; }
+.pr-escaner-msg { margin: 8px 0; font-weight: 700; min-height: 1.4em; }
+.pr-escaner-msg.ok { color: #198754; }
+.pr-escaner-msg.mal { color: #b02a37; }
+.pr-escaneados { list-style: none; padding: 0; margin: 0 0 8px; max-height: 160px; overflow-y: auto; }
+.pr-escaneados li { padding: 5px 0; border-top: 1px solid #eee; font-size: 0.9rem; }
+.pr-escaneados li.mal { color: #b02a37; }
+.pr-escaner-pie { display: flex; gap: 8px; }
+.pr-escaner-pie .pr-btn { flex: 1; }

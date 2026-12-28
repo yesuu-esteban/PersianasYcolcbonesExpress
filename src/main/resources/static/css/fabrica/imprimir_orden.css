@@ -236,3 +236,11 @@
 @media print {
     .tabla-consumo td.cs-agotado { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* QR de la orden (Producción: escanear para finalizar / despachar) */
+.op-titulo { align-items: center; }
+.op-qr { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding-left: 10px; }
+.op-qr-img { display: inline-block; width: 22mm; height: 22mm; }
+.op-qr-img svg { width: 100%; height: 100%; display: block; }
+.op-qr small { font-size: 0.55rem; line-height: 1.15; color: #555; letter-spacing: 0; text-align: left; }
+.op-mayorista + .op-qr { margin-left: 10px; }

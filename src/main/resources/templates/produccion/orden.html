@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Pedido #' + ${o.numero} + ' · Producción'">Pedido · Producción</title>
+    <link rel="stylesheet" href="/css/produccion/produccion.css?v=1">
+</head>
+<body>
+<!-- Ficha de UN pedido para los trabajadores (la abre el QR de la orden impresa). Sin precios. -->
+<header class="pr-barra">
+    <span class="pr-titulo">🏭 Producción</span>
+    <div class="pr-barra-der">
+        <a href="/produccion" class="pr-link">← Pendientes</a>
+        <a href="/logout" class="pr-link pr-salir">Salir</a>
+    </div>
+</header>
+
+<main class="pr-contenido">
+    <div th:if="${mensaje}" class="pr-alerta pr-ok" th:text="${mensaje}"></div>
+    <div th:if="${aviso}" class="pr-alerta pr-aviso" th:text="${aviso}"></div>
+    <div th:if="${error}" class="pr-alerta pr-error" th:text="${error}"></div>
+
+    <div class="pr-ficha">
+        <div class="pr-ficha-cabeza">
+            <span class="pr-num pr-num-grande" th:text="'#' + ${o.numero}">#931</span>
+            <span class="pr-estado-grande"
+                  th:classappend="${o.estado == 'Despachado'} ? 'e-despachado' : (${o.estado == 'Finalizado'} ? 'e-finalizado' : 'e-pendiente')"
+                  th:text="${o.estado}">Pendiente</span>
+        </div>
+        <div class="pr-ficha-quien">
+            <strong th:text="${o.distribuidor}">LA PERSIANA</strong>
+            <span th:text="${o.cliente}">HENRY ARCE</span>
+        </div>
+        <div class="pr-orden-sub"><span th:text="${o.resumen}">6 persianas</span> · <span th:text="${o.fecha}">23/12/2026</span></div>
+
+        <ul class="pr-lista-productos">
+            <th:block th:each="p : ${o.items}">
+                <li th:unless="${p.ventaDirecta}" th:classappend="${p.ensamblado} ? 'hecho'">
+                    <strong th:text="${#strings.isEmpty(p.descripcion)} ? 'Producto' : ${p.descripcion}">H1</strong>
+                    <span class="pr-chip" th:text="${p.rielOndaSerena} ? 'RIEL' : ${p.tipoSistema}">SIN CABEZAL</span>
+                    <span th:text="${p.rielOndaSerena} ? ${p.ancho + ' m'} : ${p.ancho + ' × ' + p.altura + ' m'}">3.2 × 1.4 m</span>
+                    <span th:unless="${#strings.isEmpty(p.colorTelaDeseado)}" th:text="'· ' + ${p.colorTelaDeseado}">· Gris</span>
+                    <span th:unless="${#strings.isEmpty(p.ladoControl)}" th:text="'· ' + ${p.ladoControl}">· Mando derecho</span>
+                    <span th:if="${p.alContrario}" class="pr-chip pr-chip-aviso">🔄 Al contrario</span>
+                </li>
+                <li th:if="${p.ventaDirecta}" class="venta">➕ Venta directa: <span th:text="${p.descripcion}"></span></li>
+            </th:block>
+        </ul>
+
+        <!-- El botón que toca según cómo va -->
+        <form th:if="${!o.soloVenta and !o.finalizada}" method="post" action="/produccion/finalizar" class="pr-ficha-accion">
+            <input type="hidden" name="ordenes" th:value="${o.numero}">
+            <input type="hidden" name="volver" value="orden">
+            <button type="submit" class="pr-btn pr-btn-accion pr-btn-grande">✔ Marcar FINALIZADO</button>
+        </form>
+        <form th:if="${!o.soloVenta and o.finalizada and !o.despachada}" method="post" action="/produccion/despachar" class="pr-ficha-accion">
+            <input type="hidden" name="ordenes" th:value="${o.numero}">
+            <input type="hidden" name="volver" value="orden">
+            <button type="submit" class="pr-btn pr-btn-despachar pr-btn-grande">🚚 Marcar DESPACHADO</button>
+        </form>
+        <div th:if="${o.despachada}" class="pr-alerta pr-ok">✅ Este pedido ya está despachado.</div>
+
+        <a href="/produccion" class="pr-btn pr-btn-volver">← Ver todos los pendientes</a>
+    </div>
+</main>
+</body>
+</html>

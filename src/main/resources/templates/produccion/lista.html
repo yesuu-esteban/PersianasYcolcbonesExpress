@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Producción · Fábrica</title>
+    <link rel="stylesheet" href="/css/produccion/produccion.css?v=1">
+</head>
+<body>
+<!-- ═══════════════════════════════════════════════════════════════
+     PRODUCCIÓN: lo que les falta a los trabajadores de fábrica.
+     Pestañas "Por finalizar" y "Por despachar". Se escogen varios pedidos
+     (casilla o 📷 código QR de la orden impresa) y se marcan de una vez.
+     Sin precios, inventario ni contabilidad.
+     ═══════════════════════════════════════════════════════════════ -->
+<header class="pr-barra">
+    <span class="pr-titulo">🏭 Producción</span>
+    <div class="pr-barra-der">
+        <a th:if="${puedeVerFabrica}" href="/taller/pedidos" class="pr-link">Fábrica</a>
+        <a href="/portal" class="pr-link">← Portal</a>
+        <a href="/logout" class="pr-link pr-salir">Salir</a>
+    </div>
+</header>
+
+<main class="pr-contenido">
+    <div th:if="${mensaje}" class="pr-alerta pr-ok" th:text="${mensaje}"></div>
+    <div th:if="${aviso}" class="pr-alerta pr-aviso" th:text="${aviso}"></div>
+    <div th:if="${error}" class="pr-alerta pr-error" th:text="${error}"></div>
+
+    <!-- Pestañas -->
+    <nav class="pr-pestanas">
+        <a href="/produccion?ver=finalizar" class="pr-pestana" th:classappend="${ver == 'finalizar'} ? 'activa'">
+            🔨 Por finalizar <span class="pr-cuenta" th:text="${totalPorFinalizar}">0</span>
+        </a>
+        <a href="/produccion?ver=despachar" class="pr-pestana" th:classappend="${ver == 'despachar'} ? 'activa'">
+            🚚 Por despachar <span class="pr-cuenta" th:text="${totalPorDespachar}">0</span>
+        </a>
+    </nav>
+
+    <div class="pr-herramientas">
+        <button type="button" class="pr-btn pr-btn-qr" id="btnEscanear">📷 Escanear QR</button>
+        <input type="search" id="buscarPedido" class="pr-buscar" placeholder="Buscar # o cliente…" autocomplete="off">
+    </div>
+    <p class="pr-ayuda" th:if="${ver == 'finalizar'}">
+        Marca los pedidos que ya <strong>terminaste</strong> (o escanea el QR de su orden) y toca <strong>Finalizar</strong>.
+    </p>
+    <p class="pr-ayuda" th:if="${ver == 'despachar'}">
+        Marca los pedidos que <strong>salen</strong> (o escanea el QR de su orden o etiqueta) y toca <strong>Despachar</strong>.
+    </p>
+
+    <div th:if="${#lists.isEmpty(ordenes)}" class="pr-vacio"
+         th:text="${ver == 'finalizar'} ? '🎉 No hay pedidos por finalizar.' : '🎉 No hay pedidos por despachar.'">Nada pendiente</div>
+
+    <form th:unless="${#lists.isEmpty(ordenes)}" id="formLote" method="post"
+          th:action="${ver == 'finalizar'} ? '/produccion/finalizar' : '/produccion/despachar'"
+          th:data-accion="${ver}">
+        <input type="hidden" name="volver" value="lista">
+
+        <div class="pr-orden" th:each="o : ${ordenes}" th:data-numero="${o.numero}"
+             th:data-texto="${'#' + o.numero + ' ' + o.distribuidor + ' ' + o.cliente}">
+            <label class="pr-orden-cabeza">
+                <input type="checkbox" name="ordenes" th:value="${o.numero}" class="pr-check">
+                <span class="pr-num" th:text="'#' + ${o.numero}">#931</span>
+                <span class="pr-quien">
+                    <strong th:text="${o.distribuidor}">LA PERSIANA</strong>
+                    <span th:text="${o.cliente}">HENRY ARCE</span>
+                </span>
+                <span class="pr-estado" th:if="${o.estado == 'En proceso'}">En proceso</span>
+            </label>
+            <div class="pr-orden-sub">
+                <span th:text="${o.resumen}">6 persianas</span> · <span th:text="${o.fecha}">23/12/2026</span>
+                · <a th:href="@{/produccion/orden/{n}(n=${o.numero})}">Ver ficha</a>
+            </div>
+            <details class="pr-productos">
+                <summary th:text="'Ver productos (' + ${o.totalProductos} + ')'">Ver productos</summary>
+                <ul>
+                    <th:block th:each="p : ${o.items}">
+                        <li th:unless="${p.ventaDirecta}" th:classappend="${p.ensamblado} ? 'hecho'">
+                            <strong th:text="${#strings.isEmpty(p.descripcion)} ? 'Producto' : ${p.descripcion}">H1</strong>
+                            <span class="pr-chip" th:text="${p.rielOndaSerena} ? 'RIEL' : ${p.tipoSistema}">SIN CABEZAL</span>
+                            <span th:text="${p.rielOndaSerena} ? ${p.ancho + ' m'} : ${p.ancho + ' × ' + p.altura + ' m'}">3.2 × 1.4 m</span>
+                            <span th:unless="${#strings.isEmpty(p.colorTelaDeseado)}" th:text="'· ' + ${p.colorTelaDeseado}">· Gris</span>
+                            <span th:unless="${#strings.isEmpty(p.ladoControl)}" th:text="'· ' + ${p.ladoControl}">· Mando derecho</span>
+                            <span th:if="${p.alContrario}" class="pr-chip pr-chip-aviso">🔄 Al contrario</span>
+                            <span th:if="${p.ensamblado and o.estado == 'En proceso'}" class="pr-chip pr-chip-ok">✔ listo</span>
+                        </li>
+                        <li th:if="${p.ventaDirecta}" class="venta">➕ Venta directa: <span th:text="${p.descripcion}"></span></li>
+                    </th:block>
+                </ul>
+            </details>
+        </div>
+
+        <!-- Barra de abajo: cuántos van escogidos y el botón -->
+        <div class="pr-pie">
+            <span class="pr-pie-texto"><strong id="cuentaEscogidos">0</strong> escogido(s)</span>
+            <button type="submit" class="pr-btn pr-btn-accion" id="btnAccion" disabled
+                    th:text="${ver == 'finalizar'} ? '✔ Finalizar' : '🚚 Despachar'">✔ Finalizar</button>
+        </div>
+    </form>
+</main>
+
+<!-- ═══ Cámara para escanear varios QR seguidos ═══ -->
+<div class="pr-escaner" id="escaner" hidden>
+    <div class="pr-escaner-caja">
+        <div class="pr-escaner-cabeza">
+            <strong>📷 Escanea los QR de las órdenes</strong>
+            <button type="button" class="pr-cerrar" id="btnCerrarEscaner" aria-label="Cerrar">✕</button>
+        </div>
+        <div class="pr-video">
+            <video id="video" playsinline muted></video>
+            <div class="pr-mira"></div>
+        </div>
+        <div class="pr-escaner-msg" id="escanerMsg">Apunta la cámara al código QR…</div>
+        <ul class="pr-escaneados" id="listaEscaneados"></ul>
+        <div class="pr-escaner-pie">
+            <button type="button" class="pr-btn" id="btnListoEscaner">Listo</button>
+            <button type="button" class="pr-btn pr-btn-accion" id="btnAccionEscaner" disabled
+                    th:text="${ver == 'finalizar'} ? '✔ Finalizar escaneados' : '🚚 Despachar escaneados'">Finalizar</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/vendor/jsQR.min.js"></script>
+<script src="/js/produccion/produccion.js?v=1"></script>
+</body>
+</html>

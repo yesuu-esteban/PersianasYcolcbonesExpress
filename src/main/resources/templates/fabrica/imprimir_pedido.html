@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title th:text="'Orden de Pedido #' + ${ordenNumero}">Orden de Pedido</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
-    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=9">
+    <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=10">
 </head>
 <body>
 
@@ -361,6 +361,8 @@
             🖨️ Imprimir
         </button>
     </div>
+    <script src="/js/vendor/qrcode.min.js"></script>
+    <script src="/js/qr_imprimir.js?v=1"></script>
     <script src="/js/token-nav.js"></script>
 </body>
 </html>

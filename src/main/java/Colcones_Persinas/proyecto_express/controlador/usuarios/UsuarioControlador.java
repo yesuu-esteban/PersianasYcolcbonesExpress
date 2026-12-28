@@ -29,7 +29,7 @@ public class UsuarioControlador {
     //    "INSTALADOR" a secas: solo ve lo que le agendan, lo termina o lo pone en garantía. ──
     public static final String INSTALADOR_CON_PERMISOS = "INSTALADOR_CON_PERMISOS";
     private static final List<String> ROLES_DISPONIBLES =
-            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "INSTALADOR", INSTALADOR_CON_PERMISOS, "ADMIN", Usuario.SUPERUSUARIO);
+            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "TRABAJADOR_FABRICA", "INSTALADOR", INSTALADOR_CON_PERMISOS, "ADMIN", Usuario.SUPERUSUARIO);
 
     /** Pone el rol elegido en la lista (traduce INSTALADOR_CON_PERMISOS a INSTALADOR + permiso). */
     private static void ponerRol(Usuario usuario, String rolElegido) {

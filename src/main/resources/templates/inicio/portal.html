@@ -76,6 +76,16 @@
             </a>
 
             <!-- FÁBRICA: activa para jefe (fabrica) y admin -->
+            <!-- PRODUCCIÓN: trabajadores de fábrica (y el jefe). Solo lo que falta por finalizar y despachar, con QR. -->
+            <a class="module-card" th:href="@{/produccion}" sec:authorize="hasAnyRole('TRABAJADOR_FABRICA','FABRICA','ADMIN')">
+                <div class="module-content">
+                    <span class="module-category">Fábrica</span>
+                    <h2>Producción</h2>
+                    <p>Pedidos por finalizar y por despachar. Escanea el QR de la orden para marcarlos.</p>
+                    <span class="module-action">Entrar &rarr;</span>
+                </div>
+            </a>
+
             <a class="module-card" th:href="@{/taller/pedidos}" sec:authorize="hasAnyRole('FABRICA','ADMIN')">
                 <div class="module-content">
                     <span class="module-category">Módulo de Operaciones</span>
