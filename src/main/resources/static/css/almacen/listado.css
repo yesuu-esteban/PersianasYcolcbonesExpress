@@ -150,3 +150,24 @@ table.table td { vertical-align: middle; border-color: rgba(255,255,255,0.08); f
 .form-entrega { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; min-width: 190px; }
 .form-entrega input { background: #1e1330 !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.2) !important; }
 .form-entrega input::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+/* Cotizaciones vendidas por pasar a pedido */
+.por-pasar {
+    background: rgba(46, 204, 113, 0.10);
+    border: 1px solid #2ecc71;
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+.chip-por-pasar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(46, 204, 113, 0.18);
+    border: 1px solid rgba(46, 204, 113, 0.5);
+    color: #fff;
+    text-decoration: none;
+}
+.chip-por-pasar:hover { background: rgba(46, 204, 113, 0.32); color: #fff; }
+.chip-por-pasar small { opacity: 0.8; }

@@ -6,7 +6,7 @@
     <title>Cotización</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=2" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=3" rel="stylesheet">
     <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -16,7 +16,10 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="mb-0">📋 Cotización</h3>
-        <a th:href="@{/cotizaciones(semana=${semanaDeLaCita})}" class="btn btn-outline-secondary no-token">← Calendario</a>
+        <div class="d-flex gap-2">
+            <a href="/cotizaciones/lista" class="btn btn-outline-secondary no-token">📋 Lista</a>
+            <a th:href="@{/cotizaciones(semana=${semanaDeLaCita})}" class="btn btn-outline-secondary no-token">← Calendario</a>
+        </div>
     </div>
 
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
@@ -46,6 +49,44 @@
                 <dt class="col-sm-4">📝 Notas</dt>
                 <dd class="col-sm-8" style="white-space:pre-wrap" th:text="${#strings.isEmpty(cita.notas)} ? '—' : ${cita.notas}">—</dd>
             </dl>
+        </div>
+    </div>
+
+    <!-- Estado de la cotización -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h5 class="mb-0">Estado</h5>
+                <span class="estado-badge" th:classappend="${cita.estadoClase}" th:text="${cita.estadoIcono + ' ' + cita.estadoTexto}">Agendada</span>
+                <span class="small text-muted" th:if="${cita.fechaEstado != null}"
+                      th:text="${cita.fechaEstadoTexto + (#strings.isEmpty(cita.estadoPor) ? '' : ' · ' + cita.estadoPor)}"></span>
+            </div>
+            <div class="razon-estado mb-2" th:if="${!#strings.isEmpty(cita.motivoEstado)}">
+                <strong>Razón:</strong> <span th:text="${cita.motivoEstado}">razón</span>
+            </div>
+            <div class="mb-2" th:if="${cita.pedidoId != null}">
+                <a th:href="@{/almacen/listado(nombre=${cita.nombreCliente})}" class="badge-pedido no-token"
+                   th:text="'🧾 Ya es el pedido #' + ${cita.pedidoId}">Pedido #12</a>
+            </div>
+            <div class="mb-2" th:if="${cita.faltaPedido}">
+                <a th:if="${puedeCrearPedidos}" th:href="@{/almacen/nuevo(cotizacion=${cita.id})}" class="btn btn-success no-token">📝 Pasar a pedido</a>
+                <span th:unless="${puedeCrearPedidos}" class="small text-warning">Vendida: falta que un vendedor la pase a pedido (Almacén → Pedidos).</span>
+            </div>
+            <form th:action="@{/cotizaciones/{id}/estado(id=${cita.id})}" method="post" class="form-estado">
+                <input type="hidden" name="volver" th:value="'/cotizaciones/' + ${cita.id}">
+                <div class="d-flex flex-wrap gap-2">
+                    <select name="estado" class="form-select" style="max-width:240px">
+                        <option th:each="e : ${estados}" th:value="${e.codigo}" th:data-razon="${e.pideRazon}"
+                                th:selected="${e.codigo == cita.estado}" th:text="${e.icono + ' ' + e.nombre}">Agendada</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Guardar estado</button>
+                </div>
+                <div class="caja-razon mt-2" hidden>
+                    <label class="form-label mb-1">¿Por qué? <span class="text-danger">*</span></label>
+                    <textarea name="motivo" class="form-control" rows="2" maxlength="500"
+                              placeholder="Ej: el cliente lo piensa hasta fin de mes" th:text="${cita.motivoEstado}"></textarea>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -101,5 +142,6 @@
     </div>
 </div>
 <script src="/js/cotizaciones/cotizaciones.js?v=3"></script>
+<script src="/js/cotizaciones/estado.js?v=1"></script>
 </body>
 </html>

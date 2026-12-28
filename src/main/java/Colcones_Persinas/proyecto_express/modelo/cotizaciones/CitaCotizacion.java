@@ -13,12 +13,19 @@ import java.time.ZoneId;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.format.TextStyle;
+import java.util.List;
 import java.util.Locale;
 
 /**
  * Una cita para ir a COTIZAR donde un cliente (solo cotización: no es instalación ni limpieza).
  * Cada cita ocupa un espacio de 30 minutos en el calendario de Fabián.
  * No puede haber dos citas el mismo día a la misma hora.
+ *
+ * ESTADO de la cotización (se ve en la lista /cotizaciones/lista y en el calendario):
+ *   Agendada → Vendida / En espera / Aplazada / Cancelada.
+ *   En espera, Aplazada y Cancelada piden la RAZÓN.
+ *   Vendida pasa al formulario de pedido del almacén con los datos del cliente ya puestos;
+ *   cuando se guarda ese pedido, queda su número en "pedidoId".
  */
 @Entity
 @Table(name = "cita_cotizacion",
@@ -28,6 +35,16 @@ public class CitaCotizacion {
 
     public static final ZoneId ZONA = ZoneId.of("America/Bogota");
     public static final Locale ES = Locale.of("es", "CO");
+
+    // ── Estados ──
+    public static final String AGENDADA = "AGENDADA";
+    public static final String VENDIDA = "VENDIDA";
+    public static final String EN_ESPERA = "EN_ESPERA";
+    public static final String APLAZADA = "APLAZADA";
+    public static final String CANCELADA = "CANCELADA";
+    public static final List<String> ESTADOS = List.of(AGENDADA, VENDIDA, EN_ESPERA, APLAZADA, CANCELADA);
+    /** Los que piden escribir por qué. */
+    public static final List<String> ESTADOS_CON_RAZON = List.of(EN_ESPERA, APLAZADA, CANCELADA);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -87,6 +104,88 @@ public class CitaCotizacion {
 
     @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion = LocalDateTime.now(ZONA);
+
+    /** AGENDADA, VENDIDA, EN_ESPERA, APLAZADA o CANCELADA. Las citas viejas lo tienen vacío (= Agendada). */
+    @Column(length = 20)
+    private String estado = AGENDADA;
+
+    /** Por qué quedó en espera, aplazada o cancelada. */
+    @Column(name = "motivo_estado", length = 500)
+    private String motivoEstado;
+
+    @Column(name = "fecha_estado")
+    private LocalDateTime fechaEstado;
+
+    /** Usuario que cambió el estado por última vez. */
+    @Column(name = "estado_por", length = 80)
+    private String estadoPor;
+
+    /** Número del pedido del almacén que salió de esta cotización (cuando se vendió). */
+    @Column(name = "pedido_id")
+    private Integer pedidoId;
+
+    // ── Estado: para mostrar ───────────────────────────────────────
+
+    public String getEstado() {
+        return estado == null || estado.isBlank() ? AGENDADA : estado;
+    }
+
+    public static String nombreEstado(String e) {
+        if (e == null) return "Agendada";
+        switch (e) {
+            case VENDIDA: return "Vendida";
+            case EN_ESPERA: return "En espera";
+            case APLAZADA: return "Aplazada";
+            case CANCELADA: return "Cancelada";
+            default: return "Agendada";
+        }
+    }
+
+    public static String iconoEstado(String e) {
+        if (e == null) return "🗓️";
+        switch (e) {
+            case VENDIDA: return "✅";
+            case EN_ESPERA: return "⏳";
+            case APLAZADA: return "📆";
+            case CANCELADA: return "❌";
+            default: return "🗓️";
+        }
+    }
+
+    public static boolean pideRazon(String e) { return e != null && ESTADOS_CON_RAZON.contains(e); }
+
+    @Transient
+    public String getEstadoTexto() { return nombreEstado(getEstado()); }
+
+    @Transient
+    public String getEstadoIcono() { return iconoEstado(getEstado()); }
+
+    /** Clase CSS: "estado-agendada", "estado-vendida", "estado-en-espera"… */
+    @Transient
+    public String getEstadoClase() { return "estado-" + getEstado().toLowerCase(Locale.ROOT).replace('_', '-'); }
+
+    @Transient
+    public boolean isVendida() { return VENDIDA.equals(getEstado()); }
+
+    /** Vendida pero todavía sin pedido en el almacén. */
+    @Transient
+    public boolean isFaltaPedido() { return isVendida() && pedidoId == null; }
+
+    /** "25/12/2026 3:40 pm" (cuándo cambió el estado). */
+    @Transient
+    public String getFechaEstadoTexto() {
+        if (fechaEstado == null) return "";
+        return String.format("%02d/%02d/%d ", fechaEstado.getDayOfMonth(), fechaEstado.getMonthValue(), fechaEstado.getYear())
+                + textoHora(fechaEstado.toLocalTime());
+    }
+
+    /** "dirección — barrio" (lo que va en la dirección del pedido). */
+    @Transient
+    public String getDireccionCompleta() {
+        String d = texto(direccion), b = texto(barrio);
+        if (d.isEmpty()) return b;
+        return b.isEmpty() ? d : d + " — " + b;
+    }
 
     // ── Para mostrar ───────────────────────────────────────────────
 

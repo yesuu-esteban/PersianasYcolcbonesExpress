@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 
 import Colcones_Persinas.proyecto_express.modelo.almacen.DetallePedidoTienda;
 import Colcones_Persinas.proyecto_express.modelo.almacen.PedidoTienda;
+import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
+import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
 import Colcones_Persinas.proyecto_express.repository.almacen.PedidoTiendaRepository;
 import Colcones_Persinas.proyecto_express.repository.contabilidad.CuentaContableRepository;
 import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
@@ -50,6 +52,12 @@ import Colcones_Persinas.proyecto_express.servicio.tienda.TiendaServicio;
  *  - La tienda es un módulo aparte con sus propios pedidos. Los pedidos viejos que la tienda
  *    creó aquí (vendedor "Tienda virtual") ya NO se muestran en el listado ni en el reporte:
  *    ahora se ven en Tienda virtual → Pedidos.
+ *
+ * Relación con /cotizaciones:
+ *  - Cuando una cotización se marca "Vendida", se abre /almacen/nuevo?cotizacion=ID con los datos
+ *    del cliente ya puestos (nombre, celular, dirección, vendedor y notas). Al guardar el pedido,
+ *    la cotización queda con el número del pedido.
+ *  - Las vendidas que todavía no tienen pedido salen arriba del listado para pasarlas a pedido.
  *
  * Relación con /contabilidad:
  *  - Cada abono (el inicial de un pedido nuevo y los que se agregan con "+") pide a qué
@@ -82,11 +90,32 @@ public class PedidoTiendaControlador {
     @Autowired
     private CuentaContableRepository cuentaContableRepository;
 
+    // ── NUEVO: cotizaciones vendidas que pasan a pedido ──
+    @Autowired
+    private CitaCotizacionRepository citaCotizacionRepository;
+
     @PreAuthorize("hasAnyRole('TIENDA','ADMIN')")
     @GetMapping("/nuevo")
-    public String mostrarFormulario(Model model) {
+    public String mostrarFormulario(@RequestParam(name = "cotizacion", required = false) Integer cotizacion,
+                                    Model model, RedirectAttributes redirectAttributes) {
         PedidoTienda pedido = new PedidoTienda();
         pedido.agregarDetalle(new DetallePedidoTienda());
+
+        // ── NUEVO: viene de una cotización vendida → los datos del cliente ya van puestos ──
+        if (cotizacion != null) {
+            CitaCotizacion cita = citaCotizacionRepository.findById(cotizacion).orElse(null);
+            if (cita == null) {
+                redirectAttributes.addFlashAttribute("error", "Esa cotización ya no existe.");
+                return "redirect:/almacen/listado";
+            }
+            if (cita.getPedidoId() != null) {
+                redirectAttributes.addFlashAttribute("error", "La cotización de " + cita.getNombreCliente()
+                        + " ya se pasó a pedido (pedido #" + cita.getPedidoId() + ").");
+                return "redirect:/almacen/listado";
+            }
+            llenarDesdeCotizacion(pedido, cita);
+            model.addAttribute("cotizacionOrigen", cita);
+        }
         model.addAttribute("pedidoTienda", pedido);
         model.addAttribute("cuentasContables", cuentaContableRepository.findByActivaTrueOrderByOrdenAscNombreAsc());
         return "almacen/formulario";
@@ -96,6 +125,7 @@ public class PedidoTiendaControlador {
     @PostMapping("/guardar")
     public String guardarPedido(@ModelAttribute PedidoTienda pedidoTienda,
                                 @RequestParam(name = "cuentaAbonoId", required = false) Integer cuentaAbonoId,
+                                @RequestParam(name = "cotizacionId", required = false) Integer cotizacionId,
                                 RedirectAttributes redirectAttributes) {
         List<String> errores = validarProductos(pedidoTienda.getDetalles());
         errores.addAll(validarPrecios(pedidoTienda));
@@ -106,7 +136,7 @@ public class PedidoTiendaControlador {
         }
         if (!errores.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", String.join(" ", errores));
-            return "redirect:/almacen/nuevo";
+            return cotizacionId != null ? "redirect:/almacen/nuevo?cotizacion=" + cotizacionId : "redirect:/almacen/nuevo";
         }
 
         // Si el jefe no eligió una fecha de inicio manual en el formulario
@@ -125,8 +155,51 @@ public class PedidoTiendaControlador {
             contabilidadServicio.registrarAbonoAlmacen(pedidoTienda, pedidoTienda.getAbono(), cuentaAbonoId, usuarioActual());
         }
 
+        // ── NUEVO: la cotización vendida queda con el número de este pedido ──
+        if (cotizacionId != null) {
+            citaCotizacionRepository.findById(cotizacionId).ifPresent(cita -> {
+                if (cita.getPedidoId() == null) {
+                    cita.setPedidoId(pedidoTienda.getId());
+                    if (!cita.isVendida()) {
+                        cita.setEstado(CitaCotizacion.VENDIDA);
+                        cita.setMotivoEstado(null);
+                        cita.setFechaEstado(LocalDateTime.now(CitaCotizacion.ZONA));
+                        cita.setEstadoPor(usuarioActual());
+                    }
+                    citaCotizacionRepository.save(cita);
+                }
+            });
+        }
+
         redirectAttributes.addFlashAttribute("mensaje", "Pedido registrado correctamente.");
         return "redirect:/almacen/listado";
+    }
+
+    /** Pone en el pedido nuevo lo que ya se sabe del cliente desde la cotización. */
+    private static void llenarDesdeCotizacion(PedidoTienda pedido, CitaCotizacion cita) {
+        pedido.setNombreCliente(cita.getNombreCliente());
+        pedido.setTelefono(cita.getCelular());
+        pedido.setDireccion(cita.getDireccionCompleta());
+        pedido.setVendedor(vendedorDeLaLista(cita.getVendedor()));
+        StringBuilder d = new StringBuilder("Cotización del ").append(cita.getFechaTexto())
+                .append(" (").append(cita.getHoraTexto()).append(")");
+        if (cita.getAsesor() != null && !cita.getAsesor().isBlank()) d.append(" · asesor: ").append(cita.getAsesor().trim());
+        if (cita.getNotas() != null && !cita.getNotas().isBlank()) d.append(". ").append(cita.getNotas().trim());
+        pedido.setDescripcion(d.toString());
+    }
+
+    /**
+     * El vendedor de la cotización se escribe a mano; si es uno de la lista del formulario
+     * ("Fabián Andrés", "Carlos Andrés" = El Mono / Andrés) se deja tal cual sale en la lista.
+     * Si no, va escrito (el formulario lo muestra en "Otro").
+     */
+    private static String vendedorDeLaLista(String vendedor) {
+        if (vendedor == null) return "";
+        String v = java.text.Normalizer.normalize(vendedor, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT).trim();
+        if (v.equals("fabian") || v.startsWith("fabian andres")) return "Fabián Andrés";   // Fabián López no: va escrito
+        if (v.contains("mono") || v.startsWith("carlos") || v.equals("andres")) return "Carlos Andrés";
+        return vendedor.trim();
     }
 
     // ─── Listado con filtros (nombre, cédula, dirección, fecha de entrega, pago, mes, año) y paginación ───
@@ -259,6 +332,10 @@ public class PedidoTiendaControlador {
         model.addAttribute("totalPaginas", totalPaginas);
         model.addAttribute("totalPedidosFiltrados", totalPedidosFiltrados);
         model.addAttribute("puedeCrearPedidos", puedeGestionarPedidos());
+        // ── NUEVO: cotizaciones vendidas que todavía no se pasan a pedido ──
+        model.addAttribute("cotizacionesPorPasar", puedeGestionarPedidos()
+                ? citaCotizacionRepository.findByEstadoAndPedidoIdIsNullOrderByFechaAscHoraAsc(CitaCotizacion.VENDIDA)
+                : List.of());
         // ── NUEVO: cuentas para elegir a dónde entró cada abono ──
         model.addAttribute("cuentasContables", cuentaContableRepository.findByActivaTrueOrderByOrdenAscNombreAsc());
         return "almacen/listado";

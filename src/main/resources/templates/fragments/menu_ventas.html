@@ -4,7 +4,7 @@
 <body>
 <!-- ═══════════════════════════════════════════════════════════════
      MENÚ DEL MÓDULO "ALMACÉN"
-     Orden: Calendario de cotizaciones, Chat de cotizaciones, Pedidos, Chat del almacén,
+     Orden: Calendario de cotizaciones, Lista de cotizaciones, Chat de cotizaciones, Pedidos, Chat del almacén,
      Instalaciones, Recibos y Contabilidad.
 
      Uso (justo después de <body>):
@@ -13,7 +13,7 @@
        <th:block th:replace="~{fragments/menu_ventas :: menu('chat-almacen')}"></th:block>
        y un botón con el atributo  data-abrir-menu-ventas  para abrirlo.
 
-     "activo" resalta la opción: pedidos, instalaciones, recibos, cotizaciones, chat-almacen,
+     "activo" resalta la opción: pedidos, instalaciones, recibos, cotizaciones, lista-cotizaciones, chat-almacen,
      chat-cotizaciones, contabilidad.
      Cada opción solo sale a quien tiene permiso (igual que las tarjetas del portal);
      los chats salen solo a sus integrantes (lo revisa js/fragments/menu_ventas.js).
@@ -43,6 +43,10 @@
             <a href="/cotizaciones" sec:authorize="hasAnyRole('SUPERUSUARIO','TIENDA_ADMIN') or authentication.name.equalsIgnoreCase('Fabian')"
                th:classappend="${activo == 'cotizaciones'} ? 'activo'">
                 <span class="mv-ico">📅</span> Calendario de cotizaciones
+            </a>
+            <a href="/cotizaciones/lista" sec:authorize="hasAnyRole('SUPERUSUARIO','TIENDA_ADMIN') or authentication.name.equalsIgnoreCase('Fabian')"
+               th:classappend="${activo == 'lista-cotizaciones'} ? 'activo'">
+                <span class="mv-ico">📋</span> Lista de cotizaciones
             </a>
             <a href="/chat-cotizaciones" data-chat-estado="/chat-cotizaciones" hidden
                th:classappend="${activo == 'chat-cotizaciones'} ? 'activo'">

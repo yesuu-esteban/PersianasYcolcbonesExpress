@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Almacén · Lista de cotizaciones</title>
+    <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
+          onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
+    <link href="/css/cotizaciones/cotizaciones.css?v=3" rel="stylesheet">
+    <!-- Paleta del módulo Almacén (morado y fucsia, igual que Pedidos) -->
+    <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
+</head>
+<body class="bg-light">
+<th:block th:replace="~{fragments/menu_ventas :: barra('lista-cotizaciones')}"></th:block>
+<div class="container-fluid py-3 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-0">📋 Lista de cotizaciones</h2>
+            <small class="text-muted">Todo lo que se agenda en el calendario, con su estado. Al marcarla <strong>Vendida</strong> pasa al formulario de pedido.</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/cotizaciones" class="btn btn-outline-secondary no-token">📅 Calendario</a>
+            <a href="/cotizaciones/nueva" class="btn btn-primary no-token">+ Nueva cotización</a>
+        </div>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Pestañas de estado (con cuántas hay) -->
+    <div class="estados-tabs mb-3">
+        <a th:href="@{/cotizaciones/lista(buscar=${buscar}, mes=${mes})}" class="estado-tab no-token"
+           th:classappend="${estado == ''} ? 'activa'">
+            Todas <span class="cuenta-tab" th:text="${totalBusqueda}">0</span>
+        </a>
+        <a th:each="e : ${estados}" th:href="@{/cotizaciones/lista(estado=${e.codigo}, buscar=${buscar}, mes=${mes})}"
+           class="estado-tab no-token" th:classappend="${estado == e.codigo} ? 'activa'">
+            <span th:text="${e.icono + ' ' + e.nombre}">Vendida</span>
+            <span class="cuenta-tab" th:text="${e.cantidad}">0</span>
+        </a>
+    </div>
+
+    <!-- Buscar -->
+    <form method="get" action="/cotizaciones/lista" class="row g-2 align-items-end mb-3">
+        <input type="hidden" name="estado" th:value="${estado}">
+        <div class="col-12 col-md-5">
+            <label class="form-label fw-bold mb-1" for="buscar">Buscar</label>
+            <input type="text" id="buscar" name="buscar" th:value="${buscar}" class="form-control"
+                   placeholder="Cliente, celular, dirección, asesor, vendedor…">
+        </div>
+        <div class="col-7 col-md-3">
+            <label class="form-label fw-bold mb-1" for="mes">Mes de la cita</label>
+            <input type="month" id="mes" name="mes" th:value="${mes}" class="form-control">
+        </div>
+        <div class="col-5 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">🔍 Buscar</button>
+            <a th:href="@{/cotizaciones/lista(estado=${estado})}" class="btn btn-outline-secondary no-token">Limpiar</a>
+        </div>
+    </form>
+
+    <div th:if="${#lists.isEmpty(citas)}" class="alert alert-info">No hay cotizaciones con esos filtros.</div>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(citas)}">
+        <table class="table table-hover align-middle tabla-cotizaciones">
+            <thead>
+                <tr>
+                    <th>Cita</th>
+                    <th>Cliente</th>
+                    <th>Dirección</th>
+                    <th>Asesor / vendedor</th>
+                    <th>Estado</th>
+                    <th style="min-width:260px">Cambiar estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c : ${citas}">
+                    <td class="text-nowrap">
+                        <a th:href="@{/cotizaciones/{id}(id=${c.id})}" class="fw-bold no-token" th:text="${c.fechaTexto}">Lunes 15/12/2026</a>
+                        <div class="small text-muted" th:text="${c.horaTexto}">8:30 am</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${c.nombreCliente}">Cliente</div>
+                        <a th:if="${!#strings.isEmpty(c.celular)}" th:href="'tel:' + ${c.celular}" class="small no-token" th:text="${c.celular}">300</a>
+                    </td>
+                    <td class="small" th:text="${#strings.isEmpty(c.direccionCompleta)} ? '—' : ${c.direccionCompleta}">Calle 1 — Centro</td>
+                    <td class="small">
+                        <div th:if="${!#strings.isEmpty(c.asesor)}">🧑‍💼 <span th:text="${c.asesor}">Asesor</span></div>
+                        <div th:if="${!#strings.isEmpty(c.vendedor)}">🤝 <span th:text="${c.vendedor}">Vendedor</span></div>
+                    </td>
+                    <td>
+                        <span class="estado-badge" th:classappend="${c.estadoClase}" th:text="${c.estadoIcono + ' ' + c.estadoTexto}">Agendada</span>
+                        <div class="razon-estado" th:if="${!#strings.isEmpty(c.motivoEstado)}" th:text="${c.motivoEstado}">razón</div>
+                        <div class="small text-muted mt-1" th:if="${c.fechaEstado != null}"
+                             th:text="${c.fechaEstadoTexto + (#strings.isEmpty(c.estadoPor) ? '' : ' · ' + c.estadoPor)}">25/12/2026</div>
+                        <!-- Vendida: pedido hecho o por hacer -->
+                        <div class="mt-1" th:if="${c.pedidoId != null}">
+                            <a th:href="@{/almacen/listado(nombre=${c.nombreCliente})}" class="badge-pedido no-token"
+                               th:text="'🧾 Pedido #' + ${c.pedidoId}">Pedido #12</a>
+                        </div>
+                        <div class="mt-1" th:if="${c.faltaPedido}">
+                            <a th:if="${puedeCrearPedidos}" th:href="@{/almacen/nuevo(cotizacion=${c.id})}"
+                               class="btn btn-sm btn-success no-token">📝 Pasar a pedido</a>
+                            <span th:unless="${puedeCrearPedidos}" class="small text-warning">Falta que un vendedor la pase a pedido</span>
+                        </div>
+                    </td>
+                    <td>
+                        <form th:action="@{/cotizaciones/{id}/estado(id=${c.id})}" method="post" class="form-estado">
+                            <input type="hidden" name="volver" class="campo-volver">
+                            <div class="d-flex gap-1">
+                                <select name="estado" class="form-select form-select-sm">
+                                    <option th:each="e : ${estados}" th:value="${e.codigo}" th:data-razon="${e.pideRazon}"
+                                            th:selected="${e.codigo == c.estado}" th:text="${e.icono + ' ' + e.nombre}">Agendada</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                            </div>
+                            <div class="caja-razon mt-1" hidden>
+                                <textarea name="motivo" class="form-control form-control-sm" rows="2" maxlength="500"
+                                          placeholder="¿Por qué? (obligatorio)" th:text="${c.motivoEstado}"></textarea>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Páginas -->
+    <nav th:if="${totalPaginas > 1}" class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <a th:if="${paginaActual > 0}" class="btn btn-sm btn-outline-secondary no-token"
+           th:href="@{/cotizaciones/lista(estado=${estado}, buscar=${buscar}, mes=${mes}, pagina=${paginaActual - 1})}">‹ Anterior</a>
+        <span class="small text-muted" th:text="'Página ' + ${paginaActual + 1} + ' de ' + ${totalPaginas} + ' · ' + ${totalFiltradas} + ' cotización(es)'">Página 1 de 2</span>
+        <a th:if="${paginaActual < totalPaginas - 1}" class="btn btn-sm btn-outline-secondary no-token"
+           th:href="@{/cotizaciones/lista(estado=${estado}, buscar=${buscar}, mes=${mes}, pagina=${paginaActual + 1})}">Siguiente ›</a>
+    </nav>
+</div>
+<script src="/js/cotizaciones/estado.js?v=1"></script>
+</body>
+</html>

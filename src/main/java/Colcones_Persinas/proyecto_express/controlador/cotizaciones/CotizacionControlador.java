@@ -23,12 +23,14 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.time.temporal.TemporalAdjusters;
+import java.text.Normalizer;
 
 /**
  * Calendario de COTIZACIONES (solo cotizar: no es instalación ni limpieza). Rutas "/cotizaciones/**".
@@ -39,6 +41,10 @@ import java.time.temporal.TemporalAdjusters;
  *    Los demás vuelven al portal. El acceso es por USUARIO, no por rol.
  *  - Al guardar una cita sale el botón para mandarla al grupo de WhatsApp con el
  *    mensaje ya escrito (WhatsApp no deja que un programa escriba solo en un grupo).
+ *  - LISTA (/cotizaciones/lista): todas las cotizaciones como si fueran pedidos, con su ESTADO
+ *    (Agendada, Vendida, En espera, Aplazada, Cancelada). En espera / Aplazada / Cancelada piden la razón.
+ *    Al marcar "Vendida" se abre el formulario de pedido del almacén con los datos ya puestos
+ *    (si quien la marca puede crear pedidos; si no, queda en Almacén → Pedidos para que la pase un vendedor).
  */
 @Controller
 @RequestMapping("/cotizaciones")
@@ -59,6 +65,7 @@ public class CotizacionControlador {
     public static final int MINUTOS_POR_CITA = 30;
 
     private static final String SIN_ACCESO = "redirect:/portal";
+    private static final int TAMANO_PAGINA_LISTA = 20;
 
     private final CitaCotizacionRepository citaRepository;
     private final GeocodificadorServicio geocodificador;
@@ -279,6 +286,12 @@ public class CotizacionControlador {
         // Se usa api.whatsapp.com y no wa.me: wa.me daña los emojis (salen como "?").
         model.addAttribute("urlWhatsapp", "https://api.whatsapp.com/send?text=" + URLEncoder.encode(mensaje, StandardCharsets.UTF_8).replace("+", "%20"));
         model.addAttribute("semanaDeLaCita", c.get().getFecha().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString());
+        List<OpcionEstado> estados = new ArrayList<>();
+        for (String e : CitaCotizacion.ESTADOS) {
+            estados.add(new OpcionEstado(e, CitaCotizacion.nombreEstado(e), CitaCotizacion.iconoEstado(e), CitaCotizacion.pideRazon(e), 0));
+        }
+        model.addAttribute("estados", estados);
+        model.addAttribute("puedeCrearPedidos", puedeCrearPedidos());
         return "cotizaciones/ver";
     }
 
@@ -295,6 +308,144 @@ public class CotizacionControlador {
         citaRepository.deleteById(id);
         ra.addFlashAttribute("mensaje", "Cita de " + c.get().getNombreCliente() + " eliminada. El espacio quedó libre.");
         return "redirect:/cotizaciones?semana=" + lunes;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // LISTA DE COTIZACIONES (como los pedidos) Y CAMBIO DE ESTADO
+    // ═══════════════════════════════════════════════════════════════
+
+    @GetMapping("/lista")
+    public String lista(@RequestParam(required = false) String estado,
+                        @RequestParam(required = false) String buscar,
+                        @RequestParam(required = false) String mes,
+                        @RequestParam(required = false, defaultValue = "0") int pagina,
+                        Model model) {
+        if (!puedeEntrar()) return SIN_ACCESO;
+
+        String filtroEstado = estado != null && CitaCotizacion.ESTADOS.contains(estado) ? estado : "";
+        String texto = normalizar(buscar);
+        String filtroMes = mes != null && mes.matches("\\d{4}-\\d{2}") ? mes : "";
+
+        // Primero lo que se busca y el mes; así los contadores de cada estado cuadran con la búsqueda
+        List<CitaCotizacion> base = new ArrayList<>();
+        for (CitaCotizacion c : citaRepository.findAllByOrderByFechaDescHoraDesc()) {
+            if (!filtroMes.isEmpty() && (c.getFecha() == null || !c.getFecha().toString().startsWith(filtroMes))) continue;
+            if (!texto.isEmpty()) {
+                String todo = normalizar(c.getNombreCliente() + " " + c.getCelular() + " " + c.getDireccion() + " "
+                        + c.getBarrio() + " " + c.getAsesor() + " " + c.getVendedor() + " " + c.getNotas());
+                if (!todo.contains(texto)) continue;
+            }
+            base.add(c);
+        }
+        Map<String, Integer> conteos = new LinkedHashMap<>();
+        for (String e : CitaCotizacion.ESTADOS) conteos.put(e, 0);
+        for (CitaCotizacion c : base) conteos.merge(c.getEstado(), 1, Integer::sum);
+
+        List<CitaCotizacion> filtradas = new ArrayList<>();
+        for (CitaCotizacion c : base) {
+            if (filtroEstado.isEmpty() || filtroEstado.equals(c.getEstado())) filtradas.add(c);
+        }
+        int totalPaginas = Math.max(1, (filtradas.size() + TAMANO_PAGINA_LISTA - 1) / TAMANO_PAGINA_LISTA);
+        int actual = Math.min(Math.max(pagina, 0), totalPaginas - 1);
+        List<CitaCotizacion> paginaCitas = filtradas.subList(actual * TAMANO_PAGINA_LISTA,
+                Math.min(filtradas.size(), (actual + 1) * TAMANO_PAGINA_LISTA));
+
+        List<OpcionEstado> estados = new ArrayList<>();
+        for (String e : CitaCotizacion.ESTADOS) {
+            estados.add(new OpcionEstado(e, CitaCotizacion.nombreEstado(e), CitaCotizacion.iconoEstado(e),
+                    CitaCotizacion.pideRazon(e), conteos.get(e)));
+        }
+
+        model.addAttribute("citas", new ArrayList<>(paginaCitas));
+        model.addAttribute("estados", estados);
+        model.addAttribute("totalBusqueda", base.size());
+        model.addAttribute("totalFiltradas", filtradas.size());
+        model.addAttribute("estado", filtroEstado);
+        model.addAttribute("buscar", buscar != null ? buscar : "");
+        model.addAttribute("mes", filtroMes);
+        model.addAttribute("paginaActual", actual);
+        model.addAttribute("totalPaginas", totalPaginas);
+        model.addAttribute("puedeCrearPedidos", puedeCrearPedidos());
+        return "cotizaciones/lista";
+    }
+
+    /**
+     * Cambia el estado de una cotización. En espera / Aplazada / Cancelada piden la razón.
+     * Vendida (y todavía sin pedido): si quien la marca puede crear pedidos, se abre el formulario
+     * de pedido del almacén con los datos del cliente; si no, queda pendiente en Almacén → Pedidos.
+     */
+    @PostMapping("/{id}/estado")
+    public String cambiarEstado(@PathVariable("id") int id,
+                                @RequestParam String estado,
+                                @RequestParam(required = false) String motivo,
+                                @RequestParam(required = false) String volver,
+                                RedirectAttributes ra) {
+        if (!puedeEntrar()) return SIN_ACCESO;
+        String destino = "redirect:" + volverSeguro(volver, id);
+        Optional<CitaCotizacion> oc = citaRepository.findById(id);
+        if (oc.isEmpty()) {
+            ra.addFlashAttribute("error", "Esa cita ya no existe.");
+            return "redirect:/cotizaciones/lista";
+        }
+        CitaCotizacion c = oc.get();
+        if (!CitaCotizacion.ESTADOS.contains(estado)) {
+            ra.addFlashAttribute("error", "Escoge un estado válido.");
+            return destino;
+        }
+        String razon = recortar(motivo, 500);
+        if (CitaCotizacion.pideRazon(estado) && razon.isEmpty()) {
+            ra.addFlashAttribute("error", "Escribe por qué la cotización de " + c.getNombreCliente()
+                    + " queda «" + CitaCotizacion.nombreEstado(estado) + "».");
+            return destino;
+        }
+        String antes = c.getEstado();
+        c.setEstado(estado);
+        c.setMotivoEstado(CitaCotizacion.pideRazon(estado) ? razon : null);
+        c.setFechaEstado(LocalDateTime.now(CitaCotizacion.ZONA));
+        c.setEstadoPor(usuarioActual());
+        citaRepository.save(c);
+
+        // Si se cancela una cita de hoy en adelante, se quita del chat de cotizaciones (y se avisa)
+        if (CitaCotizacion.CANCELADA.equals(estado) && !CitaCotizacion.CANCELADA.equals(antes)) {
+            chat.citaEliminada(c);
+        }
+
+        if (c.isFaltaPedido()) {
+            if (puedeCrearPedidos()) {
+                ra.addFlashAttribute("mensaje", "🎉 ¡Cotización vendida! Ya están puestos los datos del cliente: "
+                        + "llena lo que falta (cédula, productos, precios, entrega) y guarda el pedido.");
+                return "redirect:/almacen/nuevo?cotizacion=" + c.getId();
+            }
+            ra.addFlashAttribute("mensaje", "🎉 Cotización de " + c.getNombreCliente() + " marcada como vendida. "
+                    + "Un vendedor la pasa a pedido desde Almacén → Pedidos.");
+            return destino;
+        }
+        ra.addFlashAttribute("mensaje", "Cotización de " + c.getNombreCliente() + ": "
+                + CitaCotizacion.nombreEstado(estado) + ".");
+        return destino;
+    }
+
+    /** Solo se vuelve a páginas de cotizaciones (nunca a otro sitio). */
+    private static String volverSeguro(String volver, int id) {
+        if (volver != null && volver.startsWith("/cotizaciones") && !volver.contains("//")
+                && !volver.contains("\r") && !volver.contains("\n")) {
+            return volver.replaceAll("([?&])token=[^&]*&?", "$1").replaceAll("[?&]$", "");
+        }
+        return "/cotizaciones/" + id;
+    }
+
+    /** ¿Puede crear pedidos en el almacén? (los mismos de /almacen/nuevo: vendedores y administradores) */
+    public static boolean puedeCrearPedidos() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return false;
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_TIENDA".equals(a.getAuthority())
+                || "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    private static String normalizar(String s) {
+        if (s == null) return "";
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return n.toLowerCase(Locale.ROOT).trim();
     }
 
     /** Horas ocupadas de un día ("08:30", "09:00"…), para marcar en el formulario al cambiar la fecha. */
@@ -422,6 +573,20 @@ public class CotizacionControlador {
         public boolean isPasada() { return pasada; }
         public String getUrlNueva() { return "/cotizaciones/nueva?fecha=" + fecha + "&hora=" + hora; }
         public String getUrlVer() { return cita != null ? "/cotizaciones/" + cita.getId() : ""; }
+    }
+
+    public static class OpcionEstado {
+        private final String codigo, nombre, icono;
+        private final boolean pideRazon;
+        private final int cantidad;
+        OpcionEstado(String codigo, String nombre, String icono, boolean pideRazon, int cantidad) {
+            this.codigo = codigo; this.nombre = nombre; this.icono = icono; this.pideRazon = pideRazon; this.cantidad = cantidad;
+        }
+        public String getCodigo() { return codigo; }
+        public String getNombre() { return nombre; }
+        public String getIcono() { return icono; }
+        public boolean isPideRazon() { return pideRazon; }
+        public int getCantidad() { return cantidad; }
     }
 
     public static class OpcionHora {
