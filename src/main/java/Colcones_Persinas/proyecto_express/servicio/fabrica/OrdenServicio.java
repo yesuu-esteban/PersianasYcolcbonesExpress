@@ -80,6 +80,26 @@ public class OrdenServicio {
     }
 
     /** Los productos de la orden, en el orden en que se crearon. */
+    /**
+     * Número CONSECUTIVO para un pedido nuevo: el siguiente al más alto que ya existe (953 → 954 → 955…),
+     * sin importar cuántos productos tenga cada pedido. Antes el número era el id del primer producto
+     * y por eso saltaba (un pedido de 4 persianas se "comía" 4 números).
+     * @param idsNuevos los ids de los productos que se acaban de guardar (no cuentan para el máximo)
+     */
+    public synchronized int siguienteNumeroPedido(Collection<Integer> idsNuevos) {
+        List<Integer> excluir = new ArrayList<>(idsNuevos);
+        if (excluir.isEmpty()) excluir.add(-1);   // "not in ()" vacío no vale en SQL
+        Integer max = pedidoOrdenRepository.maxNumeroPedidoSin(excluir);
+        int numero = (max == null ? 0 : max) + 1;
+        // Por si acaso: que no exista ya un pedido con ese número
+        while (!pedidoOrdenRepository.findByOrdenIdOrderByIdAsc(numero).isEmpty()
+                || pedidoRepository.findById(numero).filter(p -> p.getOrdenId() == null).isPresent()
+                || ordenPedidoRepository.existsById(numero)) {   // datos de un pedido borrado: no se mezclan
+            numero++;
+        }
+        return numero;
+    }
+
     public List<Pedido> productosDeOrden(int ordenId) {
         List<Pedido> items = new ArrayList<>(pedidoOrdenRepository.findByOrdenIdOrderByIdAsc(ordenId));
         if (items.isEmpty()) {

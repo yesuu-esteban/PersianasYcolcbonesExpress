@@ -769,13 +769,21 @@ public class PedidoControlador {
         }
     }
 
-    /** Todos los productos guardados juntos quedan con el mismo número de orden (el id del primero). */
+    /**
+     * Todos los productos guardados juntos quedan con el MISMO número de pedido, y ese número es
+     * CONSECUTIVO (954, 955, 956…): ya no salta según cuántas persianas lleve cada pedido.
+     * (Los pedidos viejos conservan su número de siempre.)
+     */
     private void asignarOrden(List<Pedido> pedidos) {
         if (pedidos.isEmpty()) return;
-        int orden = pedidos.get(0).getId();
-        for (Pedido p : pedidos) {
-            p.setOrdenId(orden);
-            pedidoRepository.save(p);
+        synchronized (OrdenServicio.class) {
+            List<Integer> ids = new ArrayList<>();
+            for (Pedido p : pedidos) ids.add(p.getId());
+            int orden = ordenServicio.siguienteNumeroPedido(ids);
+            for (Pedido p : pedidos) {
+                p.setOrdenId(orden);
+                pedidoRepository.save(p);
+            }
         }
     }
 
