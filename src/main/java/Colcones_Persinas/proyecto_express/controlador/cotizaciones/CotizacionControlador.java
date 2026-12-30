@@ -4,6 +4,7 @@ import Colcones_Persinas.proyecto_express.modelo.cotizaciones.CitaCotizacion;
 import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
 import Colcones_Persinas.proyecto_express.servicio.cotizaciones.GeocodificadorServicio;
+import Colcones_Persinas.proyecto_express.servicio.cotizaciones.GarantiaCotizacionServicio;
 import Colcones_Persinas.proyecto_express.servicio.adjuntos.AdjuntoServicio;
 import Colcones_Persinas.proyecto_express.modelo.adjuntos.Adjunto;
 import Colcones_Persinas.proyecto_express.repository.adjuntos.AdjuntoRepository;
@@ -74,9 +75,12 @@ public class CotizacionControlador {
     private final GeocodificadorServicio geocodificador;
     private final ChatCotizacionesServicio chat;
     private final AdjuntoServicio adjuntoServicio;   // fotos y videos de la cotización
+    private final GarantiaCotizacionServicio garantias;   // estado "Garantía" → pedido del almacén en Garantía
 
     public CotizacionControlador(CitaCotizacionRepository citaRepository, GeocodificadorServicio geocodificador,
-                                 ChatCotizacionesServicio chat, AdjuntoServicio adjuntoServicio) {
+                                 ChatCotizacionesServicio chat, AdjuntoServicio adjuntoServicio,
+                                 GarantiaCotizacionServicio garantias) {
+        this.garantias = garantias;
         this.citaRepository = citaRepository;
         this.geocodificador = geocodificador;
         this.chat = chat;
@@ -303,6 +307,8 @@ public class CotizacionControlador {
         }
         model.addAttribute("estados", estados);
         model.addAttribute("puedeCrearPedidos", puedeCrearPedidos());
+        // Para "Garantía": los pedidos del almacén de este mismo cliente
+        model.addAttribute("pedidosCliente", garantias.sugerencias(List.of(c.get())).getOrDefault(id, List.of()));
         // Fotos y videos de la cotización (lo que se midió, la ventana, el sitio…)
         List<AdjuntoRepository.Info> adjuntos = adjuntoServicio.listar(Adjunto.COTIZACION, id);
         Map<Long, Boolean> puedeBorrar = new HashMap<>();
@@ -378,6 +384,8 @@ public class CotizacionControlador {
         }
 
         model.addAttribute("citas", new ArrayList<>(paginaCitas));
+        // Para "Garantía": los pedidos del almacén de cada cliente de esta página
+        model.addAttribute("pedidosPorCita", garantias.sugerencias(paginaCitas));
         model.addAttribute("estados", estados);
         model.addAttribute("totalBusqueda", base.size());
         model.addAttribute("totalFiltradas", filtradas.size());
@@ -400,6 +408,8 @@ public class CotizacionControlador {
                                 @RequestParam String estado,
                                 @RequestParam(required = false) String motivo,
                                 @RequestParam(required = false) String volver,
+                                @RequestParam(required = false) String pedidoGarantia,
+                                @RequestParam(required = false) String pedidoNumero,
                                 RedirectAttributes ra) {
         if (!puedeEntrar()) return SIN_ACCESO;
         String destino = "redirect:" + volverSeguro(volver, id);
@@ -420,11 +430,51 @@ public class CotizacionControlador {
             return destino;
         }
         String antes = c.getEstado();
+        Integer pedidoAntes = c.getPedidoId();
+
+        // ── GARANTÍA: va al pedido del cliente en el almacén ──
+        Integer pedidoGar = null;
+        boolean crearPedidoGarantia = false;
+        if (CitaCotizacion.GARANTIA.equals(estado)) {
+            try {
+                pedidoGar = garantias.pedidoParaGarantia(c, pedidoGarantia, pedidoNumero);
+            } catch (IllegalArgumentException ex) {
+                ra.addFlashAttribute("error", ex.getMessage());
+                return destino;
+            }
+            crearPedidoGarantia = pedidoGar == null;
+        } else if (CitaCotizacion.GARANTIA.equals(antes)) {
+            // Deja de ser garantía: se suelta del pedido (el pedido sigue como esté en el almacén)
+            c.setPedidoId(null);
+        }
+
         c.setEstado(estado);
         c.setMotivoEstado(CitaCotizacion.pideRazon(estado) ? razon : null);
         c.setFechaEstado(LocalDateTime.now(CitaCotizacion.ZONA));
         c.setEstadoPor(usuarioActual());
+        if (pedidoGar != null) c.setPedidoId(pedidoGar);
+        if (crearPedidoGarantia) c.setPedidoId(null);
         citaRepository.save(c);
+
+        if (pedidoGar != null) {
+            // Al almacén: el pedido queda en Garantía (calendario, chat del almacén, fecha del cambio)
+            if (!CitaCotizacion.GARANTIA.equals(antes) || !pedidoGar.equals(pedidoAntes)) {
+                garantias.ponerPedidoEnGarantia(pedidoGar, c, razon, usuarioActual());
+            }
+            ra.addFlashAttribute("mensaje", "🛠️ Garantía de " + c.getNombreCliente() + ": el pedido #" + pedidoGar
+                    + " quedó en «Garantía» en el almacén. Se agenda en Instalaciones → Garantías.");
+            return destino;
+        }
+        if (crearPedidoGarantia) {
+            if (puedeCrearPedidos()) {
+                ra.addFlashAttribute("mensaje", "🛠️ " + c.getNombreCliente() + " no tiene pedido en el sistema: "
+                        + "llena el pedido de garantía (qué se arregla o se cambia) y guárdalo. Queda en «Garantía».");
+                return "redirect:/almacen/nuevo?cotizacion=" + c.getId();
+            }
+            ra.addFlashAttribute("mensaje", "🛠️ Garantía de " + c.getNombreCliente() + " guardada. Como no tiene pedido en el "
+                    + "sistema, un vendedor crea el pedido de garantía desde Almacén → Pedidos.");
+            return destino;
+        }
 
         // Si se cancela una cita de hoy en adelante, se quita del chat de cotizaciones (y se avisa)
         if (CitaCotizacion.CANCELADA.equals(estado) && !CitaCotizacion.CANCELADA.equals(antes)) {

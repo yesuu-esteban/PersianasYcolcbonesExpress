@@ -147,6 +147,7 @@
 .estado-badge.estado-vendida   { background: rgba(46, 204, 113, 0.18);  color: #7ff0a8; border-color: #2ecc71; }
 .estado-badge.estado-en-espera { background: rgba(255, 193, 7, 0.15);   color: #ffe08a; border-color: #ffc107; }
 .estado-badge.estado-aplazada  { background: rgba(240, 140, 0, 0.18);   color: #ffc078; border-color: #f08c00; }
+.estado-badge.estado-garantia  { background: rgba(177, 151, 252, 0.18); color: #d0bfff; border-color: #9775fa; }
 .estado-badge.estado-cancelada { background: rgba(231, 76, 60, 0.16);   color: #ff9a90; border-color: #e74c3c; }
 .razon-estado {
     margin-top: 4px;
@@ -198,11 +199,16 @@
 .estado-tab.tab-en-espera  { --c: #ffc107; }
 .estado-tab.tab-aplazada   { --c: #f08c00; }
 .estado-tab.tab-cancelada  { --c: #e74c3c; }
+.estado-tab.tab-garantia   { --c: #9775fa; }
 .tabla-cotizaciones td { vertical-align: top; }
 
 /* Calendario: color de la cita según su estado */
 .calendario .cita.estado-vendida   { background: rgba(46, 204, 113, 0.30) !important; border-left-color: #2ecc71 !important; }
 .calendario .cita.estado-en-espera { background: rgba(255, 193, 7, 0.20) !important;  border-left-color: #ffc107 !important; }
 .calendario .cita.estado-aplazada  { background: rgba(240, 140, 0, 0.22) !important;  border-left-color: #f08c00 !important; }
+.calendario .cita.estado-garantia  { background: rgba(151, 117, 250, 0.24) !important; border-left-color: #9775fa !important; }
 .calendario .cita.estado-cancelada { background: rgba(231, 76, 60, 0.16) !important;  border-left-color: #e74c3c !important; }
 .calendario .cita.estado-cancelada .cita-nombre { text-decoration: line-through; opacity: 0.8; }
+
+/* Garantía: en cuál pedido del almacén */
+.caja-garantia { padding: 8px 10px; border-radius: 10px; border: 1px dashed #9775fa; background: rgba(151, 117, 250, 0.08); }

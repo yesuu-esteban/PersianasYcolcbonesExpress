@@ -230,3 +230,17 @@ table.table > :not(caption) > tr > td, table.table > tbody > tr > td, table.tabl
 .btn-fotos { position: relative; }
 .cuenta-fotos { position: absolute; top: -6px; right: -6px; background: #ec1561; color: #fff; border-radius: 999px;
     font-size: 0.62rem; font-weight: 800; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; }
+
+/* Garantía que viene de cotizaciones y todavía no tiene pedido */
+.chip-por-pasar.chip-garantia { background: rgba(240, 140, 0, 0.18); border-color: #f08c00; color: #ffd8a8; }
+.chip-por-pasar.chip-garantia:hover { background: rgba(240, 140, 0, 0.32); color: #fff; }
+
+/* Chip de cotización + "✓ Ya está" (cuando el pedido ya se hizo con + Nuevo Pedido) */
+.chip-grupo { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.chip-ya { position: relative; }
+.chip-ya > summary { list-style: none; cursor: pointer; font-size: 0.75rem; font-weight: 700; padding: 4px 9px;
+    border-radius: 999px; border: 1px dashed rgba(255,255,255,.45); color: rgba(255,255,255,.85); white-space: nowrap; }
+.chip-ya > summary::-webkit-details-marker { display: none; }
+.chip-ya > summary:hover, .chip-ya[open] > summary { border-style: solid; color: #fff; background: rgba(255,255,255,.08); }
+.chip-ya-form { display: flex; gap: 6px; margin-top: 6px; }
+.chip-ya-form input { width: 120px; }

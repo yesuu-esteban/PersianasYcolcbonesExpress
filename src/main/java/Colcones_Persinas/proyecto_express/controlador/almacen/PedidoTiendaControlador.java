@@ -110,6 +110,10 @@ public class PedidoTiendaControlador {
     @Autowired
     private Colcones_Persinas.proyecto_express.servicio.adjuntos.AdjuntoServicio adjuntoServicio;
 
+    // ── NUEVO: garantías que vienen de cotizaciones, y vendidas que ya se pasaron con "+ Nuevo pedido" ──
+    @Autowired
+    private Colcones_Persinas.proyecto_express.servicio.cotizaciones.GarantiaCotizacionServicio garantiaCotizacionServicio;
+
     @PreAuthorize("hasAnyRole('TIENDA','ADMIN')")
     @GetMapping("/nuevo")
     public String mostrarFormulario(@RequestParam(name = "cotizacion", required = false) Integer cotizacion,
@@ -130,11 +134,33 @@ public class PedidoTiendaControlador {
                 return "redirect:/almacen/listado";
             }
             llenarDesdeCotizacion(pedido, cita);
+            if (cita.isGarantia()) {
+                // Pedido de GARANTÍA: queda en "Garantía" al guardarlo; lo que se arregla puede ir en $0
+                pedido.setDescripcion("GARANTÍA" + (cita.getMotivoEstado() == null || cita.getMotivoEstado().isBlank()
+                        ? "" : ": " + cita.getMotivoEstado().trim()) + ". " + pedido.getDescripcion());
+            }
             model.addAttribute("cotizacionOrigen", cita);
+            model.addAttribute("esGarantia", cita.isGarantia());
         }
         model.addAttribute("pedidoTienda", pedido);
         model.addAttribute("cuentasContables", cuentaContableRepository.findByActivaTrueOrderByOrdenAscNombreAsc());
         return "almacen/formulario";
+    }
+
+    /** "✓ Ya se hizo": la cotización del recuadro ya tiene pedido (se hizo con "+ Nuevo pedido"); se pega a ese pedido. */
+    @PostMapping("/cotizacion/{id}/ya-pasada")
+    public String cotizacionYaPasada(@PathVariable("id") int id,
+                                     @RequestParam(name = "pedidoNumero", required = false) String pedidoNumero,
+                                     RedirectAttributes redirectAttributes) {
+        if (!puedeGestionarPedidos()) return "redirect:/almacen/listado";
+        try {
+            garantiaCotizacionServicio.marcarYaPasada(id, pedidoNumero, usuarioActual());
+            redirectAttributes.addFlashAttribute("mensaje", "Listo: la cotización quedó con el pedido #"
+                    + pedidoNumero.replaceAll("[^0-9]", "") + " y ya no sale en el recuadro.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/almacen/listado";
     }
 
     @PreAuthorize("hasAnyRole('TIENDA','ADMIN')")
@@ -143,7 +169,10 @@ public class PedidoTiendaControlador {
                                 @RequestParam(name = "cuentaAbonoId", required = false) Integer cuentaAbonoId,
                                 @RequestParam(name = "cotizacionId", required = false) Integer cotizacionId,
                                 RedirectAttributes redirectAttributes) {
-        List<String> errores = validarProductos(pedidoTienda.getDetalles());
+        // Pedido de garantía (viene de una cotización en "Garantía"): los productos pueden ir en $0
+        CitaCotizacion citaOrigen = cotizacionId == null ? null : citaCotizacionRepository.findById(cotizacionId).orElse(null);
+        boolean esGarantia = citaOrigen != null && citaOrigen.isGarantia() && citaOrigen.getPedidoId() == null;
+        List<String> errores = validarProductos(pedidoTienda.getDetalles(), esGarantia);
         errores.addAll(validarPrecios(pedidoTienda));
         // ── NUEVO: si el cliente dejó abono, hay que decir a qué cuenta entró ──
         boolean hayAbono = pedidoTienda.getAbono() != null && pedidoTienda.getAbono().compareTo(BigDecimal.ZERO) > 0;
@@ -171,7 +200,16 @@ public class PedidoTiendaControlador {
             contabilidadServicio.registrarAbonoAlmacen(pedidoTienda, pedidoTienda.getAbono(), cuentaAbonoId, usuarioActual());
         }
 
-        // ── NUEVO: la cotización vendida queda con el número de este pedido ──
+        // ── NUEVO: la cotización (vendida o garantía) queda con el número de este pedido ──
+        if (esGarantia) {
+            citaOrigen.setPedidoId(pedidoTienda.getId());
+            citaCotizacionRepository.save(citaOrigen);
+            garantiaCotizacionServicio.ponerPedidoEnGarantia(pedidoTienda.getId(), citaOrigen,
+                    citaOrigen.getMotivoEstado(), usuarioActual());
+            redirectAttributes.addFlashAttribute("mensaje", "Pedido de garantía #" + pedidoTienda.getId()
+                    + " registrado: quedó en «Garantía». Agéndalo en Instalaciones → Garantías.");
+            return "redirect:/almacen/listado";
+        }
         if (cotizacionId != null) {
             citaCotizacionRepository.findById(cotizacionId).ifPresent(cita -> {
                 if (cita.getPedidoId() == null) {
@@ -386,9 +424,15 @@ public class PedidoTiendaControlador {
         model.addAttribute("totalPaginas", totalPaginas);
         model.addAttribute("totalPedidosFiltrados", totalPedidosFiltrados);
         model.addAttribute("puedeCrearPedidos", puedeGestionarPedidos());
-        // ── NUEVO: cotizaciones vendidas que todavía no se pasan a pedido ──
+        // ── NUEVO: cotizaciones vendidas (y garantías sin pedido) que todavía no se pasan a pedido ──
+        // Antes se pegan solas las vendidas cuyo pedido ya se hizo con "+ Nuevo pedido" (mismo cliente),
+        // para que no se queden en el recuadro verde.
+        if (puedeGestionarPedidos()) {
+            try { garantiaCotizacionServicio.enlazarVendidasYaPasadas(); } catch (Exception ignorado) { }
+        }
         model.addAttribute("cotizacionesPorPasar", puedeGestionarPedidos()
-                ? citaCotizacionRepository.findByEstadoAndPedidoIdIsNullOrderByFechaAscHoraAsc(CitaCotizacion.VENDIDA)
+                ? citaCotizacionRepository.findByEstadoInAndPedidoIdIsNullOrderByFechaAscHoraAsc(
+                        List.of(CitaCotizacion.VENDIDA, CitaCotizacion.GARANTIA))
                 : List.of());
         // ── NUEVO: cuentas para elegir a dónde entró cada abono ──
         model.addAttribute("cuentasContables", cuentaContableRepository.findByActivaTrueOrderByOrdenAscNombreAsc());
@@ -415,7 +459,11 @@ public class PedidoTiendaControlador {
             @RequestParam(value = "motivoEstado", required = false) String motivoEstado,
             RedirectAttributes redirectAttributes) {
 
-        List<String> errores = validarProductos(formPedido.getDetalles());
+        // Los pedidos en Garantía pueden llevar productos en $0 (lo que se arregla sin cobrar)
+        boolean enGarantia = CalendarioServicio.mismoEstado(formPedido.getEstado(), CalendarioServicio.PEDIDO_GARANTIA)
+                || pedidoTiendaRepository.findById(id)
+                        .map(p -> CalendarioServicio.mismoEstado(p.getEstado(), CalendarioServicio.PEDIDO_GARANTIA)).orElse(false);
+        List<String> errores = validarProductos(formPedido.getDetalles(), enGarantia);
         errores.addAll(validarPrecios(formPedido));
         if (!errores.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", String.join(" ", errores));
@@ -725,6 +773,11 @@ public class PedidoTiendaControlador {
     }
 
     private List<String> validarProductos(List<DetallePedidoTienda> detalles) {
+        return validarProductos(detalles, false);
+    }
+
+    /** @param permitirCero true en pedidos de garantía (lo que se arregla o se cambia puede ir sin cobrar). */
+    private List<String> validarProductos(List<DetallePedidoTienda> detalles, boolean permitirCero) {
         List<String> errores = new ArrayList<>();
         if (detalles == null) return errores;
 
@@ -736,7 +789,12 @@ public class PedidoTiendaControlador {
             }
 
             BigDecimal precio = d.getPrecioUnitario();
-            if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
+            if (permitirCero) {
+                if (precio == null) d.setPrecioUnitario(BigDecimal.ZERO);
+                else if (precio.compareTo(BigDecimal.ZERO) < 0) {
+                    errores.add("\"" + d.getProducto() + "\": el precio no puede ser negativo.");
+                }
+            } else if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
                 errores.add("\"" + d.getProducto() + "\": el precio unitario debe ser mayor a 0.");
             }
         }

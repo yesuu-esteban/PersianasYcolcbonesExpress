@@ -8,7 +8,7 @@
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/almacen/listado.css?v=8">
+    <link rel="stylesheet" href="/css/almacen/listado.css?v=10">
 </head>
 <body>
 <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -35,14 +35,26 @@
 
         <!-- Cotizaciones vendidas que todavía no se pasan a pedido -->
         <div class="por-pasar mb-3" th:if="${cotizacionesPorPasar != null and !#lists.isEmpty(cotizacionesPorPasar)}">
-            <div class="fw-bold mb-2">🎉 Cotizaciones vendidas por pasar a pedido
+            <div class="fw-bold mb-2">📝 Cotizaciones por pasar a pedido <small class="fw-normal opacity-75">(🎉 vendidas · 🛠️ garantías sin pedido)</small>
                 <span class="badge bg-success" th:text="${#lists.size(cotizacionesPorPasar)}">1</span></div>
             <div class="d-flex flex-wrap gap-2">
-                <a th:each="c : ${cotizacionesPorPasar}" th:href="@{/almacen/nuevo(cotizacion=${c.id})}" class="chip-por-pasar"
-                   th:title="'Cotización del ' + ${c.fechaTexto} + ' · ' + ${c.direccionCompleta}">
-                    📝 <strong th:text="${c.nombreCliente}">Cliente</strong>
-                    <small th:text="${c.vendedor}">Vendedor</small>
-                </a>
+                <span th:each="c : ${cotizacionesPorPasar}" class="chip-grupo">
+                    <a th:href="@{/almacen/nuevo(cotizacion=${c.id})}" class="chip-por-pasar"
+                       th:classappend="${c.garantia} ? 'chip-garantia' : ''"
+                       th:title="${c.garantia} ? ('GARANTÍA: ' + ${c.motivoEstado}) : ('Cotización del ' + ${c.fechaTexto} + ' · ' + ${c.direccionCompleta} + ' · toca para llenar el pedido')">
+                        <span th:text="${c.garantia} ? '🛠️' : '🎉'">🎉</span> <strong th:text="${c.nombreCliente}">Cliente</strong>
+                        <small th:text="${c.vendedor}">Vendedor</small>
+                    </a>
+                    <!-- Si el pedido ya se hizo con "+ Nuevo Pedido", aquí se dice cuál es y la cotización sale del recuadro -->
+                    <details class="chip-ya">
+                        <summary title="Ya se hizo el pedido de este cliente">✓ Ya está</summary>
+                        <form method="post" th:action="@{/almacen/cotizacion/{id}/ya-pasada(id=${c.id})}" class="chip-ya-form">
+                            <input type="text" name="pedidoNumero" required inputmode="numeric" maxlength="8"
+                                   placeholder="N° del pedido" class="form-control form-control-sm">
+                            <button type="submit" class="btn btn-sm btn-success">Listo</button>
+                        </form>
+                    </details>
+                </span>
             </div>
         </div>
 

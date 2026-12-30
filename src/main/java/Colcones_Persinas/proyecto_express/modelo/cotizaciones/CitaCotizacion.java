@@ -42,9 +42,11 @@ public class CitaCotizacion {
     public static final String EN_ESPERA = "EN_ESPERA";
     public static final String APLAZADA = "APLAZADA";
     public static final String CANCELADA = "CANCELADA";
-    public static final List<String> ESTADOS = List.of(AGENDADA, VENDIDA, EN_ESPERA, APLAZADA, CANCELADA);
+    /** El cliente ya compró antes y lo que tiene es una GARANTÍA: pasa al almacén (pedido en "Garantía"). */
+    public static final String GARANTIA = "GARANTIA";
+    public static final List<String> ESTADOS = List.of(AGENDADA, VENDIDA, GARANTIA, EN_ESPERA, APLAZADA, CANCELADA);
     /** Los que piden escribir por qué. */
-    public static final List<String> ESTADOS_CON_RAZON = List.of(EN_ESPERA, APLAZADA, CANCELADA);
+    public static final List<String> ESTADOS_CON_RAZON = List.of(GARANTIA, EN_ESPERA, APLAZADA, CANCELADA);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -134,6 +136,7 @@ public class CitaCotizacion {
         if (e == null) return "Agendada";
         switch (e) {
             case VENDIDA: return "Vendida";
+            case GARANTIA: return "Garantía";
             case EN_ESPERA: return "En espera";
             case APLAZADA: return "Aplazada";
             case CANCELADA: return "Cancelada";
@@ -145,6 +148,7 @@ public class CitaCotizacion {
         if (e == null) return "🗓️";
         switch (e) {
             case VENDIDA: return "✅";
+            case GARANTIA: return "🛠️";
             case EN_ESPERA: return "⏳";
             case APLAZADA: return "📆";
             case CANCELADA: return "❌";
@@ -166,6 +170,13 @@ public class CitaCotizacion {
 
     @Transient
     public boolean isVendida() { return VENDIDA.equals(getEstado()); }
+
+    @Transient
+    public boolean isGarantia() { return GARANTIA.equals(getEstado()); }
+
+    /** Garantía que todavía no está en ningún pedido del almacén (hay que crear el pedido de garantía). */
+    @Transient
+    public boolean isGarantiaSinPedido() { return isGarantia() && pedidoId == null; }
 
     /** Vendida pero todavía sin pedido en el almacén. */
     @Transient

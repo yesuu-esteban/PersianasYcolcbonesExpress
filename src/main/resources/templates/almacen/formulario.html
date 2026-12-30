@@ -25,9 +25,26 @@
     <h2 class="mb-4">🛒 Nuevo pedido</h2>
 
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+
+    <!-- Viene de una cotización vendida: los datos del cliente ya están puestos -->
+    <div th:if="${cotizacionOrigen != null and esGarantia}" class="alert alert-warning">
+        🛠️ <strong>Pedido de GARANTÍA</strong> de <strong th:text="${cotizacionOrigen.nombreCliente}">Cliente</strong>
+        (cotización del <span th:text="${cotizacionOrigen.fechaTexto}">fecha</span>).
+        <span th:if="${!#strings.isEmpty(cotizacionOrigen.motivoEstado)}">Lo que pasó: <em th:text="${cotizacionOrigen.motivoEstado}">razón</em>.</span>
+        Pon lo que se arregla o se cambia (puede ir en <strong>$0</strong> si no se cobra) y guarda:
+        el pedido queda en <strong>«Garantía»</strong> y sale en Instalaciones → Garantías.
+    </div>
+    <div th:if="${cotizacionOrigen != null and !esGarantia}" class="alert alert-info">
+        📋 Este pedido viene de la <strong>cotización de <span th:text="${cotizacionOrigen.nombreCliente}">Cliente</span></strong>
+        (<span th:text="${cotizacionOrigen.fechaTexto + ', ' + cotizacionOrigen.horaTexto}">fecha</span>).
+        Ya van el cliente, el teléfono, la dirección, el vendedor y las notas.
+        <strong>Revisa y llena lo que falta:</strong> cédula, productos, precios, fecha de entrega y abono.
+    </div>
 
     <form th:action="@{/almacen/guardar}" th:object="${pedidoTienda}" method="post"
           class="card-formulario p-4">
+        <input type="hidden" name="cotizacionId" th:if="${cotizacionOrigen != null}" th:value="${cotizacionOrigen.id}">
 
         <div class="row g-3 mb-3">
             <div class="col-md-4">

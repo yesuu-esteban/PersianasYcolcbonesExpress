@@ -124,7 +124,26 @@ public class AdjuntoServicio {
     }
 
     public List<AdjuntoRepository.Info> listar(String tipo, Integer referenciaId) {
+        if (Adjunto.PEDIDO_ALMACEN.equals(tipo) && referenciaId != null) return listarDePedido(referenciaId);
         return adjuntoRepository.findByTipoRefAndReferenciaIdOrderByIdAsc(tipo, referenciaId);
+    }
+
+    /**
+     * Las fotos de un pedido del almacén MÁS las de la cotización de la que salió (la visita, las medidas,
+     * o lo que se vio en la garantía), en el orden en que se subieron.
+     */
+    public List<AdjuntoRepository.Info> listarDePedido(int pedidoId) {
+        List<AdjuntoRepository.Info> r = new ArrayList<>(
+                adjuntoRepository.findByTipoRefAndReferenciaIdOrderByIdAsc(Adjunto.PEDIDO_ALMACEN, pedidoId));
+        try {
+            for (CitaCotizacion c : citaRepository.findByPedidoIdIn(List.of(pedidoId))) {
+                r.addAll(adjuntoRepository.findByTipoRefAndReferenciaIdOrderByIdAsc(Adjunto.COTIZACION, c.getId()));
+            }
+            r.sort(java.util.Comparator.comparing(AdjuntoRepository.Info::getId));
+        } catch (Exception e) {
+            log.warn("[Adjuntos] No se pudieron juntar las fotos de la cotización del pedido {}: {}", pedidoId, e.toString());
+        }
+        return r;
     }
 
     /** Cuántas fotos/videos tiene cada referencia (ej. cada pedido del listado). */
@@ -135,6 +154,21 @@ public class AdjuntoServicio {
             for (AdjuntoRepository.Conteo c : adjuntoRepository.contarPor(tipo, ids)) r.put(c.getReferenciaId(), c.getCantidad());
         } catch (Exception e) {
             log.warn("[Adjuntos] No se pudieron contar: {}", e.toString());
+        }
+        // Los pedidos también cuentan las fotos de su cotización
+        if (Adjunto.PEDIDO_ALMACEN.equals(tipo)) {
+            try {
+                Map<Integer, Integer> pedidoDeCita = new HashMap<>();
+                for (CitaCotizacion c : citaRepository.findByPedidoIdIn(ids)) pedidoDeCita.put(c.getId(), c.getPedidoId());
+                if (!pedidoDeCita.isEmpty()) {
+                    for (AdjuntoRepository.Conteo c : adjuntoRepository.contarPor(Adjunto.COTIZACION, pedidoDeCita.keySet())) {
+                        Integer pedido = pedidoDeCita.get(c.getReferenciaId());
+                        if (pedido != null) r.merge(pedido, c.getCantidad(), Long::sum);
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("[Adjuntos] No se pudieron contar las fotos de las cotizaciones: {}", e.toString());
+            }
         }
         return r;
     }

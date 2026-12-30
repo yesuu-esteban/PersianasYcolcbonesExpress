@@ -6,7 +6,7 @@
     <title>Almacén · Lista de cotizaciones</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=4" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=5" rel="stylesheet">
     <!-- Paleta del módulo Almacén (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -98,7 +98,12 @@
                         <!-- Vendida: pedido hecho o por hacer -->
                         <div class="mt-1" th:if="${c.pedidoId != null}">
                             <a th:href="@{/almacen/listado(nombre=${c.nombreCliente})}" class="badge-pedido no-token"
-                               th:text="'🧾 Pedido #' + ${c.pedidoId}">Pedido #12</a>
+                               th:text="${c.garantia} ? ('🛠️ Garantía · pedido #' + ${c.pedidoId}) : ('🧾 Pedido #' + ${c.pedidoId})">Pedido #12</a>
+                        </div>
+                        <div class="mt-1" th:if="${c.garantiaSinPedido}">
+                            <a th:if="${puedeCrearPedidos}" th:href="@{/almacen/nuevo(cotizacion=${c.id})}"
+                               class="btn btn-sm btn-warning no-token">🛠️ Crear pedido de garantía</a>
+                            <span th:unless="${puedeCrearPedidos}" class="small text-warning">Falta crear el pedido de garantía</span>
                         </div>
                         <div class="mt-1" th:if="${c.faltaPedido}">
                             <a th:if="${puedeCrearPedidos}" th:href="@{/almacen/nuevo(cotizacion=${c.id})}"
@@ -120,6 +125,21 @@
                                 <textarea name="motivo" class="form-control form-control-sm" rows="2" maxlength="500"
                                           placeholder="¿Por qué? (obligatorio)" th:text="${c.motivoEstado}"></textarea>
                             </div>
+                            <div class="caja-garantia mt-1" hidden
+                                 th:with="sug=${pedidosPorCita != null ? pedidosPorCita[c.id] : null}">
+                                <select name="pedidoGarantia" class="form-select form-select-sm mb-1">
+                                        <option value="" th:if="${c.pedidoId == null and sug != null and !#lists.isEmpty(sug)}" selected>— Escoge el pedido del cliente —</option>
+                                    <option th:if="${c.pedidoId != null}" th:value="${c.pedidoId}" selected
+                                            th:text="'Pedido #' + ${c.pedidoId}">Pedido #12</option>
+                                    <th:block th:if="${sug != null}">
+                                        <option th:each="pc : ${sug}" th:if="${c.pedidoId == null or pc.id != c.pedidoId}"
+                                                th:value="${pc.id}" th:text="${pc.texto}">#385</option>
+                                    </th:block>
+                                    <option value="nuevo" th:selected="${c.pedidoId == null and (sug == null or #lists.isEmpty(sug))}">➕ No tiene pedido: crear uno de garantía</option>
+                                </select>
+                                <input type="text" name="pedidoNumero" class="form-control form-control-sm" inputmode="numeric"
+                                       maxlength="8" placeholder="…o N° del pedido">
+                            </div>
                         </form>
                     </td>
                 </tr>
@@ -136,6 +156,6 @@
            th:href="@{/cotizaciones/lista(estado=${estado}, buscar=${buscar}, mes=${mes}, pagina=${paginaActual + 1})}">Siguiente ›</a>
     </nav>
 </div>
-<script src="/js/cotizaciones/estado.js?v=1"></script>
+<script src="/js/cotizaciones/estado.js?v=2"></script>
 </body>
 </html>

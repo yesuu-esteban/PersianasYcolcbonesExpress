@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,4 +23,13 @@ public interface CitaCotizacionRepository extends JpaRepository<CitaCotizacion, 
 
     /** Vendidas que todavía no tienen pedido en el almacén (estado = "VENDIDA" y sin pedido). */
     List<CitaCotizacion> findByEstadoAndPedidoIdIsNullOrderByFechaAscHoraAsc(String estado);
+
+    /** Vendidas y garantías que todavía no tienen pedido en el almacén (las del recuadro de Almacén → Pedidos). */
+    List<CitaCotizacion> findByEstadoInAndPedidoIdIsNullOrderByFechaAscHoraAsc(Collection<String> estados);
+
+    /** Las cotizaciones que ya quedaron pegadas a algún pedido. */
+    List<CitaCotizacion> findByPedidoIdIsNotNull();
+
+    /** Las cotizaciones de estos pedidos (para mostrar sus fotos en el pedido). */
+    List<CitaCotizacion> findByPedidoIdIn(Collection<Integer> pedidoIds);
 }
