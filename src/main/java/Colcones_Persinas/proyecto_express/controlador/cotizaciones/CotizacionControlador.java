@@ -200,6 +200,8 @@ public class CotizacionControlador {
                           @RequestParam(required = false) String asesor,
                           @RequestParam(required = false) String vendedor,
                           @RequestParam(required = false) String ubicacion,
+                          @RequestParam(required = false) String tipo,
+                          @RequestParam(required = false) String pedidoGarantia,
                           RedirectAttributes ra) {
         if (!puedeEntrar()) return SIN_ACCESO;
 
@@ -234,6 +236,8 @@ public class CotizacionControlador {
         if (estaVacio(barrio)) faltan.add("barrio / ciudad");
         if (estaVacio(asesor)) faltan.add("asesor");
         if (estaVacio(vendedor)) faltan.add("vendedor");
+        boolean esGarantia = CitaCotizacion.TIPO_GARANTIA.equals(tipo);
+        if (esGarantia && estaVacio(notas)) faltan.add("qué pasó (en la garantía)");
         if (!faltan.isEmpty()) {
             ra.addFlashAttribute("error", "Falta llenar: " + String.join(", ", faltan) + ".");
             return volver;
@@ -243,6 +247,18 @@ public class CotizacionControlador {
             ra.addFlashAttribute("error", "Ese espacio (" + CitaCotizacion.textoFecha(f) + ", "
                     + CitaCotizacion.textoHora(h) + ") ya está ocupado por " + ocupada.get().getNombreCliente() + ".");
             return volver;
+        }
+
+        // Garantía: el N° del pedido es opcional, pero si se escribe tiene que existir en el almacén
+        Integer numeroPedidoGar = null;
+        String soloNumeros = pedidoGarantia == null ? "" : pedidoGarantia.replaceAll("[^0-9]", "");
+        if (esGarantia && !soloNumeros.isEmpty()) {
+            numeroPedidoGar = Integer.parseInt(soloNumeros);
+            if (!garantias.existePedidoAlmacen(numeroPedidoGar)) {
+                ra.addFlashAttribute("error", "No existe el pedido #" + numeroPedidoGar + " en el almacén. "
+                        + "Revisa el número o déjalo vacío.");
+                return volver;
+            }
         }
 
         LocalDate fechaAntes = c.getFecha();   // para avisar en el chat si cambió de día u hora
@@ -257,6 +273,8 @@ public class CotizacionControlador {
         c.setAsesor(recortar(asesor, 100));
         c.setVendedor(recortar(vendedor, 100));
         c.setUbicacion(recortar(ubicacion, 400));
+        c.setTipo(esGarantia ? CitaCotizacion.TIPO_GARANTIA : CitaCotizacion.TIPO_COTIZACION);
+        c.setPedidoGarantia(esGarantia ? numeroPedidoGar : null);
         if (nueva) c.setCreadoPor(usuarioActual());
         ubicarEnMapa(c);   // pone el punto en el mapa con la dirección (lo más cerca posible)
 
@@ -268,9 +286,10 @@ public class CotizacionControlador {
         }
         chat.citaGuardada(c, nueva, fechaAntes, horaAntes);   // chat de cotizaciones (si el día ya se publicó)
 
+        String queEs = esGarantia ? "Visita de garantía" : "Cotización";
         ra.addFlashAttribute("mensaje", nueva
-                ? "Cotización agendada. Ahora mándala al grupo de WhatsApp con el botón verde."
-                : "Cotización actualizada. Si cambió algo importante, vuelve a mandarla al grupo.");
+                ? queEs + " agendada. Ahora mándala al grupo de WhatsApp con el botón verde."
+                : queEs + " actualizada. Si cambió algo importante, vuelve a mandarla al grupo.");
         ra.addFlashAttribute("recienGuardada", true);
         return "redirect:/cotizaciones/" + c.getId();
     }
