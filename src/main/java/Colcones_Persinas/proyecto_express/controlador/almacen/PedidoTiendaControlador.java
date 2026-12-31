@@ -192,6 +192,10 @@ public class PedidoTiendaControlador {
             pedidoTienda.setFechaPedido(LocalDateTime.now());
         }
 
+        // Las filas sin producto no se guardan (ej. pedido de garantía sin nada que cobrar)
+        if (pedidoTienda.getDetalles() != null) {
+            pedidoTienda.getDetalles().removeIf(d -> d.getProducto() == null || d.getProducto().isBlank());
+        }
         recalcularTotales(pedidoTienda);
         pedidoTiendaRepository.save(pedidoTienda);
 
