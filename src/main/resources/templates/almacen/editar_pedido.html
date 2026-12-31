@@ -104,7 +104,18 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-bold">Método de pago</label>
-                <input type="text" th:field="*{metodoPago}" class="form-control">
+                <input type="text" th:field="*{metodoPago}" class="form-control" list="metodosPago"
+                       placeholder="Efectivo, Nequi, Addi…" autocomplete="off">
+                <datalist id="metodosPago">
+                    <option value="Efectivo"></option>
+                    <option value="Transferencia"></option>
+                    <option value="Nequi"></option>
+                    <option value="Daviplata"></option>
+                    <option value="Bold (datáfono)"></option>
+                    <option value="Addi"></option>
+                    <option value="Sistecrédito"></option>
+                    <option value="Mixto"></option>
+                </datalist>
             </div>
         </div>
 
@@ -258,6 +269,20 @@
 </script>
 <script src="/js/almacen/pedido_form.js"></script>
 <script src="/js/almacen/estado_razon.js"></script>
+<script>
+// Pedidos en Garantía: los productos pueden ir en $0 (lo que se arregla sin cobrar)
+(function () {
+    const estado = document.querySelector('select[name="estado"]');
+    function aplicar() {
+        const gar = estado && /garant/i.test(estado.value);
+        document.querySelectorAll('input[name$=".precioUnitario"]').forEach(i => { i.min = gar ? '0' : '0.01'; });
+    }
+    if (estado) estado.addEventListener('change', aplicar);
+    const tabla = document.getElementById('cuerpoDetalles');
+    if (tabla) new MutationObserver(aplicar).observe(tabla, { childList: true });
+    aplicar();
+})();
+</script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>
