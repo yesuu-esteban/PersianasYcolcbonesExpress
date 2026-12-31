@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -6,7 +6,7 @@
     <title>Cotización</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=5" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=6" rel="stylesheet">
     <link href="/css/adjuntos/adjuntos.css?v=3" rel="stylesheet">
     <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
@@ -16,7 +16,7 @@
 <div class="container py-3" style="max-width:720px">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">📋 Cotización</h3>
+        <h3 class="mb-0" th:text="${cita.visitaGarantia} ? '🛠️ Visita de garantía' : '📋 Cotización'">📋 Cotización</h3>
         <div class="d-flex gap-2">
             <a href="/cotizaciones/lista" class="btn btn-outline-secondary no-token">📋 Lista</a>
             <a th:href="@{/cotizaciones(semana=${semanaDeLaCita})}" class="btn btn-outline-secondary no-token">← Calendario</a>
@@ -31,6 +31,10 @@
             <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                 <span class="badge bg-primary fs-6" th:text="${cita.fechaTexto}">Lunes</span>
                 <span class="badge bg-dark fs-6" th:text="${cita.horaTexto + ' – ' + cita.horaFinTexto}">8:30 am</span>
+                <span class="tipo-badge" th:classappend="${cita.visitaGarantia} ? 'es-garantia' : ''"
+                      th:text="${cita.tipoIcono + ' ' + cita.tipoTexto}">📋 Cotización</span>
+                <span class="tipo-badge es-garantia" th:if="${cita.visitaGarantia and cita.pedidoGarantia != null}"
+                      th:text="'🧾 Pedido #' + ${cita.pedidoGarantia}">Pedido #385</span>
             </div>
             <h4 class="mb-3" th:text="${cita.nombreCliente}">Cliente</h4>
             <dl class="row mb-0">
@@ -47,7 +51,7 @@
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.asesor)} ? '—' : ${cita.asesor}">—</dd>
                 <dt class="col-sm-4">🤝 Vendedor</dt>
                 <dd class="col-sm-8" th:text="${#strings.isEmpty(cita.vendedor)} ? '—' : ${cita.vendedor}">—</dd>
-                <dt class="col-sm-4">📝 Notas</dt>
+                <dt class="col-sm-4" th:text="${cita.visitaGarantia} ? '🛠️ Qué pasó' : '📝 Notas'">📝 Notas</dt>
                 <dd class="col-sm-8" style="white-space:pre-wrap" th:text="${#strings.isEmpty(cita.notas)} ? '—' : ${cita.notas}">—</dd>
             </dl>
         </div>
@@ -94,12 +98,14 @@
                 <div class="caja-garantia mt-2" hidden>
                     <label class="form-label mb-1 fw-bold">🛠️ ¿En cuál pedido del almacén es la garantía?</label>
                     <select name="pedidoGarantia" class="form-select mb-1">
-                        <option value="" th:if="${cita.pedidoId == null and !#lists.isEmpty(pedidosCliente)}" selected>— Escoge el pedido del cliente —</option>
+                        <option value="" th:if="${cita.pedidoId == null and cita.pedidoGarantia == null and !#lists.isEmpty(pedidosCliente)}" selected>— Escoge el pedido del cliente —</option>
                         <option th:if="${cita.pedidoId != null}" th:value="${cita.pedidoId}" selected
                                 th:text="'Pedido #' + ${cita.pedidoId} + ' (el de esta cotización)'">Pedido #12</option>
-                        <option th:each="pc : ${pedidosCliente}" th:if="${cita.pedidoId == null or pc.id != cita.pedidoId}"
+                        <option th:if="${cita.pedidoId == null and cita.pedidoGarantia != null}" th:value="${cita.pedidoGarantia}" selected
+                                th:text="'Pedido #' + ${cita.pedidoGarantia} + ' (el que se puso al agendar)'">Pedido #385</option>
+                        <option th:each="pc : ${pedidosCliente}" th:if="${(cita.pedidoId == null or pc.id != cita.pedidoId) and (cita.pedidoGarantia == null or pc.id != cita.pedidoGarantia)}"
                                 th:value="${pc.id}" th:text="${pc.texto}">#385 · 22/09/2026 · CORTINA</option>
-                        <option value="nuevo" th:selected="${cita.pedidoId == null and #lists.isEmpty(pedidosCliente)}">➕ No tiene pedido en el sistema: crear pedido de garantía</option>
+                        <option value="nuevo" th:selected="${cita.pedidoId == null and cita.pedidoGarantia == null and #lists.isEmpty(pedidosCliente)}">➕ No tiene pedido en el sistema: crear pedido de garantía</option>
                     </select>
                     <input type="text" name="pedidoNumero" class="form-control" inputmode="numeric" maxlength="8"
                            placeholder="…o escribe el N° del pedido (ej. 385)">
@@ -179,4 +185,4 @@
 <script src="/js/cotizaciones/estado.js?v=2"></script>
 <script src="/js/adjuntos/subir.js?v=2"></script>
 </body>
-</html>
+</html>           
