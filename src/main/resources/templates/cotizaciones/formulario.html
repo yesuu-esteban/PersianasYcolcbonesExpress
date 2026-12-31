@@ -6,7 +6,7 @@
     <title th:text="${esNueva} ? 'Nueva cotización' : 'Editar cotización'">Cotización</title>
     <link href="/css/vendor/bootstrap.min.css" rel="stylesheet"
           onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
-    <link href="/css/cotizaciones/cotizaciones.css?v=2" rel="stylesheet">
+    <link href="/css/cotizaciones/cotizaciones.css?v=6" rel="stylesheet">
     <!-- Paleta del módulo Ventas (morado y fucsia, igual que Pedidos) -->
     <link rel="stylesheet" href="/css/ventas/tema_ventas.css?v=1">
 </head>
@@ -24,6 +24,27 @@
     <form method="post" action="/cotizaciones/guardar" class="card shadow-sm" id="formCita">
         <div class="card-body">
             <input type="hidden" name="id" th:value="${cita.id}">
+
+            <!-- ¿Qué es la visita? Cotización (para vender) o Garantía (ir a ver y solucionar) -->
+            <div class="tipo-visita mb-3">
+                <div class="form-label fw-semibold mb-1">¿Qué es la visita? *</div>
+                <div class="tipo-opciones">
+                    <label class="tipo-opcion">
+                        <input type="radio" name="tipo" value="COTIZACION" th:checked="${!cita.visitaGarantia}">
+                        <span>📋 <strong>Cotización</strong><small>Ir a medir y cotizar para vender</small></span>
+                    </label>
+                    <label class="tipo-opcion tipo-garantia">
+                        <input type="radio" name="tipo" value="GARANTIA" th:checked="${cita.visitaGarantia}">
+                        <span>🛠️ <strong>Garantía</strong><small>Ir a ver y solucionar un problema</small></span>
+                    </label>
+                </div>
+                <div class="campo-pedido-garantia mt-2" th:hidden="${!cita.visitaGarantia}">
+                    <label class="form-label mb-1" for="campoPedidoGarantia">N° del pedido que tiene la garantía <small class="text-muted">(opcional, si lo sabes)</small></label>
+                    <input type="text" name="pedidoGarantia" id="campoPedidoGarantia" class="form-control" inputmode="numeric"
+                           maxlength="8" placeholder="Ej: 385" th:value="${cita.pedidoGarantia}">
+                    <div class="form-text">Si lo pones, cuando se marque «Garantía» ya queda escogido ese pedido del almacén.</div>
+                </div>
+            </div>
 
             <div class="row g-3">
                 <div class="col-sm-6">
@@ -84,7 +105,7 @@
                 </div>
 
                 <div class="col-12">
-                    <label class="form-label fw-semibold" for="campoNotas">Notas / observaciones <small class="text-muted fw-normal">(opcional)</small></label>
+                    <label class="form-label fw-semibold" for="campoNotas"><span id="etqNotas">Notas / observaciones</span> <small class="text-muted fw-normal" id="etqNotasOpc">(opcional)</small></label>
                     <textarea name="notas" id="campoNotas" class="form-control" rows="3" maxlength="1000"
                               th:text="${cita.notas}" placeholder="Qué quiere cotizar, cuántas ventanas, cómo llegar…"></textarea>
                 </div>
@@ -92,10 +113,40 @@
         </div>
         <div class="card-footer d-flex justify-content-end gap-2">
             <a href="/cotizaciones" class="btn btn-outline-secondary no-token">Cancelar</a>
-            <button type="submit" class="btn btn-primary" th:text="${esNueva} ? 'Agendar cotización' : 'Guardar cambios'">Agendar</button>
+            <button type="submit" class="btn btn-primary" id="btnAgendar"
+                    th:text="${esNueva} ? (${cita.visitaGarantia} ? 'Agendar garantía' : 'Agendar cotización') : 'Guardar cambios'"
+                    th:attr="data-nueva=${esNueva}">Agendar</button>
         </div>
     </form>
 </div>
 <script src="/js/cotizaciones/cotizaciones.js?v=3"></script>
+<script>
+// Cotización / Garantía: muestra el N° de pedido y pide "qué pasó" cuando es garantía
+(function () {
+    const radios = document.querySelectorAll('input[name="tipo"]');
+    const caja = document.querySelector('.campo-pedido-garantia');
+    const notas = document.getElementById('campoNotas');
+    const etq = document.getElementById('etqNotas');
+    const opc = document.getElementById('etqNotasOpc');
+    const boton = document.getElementById('btnAgendar');
+    const titulo = document.querySelector('h3');
+    const phNotas = notas ? notas.placeholder : '';
+    function actualizar() {
+        const gar = document.querySelector('input[name="tipo"]:checked')?.value === 'GARANTIA';
+        if (caja) caja.hidden = !gar;
+        if (notas) {
+            notas.required = gar;
+            notas.placeholder = gar ? 'Qué pasó: ej. la cortina no sube, se reventó la cadena, entra luz por un lado…' : phNotas;
+        }
+        if (etq) etq.textContent = gar ? '🛠️ ¿Qué pasó? (lo que hay que ir a solucionar)' : 'Notas / observaciones';
+        if (opc) opc.textContent = gar ? '*' : '(opcional)';
+        if (boton && boton.dataset.nueva === 'true') boton.textContent = gar ? 'Agendar garantía' : 'Agendar cotización';
+        if (titulo && boton && boton.dataset.nueva === 'true') titulo.textContent = gar ? '🛠️ Nueva visita de garantía' : '📋 Nueva cotización';
+        document.querySelectorAll('.tipo-opcion').forEach(l => l.classList.toggle('activa', l.querySelector('input').checked));
+    }
+    radios.forEach(r => r.addEventListener('change', actualizar));
+    actualizar();
+})();
+</script>
 </body>
 </html>
