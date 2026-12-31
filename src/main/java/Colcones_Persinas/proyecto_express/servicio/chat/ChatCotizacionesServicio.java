@@ -424,7 +424,8 @@ public class ChatCotizacionesServicio {
                 m.setFechaHora(LocalDateTime.now(ZONA));
                 mensajeRepository.save(m);
                 notificarATodosMenos(null, titulo,
-                        c.getHoraTexto() + " · " + c.getNombreCliente() + textoSi(" · ", c.getBarrio()), "chat", false);
+                        c.getHoraTexto() + " · " + (c.isVisitaGarantia() ? "🛠️ Garantía · " : "")
+                                + c.getNombreCliente() + textoSi(" · ", c.getBarrio()), "chat", false);
             } else if (cambioDia && !fechaAntes.isBefore(hoy)
                     && mensajeRepository.existsByTipoAndFechaAgenda(MensajeChat.AGENDA, fechaAntes)) {
                 // Se fue de un día ya publicado a otro que todavía no: solo se avisa al celular
@@ -528,7 +529,8 @@ public class ChatCotizacionesServicio {
     public record CitaVista(int id, String hora, String horaFin, String cliente, String celular, String direccion,
                             String barrio, String asesor, String vendedor, String notas, String urlMapa) {
         static CitaVista de(CitaCotizacion c) {
-            return new CitaVista(c.getId(), c.getHoraTexto(), c.getHoraFinTexto(), nz(c.getNombreCliente()),
+            return new CitaVista(c.getId(), c.getHoraTexto(), c.getHoraFinTexto(),
+                    (c.isVisitaGarantia() ? "🛠️ GARANTÍA · " : "") + nz(c.getNombreCliente()),
                     nz(c.getCelular()), nz(c.getDireccion()), nz(c.getBarrio()), nz(c.getAsesor()), nz(c.getVendedor()), nz(c.getNotas()),
                     c.isTieneUbicacion() ? nz(c.getUrlMapa()) : "");   // "Ver en el mapa" solo con ubicación exacta
         }
