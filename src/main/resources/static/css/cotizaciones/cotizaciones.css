@@ -212,3 +212,19 @@
 
 /* Garantía: en cuál pedido del almacén */
 .caja-garantia { padding: 8px 10px; border-radius: 10px; border: 1px dashed #9775fa; background: rgba(151, 117, 250, 0.08); }
+
+/* ── Tipo de visita: Cotización / Garantía ── */
+.tipo-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) { .tipo-opciones { grid-template-columns: 1fr; } }
+.tipo-opcion { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px; cursor: pointer;
+    border: 2px solid rgba(127, 127, 127, 0.35); margin: 0; }
+.tipo-opcion input { margin-top: 4px; }
+.tipo-opcion span { display: flex; flex-direction: column; line-height: 1.25; }
+.tipo-opcion small { opacity: 0.75; font-size: 0.78rem; }
+.tipo-opcion.activa { border-color: #e64980; background: rgba(230, 73, 128, 0.1); }
+.tipo-opcion.tipo-garantia.activa { border-color: #9775fa; background: rgba(151, 117, 250, 0.14); }
+.tipo-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    background: rgba(230, 73, 128, 0.14); color: #f783ac; border: 1px solid rgba(230, 73, 128, 0.45); }
+.tipo-badge.es-garantia { background: rgba(151, 117, 250, 0.16); color: #d0bfff; border-color: #9775fa; }
+.lista-cotizaciones .tipo-badge, td .tipo-badge { font-size: 0.7rem; padding: 1px 7px; }
+.calendario .cita.visita-garantia { border-style: dashed !important; border-color: #9775fa !important; }
