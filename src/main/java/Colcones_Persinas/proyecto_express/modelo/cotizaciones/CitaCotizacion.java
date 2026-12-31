@@ -44,6 +44,9 @@ public class CitaCotizacion {
     public static final String CANCELADA = "CANCELADA";
     /** El cliente ya compró antes y lo que tiene es una GARANTÍA: pasa al almacén (pedido en "Garantía"). */
     public static final String GARANTIA = "GARANTIA";
+    public static final String TIPO_COTIZACION = "COTIZACION";
+    public static final String TIPO_GARANTIA = "GARANTIA";
+
     public static final List<String> ESTADOS = List.of(AGENDADA, VENDIDA, GARANTIA, EN_ESPERA, APLAZADA, CANCELADA);
     /** Los que piden escribir por qué. */
     public static final List<String> ESTADOS_CON_RAZON = List.of(GARANTIA, EN_ESPERA, APLAZADA, CANCELADA);
@@ -123,6 +126,14 @@ public class CitaCotizacion {
     private String estadoPor;
 
     /** Número del pedido del almacén que salió de esta cotización (cuando se vendió). */
+    // ── Qué es la visita: una COTIZACIÓN (para vender) o una GARANTÍA (ir a ver y solucionar) ──
+    @Column(length = 15)
+    private String tipo = TIPO_COTIZACION;
+
+    /** Si es garantía: el N° del pedido del almacén que tiene la garantía (si se sabe al agendar). */
+    @Column(name = "pedido_garantia")
+    private Integer pedidoGarantia;
+
     @Column(name = "pedido_id")
     private Integer pedidoId;
 
@@ -170,6 +181,19 @@ public class CitaCotizacion {
 
     @Transient
     public boolean isVendida() { return VENDIDA.equals(getEstado()); }
+
+    /** Las citas viejas (sin tipo) son cotizaciones. */
+    public String getTipo() { return TIPO_GARANTIA.equals(tipo) ? TIPO_GARANTIA : TIPO_COTIZACION; }
+
+    /** La VISITA es de garantía (se agendó para ir a ver y solucionar). */
+    @Transient
+    public boolean isVisitaGarantia() { return TIPO_GARANTIA.equals(getTipo()); }
+
+    @Transient
+    public String getTipoTexto() { return isVisitaGarantia() ? "Garantía" : "Cotización"; }
+
+    @Transient
+    public String getTipoIcono() { return isVisitaGarantia() ? "🛠️" : "📋"; }
 
     @Transient
     public boolean isGarantia() { return GARANTIA.equals(getEstado()); }
@@ -316,7 +340,8 @@ public class CitaCotizacion {
     @Transient
     public String getMensajeWhatsapp() {
         StringBuilder sb = new StringBuilder();
-        sb.append("📋 *NUEVA COTIZACIÓN*\n");
+        sb.append(isVisitaGarantia() ? "🛠️ *VISITA DE GARANTÍA*\n" : "📋 *NUEVA COTIZACIÓN*\n");
+        if (isVisitaGarantia() && pedidoGarantia != null) sb.append("🧾 Pedido #").append(pedidoGarantia).append("\n");
         sb.append("📅 ").append(getFechaTexto()).append("\n");
         sb.append("🕘 ").append(getHoraTexto()).append(" – ").append(getHoraFinTexto()).append("\n");
         sb.append("👤 ").append(texto(nombreCliente)).append("\n");
@@ -329,7 +354,7 @@ public class CitaCotizacion {
         if (isTieneUbicacion() && !getUrlMapa().isEmpty()) sb.append("🗺 ").append(getUrlMapa()).append("\n");
         if (!vacio(asesor)) sb.append("🧑‍💼 ").append(asesor.trim()).append("\n");
         if (!vacio(vendedor)) sb.append("🤝 ").append(vendedor.trim()).append("\n");
-        if (!vacio(notas)) sb.append("📝 Notas: ").append(notas.trim()).append("\n");
+        if (!vacio(notas)) sb.append(isVisitaGarantia() ? "🛠️ Qué pasó: " : "📝 Notas: ").append(notas.trim()).append("\n");
         return sb.toString().trim();
     }
 
