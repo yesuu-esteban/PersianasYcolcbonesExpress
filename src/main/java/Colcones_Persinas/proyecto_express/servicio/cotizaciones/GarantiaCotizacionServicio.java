@@ -96,11 +96,18 @@ public class GarantiaCotizacionServicio {
         }
         // No escogió: si ya estaba pegada a un pedido (ej. la vendida), es ese
         if (c.getPedidoId() != null) return validarPedido(c.getPedidoId());
+        // ...o el que se escribió al agendar la visita de garantía
+        if (c.getPedidoGarantia() != null) return validarPedido(c.getPedidoGarantia());
         // Si el cliente tiene un solo pedido, es ese; si no tiene ninguno, se crea; si tiene varios, que escoja
         List<PedidoCorto> s = sugerencias(List.of(c)).getOrDefault(c.getId(), List.of());
         if (s.size() == 1) return s.get(0).id();
         if (s.isEmpty()) return null;
         throw new IllegalArgumentException(c.getNombreCliente() + " tiene varios pedidos: escoge en cuál es la garantía.");
+    }
+
+    /** ¿Existe ese pedido en el almacén? (no cuenta los de la tienda virtual) */
+    public boolean existePedidoAlmacen(int id) {
+        return pedidoRepository.findById(id).filter(p -> !esDeLaTiendaVirtual(p)).isPresent();
     }
 
     private int validarPedido(int id) {
