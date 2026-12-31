@@ -39,6 +39,14 @@ public class ContabilidadInicializador implements CommandLineRunner {
     public void run(String... args) {
         if (categoriaRepository.count() == 0) cargarPlanDeCuentas();
         if (cuentaRepository.count() == 0) cargarCuentas();
+        // Cuentas que se agregaron después (en bases de datos que ya tenían cuentas)
+        agregarSiFalta("ADDI");   // Addi: el cliente paga a cuotas y Addi le gira la plata al almacén
+    }
+
+    private void agregarSiFalta(String nombre) {
+        if (cuentaRepository.existsByNombreIgnoreCase(nombre)) return;
+        cuentaRepository.save(new CuentaContable(nombre, (int) cuentaRepository.count() + 1));
+        System.out.println("[Contabilidad] Cuenta nueva: " + nombre + " (saldo inicial en 0).");
     }
 
     private void cargarPlanDeCuentas() {
@@ -82,7 +90,7 @@ public class ContabilidadInicializador implements CommandLineRunner {
     }
 
     private void cargarCuentas() {
-        String[] nombres = {"BANCOLOMBIA", "NEQUI", "DAVIPLATA", "DAVIVIENDA", "ISABELLA", "BOLD", "BBVA", "CAJA", "CAJA YULI"};
+        String[] nombres = {"BANCOLOMBIA", "NEQUI", "DAVIPLATA", "DAVIVIENDA", "ISABELLA", "BOLD", "BBVA", "CAJA", "CAJA YULI", "ADDI"};
         for (int i = 0; i < nombres.length; i++) cuentaRepository.save(new CuentaContable(nombres[i], i + 1));
         System.out.println("[Contabilidad] Cuentas cargadas (con saldo inicial en 0).");
     }
