@@ -32,8 +32,9 @@
         🛠️ <strong>Pedido de GARANTÍA</strong> de <strong th:text="${cotizacionOrigen.nombreCliente}">Cliente</strong>
         (cotización del <span th:text="${cotizacionOrigen.fechaTexto}">fecha</span>).
         <span th:if="${!#strings.isEmpty(cotizacionOrigen.motivoEstado)}">Lo que pasó: <em th:text="${cotizacionOrigen.motivoEstado}">razón</em>.</span>
-        Pon lo que se arregla o se cambia (puede ir en <strong>$0</strong> si no se cobra) y guarda:
-        el pedido queda en <strong>«Garantía»</strong> y sale en Instalaciones → Garantías.
+        <strong>No hace falta poner productos ni precios</strong>: la garantía no se cobra. Solo si se le
+        <strong>adiciona algo que sí se cobra</strong>, prende «Se le adiciona algo» y ponlo con su precio.
+        Al guardar, el pedido queda en <strong>«Garantía»</strong> y sale en Instalaciones → Garantías.
     </div>
     <div th:if="${cotizacionOrigen != null and !esGarantia}" class="alert alert-info">
         📋 Este pedido viene de la <strong>cotización de <span th:text="${cotizacionOrigen.nombreCliente}">Cliente</span></strong>
@@ -96,7 +97,18 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-bold">Método de pago</label>
-                <input type="text" th:field="*{metodoPago}" class="form-control">
+                <input type="text" th:field="*{metodoPago}" class="form-control" list="metodosPago"
+                       placeholder="Efectivo, Nequi, Addi…" autocomplete="off">
+                <datalist id="metodosPago">
+                    <option value="Efectivo"></option>
+                    <option value="Transferencia"></option>
+                    <option value="Nequi"></option>
+                    <option value="Daviplata"></option>
+                    <option value="Bold (datáfono)"></option>
+                    <option value="Addi"></option>
+                    <option value="Sistecrédito"></option>
+                    <option value="Mixto"></option>
+                </datalist>
             </div>
         </div>
 
@@ -136,6 +148,17 @@
 
         <hr>
         <h5 class="mb-1">Productos</h5>
+        <!-- Garantía: sin productos (no se cobra). Solo si se le adiciona algo que se cobra -->
+        <div th:if="${esGarantia == true}" class="garantia-cobro">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="garantiaConCobro">
+                <label class="form-check-label fw-bold" for="garantiaConCobro">➕ Se le adiciona algo que se cobra</label>
+            </div>
+            <p class="text-muted mb-2" style="font-size:0.82rem;" id="garantiaSinCobroTxt">
+                🛠️ Garantía sin costo: no hay que poner productos. El pedido queda en $0.
+            </p>
+        </div>
+        <div id="bloqueProductos">
         <p class="text-muted mb-3" style="font-size:0.82rem;">
             Cantidad y precios deben ser mayores a 0. "Precio venta" es lo que se le cobra al cliente,
             "Precio fábrica" es lo que te cobra el fabricante por esa línea. Elige de la lista; si no está
@@ -222,6 +245,7 @@
         <button type="button" class="btn btn-sm btn-outline-dark mb-3" onclick="agregarFilaProducto()">
             + Agregar producto
         </button>
+        </div><!-- /bloqueProductos -->
 
         <div class="resumen-total">
             <div class="fila-resumen">
@@ -268,6 +292,41 @@
 </script>
 <script src="/js/almacen/pedido_form.js"></script>
 <script src="/js/almacen/abono_cuenta.js"></script>
+<script th:if="${esGarantia == true}">
+// Garantía: los productos se apagan (no se mandan ni se exigen) hasta que se prenda "Se le adiciona algo"
+(function () {
+    const sw = document.getElementById('garantiaConCobro');
+    const bloque = document.getElementById('bloqueProductos');
+    const txt = document.getElementById('garantiaSinCobroTxt');
+    if (!sw || !bloque) return;
+    function aplicar() {
+        const cobra = sw.checked;
+        bloque.hidden = !cobra;
+        if (txt) txt.hidden = cobra;
+        bloque.querySelectorAll('input, select, textarea').forEach(el => {
+            el.disabled = !cobra;
+            if (el.name && /precioUnitario$/.test(el.name)) el.min = '0';
+        });
+    }
+    sw.addEventListener('change', aplicar);
+    // Filas nuevas ("+ Agregar producto"): también aceptan precio 0
+    new MutationObserver(aplicar).observe(bloque, { childList: true, subtree: true });
+    aplicar();
+})();
+</script>
+<script>
+// Método de pago "Addi": el abono entra a la cuenta ADDI (Addi le paga al almacén)
+(function () {
+    const metodo = document.querySelector('input[name="metodoPago"]');
+    const cuenta = document.getElementById('cuentaAbonoId');
+    if (!metodo || !cuenta) return;
+    metodo.addEventListener('change', () => {
+        if (!/addi/i.test(metodo.value) || cuenta.value) return;
+        const op = Array.from(cuenta.options).find(o => o.text.trim().toUpperCase() === 'ADDI');
+        if (op) cuenta.value = op.value;
+    });
+})();
+</script>
 <script src="/js/token-nav.js"></script>
 </body>
 </html>
