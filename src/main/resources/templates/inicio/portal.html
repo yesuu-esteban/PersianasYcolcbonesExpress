@@ -98,9 +98,9 @@
 
             <!-- Recibos de fábrica: ya no va aquí, se entra desde el menú de Fábrica (🧾 Recibos) -->
 
-            <!-- RECIBOS SABANA (sede La Calera): SOLO lo ven Fabián, Giovanny y el SUPER USUARIO (ningún otro ADMIN) -->
+            <!-- RECIBOS SABANA (sede La Calera): SOLO el SUPER USUARIO y el rol SABANA (Giovanny). Los ADMIN de sede no. -->
             <a class="module-card" th:href="@{/recibos/sabana}"
-               sec:authorize="hasRole('SUPERUSUARIO') or (hasRole('ADMIN') and authentication.name.equalsIgnoreCase('Fabian')) or (hasRole('SABANA') and authentication.name.equalsIgnoreCase('giovanny'))">
+               sec:authorize="hasAnyRole('SUPERUSUARIO','SABANA')">
                 <div class="module-content">
                     <span class="module-category">Módulo de Caja</span>
                     <h2>Recibos Sabana</h2>
@@ -152,7 +152,7 @@
 
 
             <!-- TIENDA VIRTUAL: módulo aparte con sus pedidos, sus productos y su propia contabilidad -->
-            <a class="module-card" th:href="@{/tienda-admin/ordenes}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')">
+            <a class="module-card" th:href="@{/tienda-admin/ordenes}" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN') and !hasRole('ASISTENTE_ADMIN')">
                 <div class="module-content">
                     <span class="module-category">Módulo de Ventas en Línea</span>
                     <h2>Tienda virtual</h2>

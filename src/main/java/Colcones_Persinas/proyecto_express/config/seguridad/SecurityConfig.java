@@ -43,7 +43,10 @@ public class SecurityConfig {
                 .requestMatchers("/tienda", "/tienda/**").permitAll()
 
                 // 🆕 Administración de la tienda virtual
-                .requestMatchers("/tienda-admin", "/tienda-admin/**").hasAnyRole("TIENDA_ADMIN", "ADMIN")
+                //    (La ASISTENTE ADMINISTRATIVA tiene permiso de TIENDA_ADMIN para el almacén, pero la tienda
+                //     virtual NO es del almacén: ella no entra.)
+                .requestMatchers("/tienda-admin", "/tienda-admin/**").access(new WebExpressionAuthorizationManager(
+                        "(hasRole('TIENDA_ADMIN') or hasRole('ADMIN')) and !hasRole('ASISTENTE_ADMIN')"))
 
                 // Gestión de pedidos de almacén (antes "tienda" — los roles internos
                 // TIENDA/TIENDA_ADMIN se conservan igual en la base de datos).

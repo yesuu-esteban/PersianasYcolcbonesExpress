@@ -68,7 +68,7 @@ public class ChatInstaladoresServicio {
     /** A esta hora llega "Programado para mañana". */
     static final LocalTime HORA_AGENDA = LocalTime.of(19, 0);
 
-    private static final Set<String> ROLES_OFICINA = Set.of("ADMIN", Usuario.SUPERUSUARIO, "TIENDA_ADMIN");
+    private static final Set<String> ROLES_OFICINA = Set.of("ADMIN", Usuario.SUPERUSUARIO, "TIENDA_ADMIN", Usuario.ASISTENTE_ADMIN);
 
     private final MensajeInstaladorRepository mensajeRepository;
     private final LecturaInstaladorRepository lecturaRepository;

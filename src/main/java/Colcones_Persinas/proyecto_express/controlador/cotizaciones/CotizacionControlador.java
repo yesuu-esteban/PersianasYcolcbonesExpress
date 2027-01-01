@@ -560,9 +560,9 @@ public class CotizacionControlador {
     public static boolean puedeEntrar() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth.getName() == null) return false;
-        // El SUPER USUARIO (el administrador general) entra siempre. Los demás ADMIN no.
-        // El SUPER USUARIO y el ADMINISTRADOR DE LA TIENDA (TIENDA_ADMIN) entran siempre
+        // Entran por su ROL: el SUPER USUARIO, el ADMIN de la sede y el OPERARIO ADMINISTRATIVO (TIENDA_ADMIN)
         if (auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERUSUARIO".equals(a.getAuthority())
+                || "ROLE_ADMIN".equals(a.getAuthority())
                 || "ROLE_TIENDA_ADMIN".equals(a.getAuthority()))) return true;
         return USUARIOS_PERMITIDOS.contains(auth.getName().trim().toLowerCase(Locale.ROOT));
     }

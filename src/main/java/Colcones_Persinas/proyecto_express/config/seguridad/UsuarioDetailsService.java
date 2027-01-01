@@ -42,9 +42,19 @@ public class UsuarioDetailsService implements UserDetailsService {
         // (ej: Mono es ADMIN y además instala → recibe ROLE_ADMIN y ROLE_INSTALADOR).
         List<String> roles = new ArrayList<>();
         roles.add(usuario.getRol());
-        // ── El SUPER USUARIO también es ADMIN: entra a todo lo de ADMIN sin tocar cada pantalla ──
+        // ── El SUPER USUARIO tiene los permisos de TODOS los roles de manejo: entra a todo
+        //    (almacén, operario administrativo, fábrica, tienda virtual, Sabana, usuarios). ──
+        //    (No recibe TRABAJADOR_FABRICA: ese rol es para bloquear todo lo demás.)
         if (usuario.isSuperUsuario()) {
             roles.add("ADMIN");
+            roles.add("TIENDA");
+            roles.add("TIENDA_ADMIN");
+            roles.add("FABRICA");
+        }
+        // ── ASISTENTE ADMINISTRATIVA: todo el almacén = vendedor (crear pedidos) + operario administrativo ──
+        if (Usuario.ASISTENTE_ADMIN.equals(usuario.getRol())) {
+            roles.add("TIENDA");
+            roles.add("TIENDA_ADMIN");
         }
         if (usuario.isTambienInstalador() && !"INSTALADOR".equals(usuario.getRol())) {
             roles.add("INSTALADOR");

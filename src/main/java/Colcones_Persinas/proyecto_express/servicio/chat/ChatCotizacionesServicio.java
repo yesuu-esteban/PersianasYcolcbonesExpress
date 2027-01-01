@@ -109,7 +109,7 @@ public class ChatCotizacionesServicio {
     private boolean esAdminTienda(String usuario) {
         if (usuario == null || usuario.isBlank()) return false;
         return usuarioRepository.findByUsernameIgnoreCase(usuario.trim())
-                .map(u -> u.isActivo() && ROL_ADMIN_TIENDA.equals(u.getRol()))
+                .map(u -> u.isActivo() && u.isAdministrativoAlmacen())
                 .orElse(false);
     }
 
@@ -152,7 +152,7 @@ public class ChatCotizacionesServicio {
         }
         // El administrador de la tienda (TIENDA_ADMIN) siempre está en el chat
         for (Usuario u : usuarioRepository.findAllByOrderByUsernameAsc()) {
-            if (u.getUsername() != null && ROL_ADMIN_TIENDA.equals(u.getRol())) lista.add(normal(u.getUsername()));
+            if (u.getUsername() != null && u.isAdministrativoAlmacen()) lista.add(normal(u.getUsername()));
         }
         for (IntegranteChat i : integranteRepository.findAllByOrderByUsernameAsc()) lista.add(normal(i.getUsername()));
         List<String> activos = new ArrayList<>();

@@ -44,8 +44,8 @@ import java.util.stream.Collectors;
 @PreAuthorize("hasAnyRole('ADMIN','SABANA')")
 public class ReciboSabanaControlador {
 
-    /** Usuarios que pueden entrar a los recibos de Sabana (en minúscula): Fabián y Giovanny. */
-    public static final Set<String> USUARIOS_PERMITIDOS = Set.of("fabian", "giovanny");
+    /** (Ya no se usa: ahora entra quien tenga el rol SABANA o sea SUPER USUARIO.) */
+    public static final Set<String> USUARIOS_PERMITIDOS = Set.of();
 
     private static final int TAMANO_PAGINA = 10;
     private static final ZoneId ZONA_COLOMBIA = ZoneId.of("America/Bogota");
@@ -245,13 +245,15 @@ public class ReciboSabanaControlador {
     // AYUDAS
     // ═══════════════════════════════════════════════════════════════
 
-    /** true = el usuario conectado es Fabián o Giovanny. */
+    /**
+     * true = el SUPER USUARIO o alguien con el rol SABANA (Giovanny). Los ADMIN de sede NO entran:
+     * Sabana no es de Armenia.
+     */
     public static boolean puedeEntrar() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth.getName() == null) return false;
-        // El SUPER USUARIO (el administrador general) entra siempre. Los demás ADMIN no.
-        if (auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERUSUARIO".equals(a.getAuthority()))) return true;
-        return USUARIOS_PERMITIDOS.contains(auth.getName().trim().toLowerCase(Locale.ROOT));
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERUSUARIO".equals(a.getAuthority())
+                || "ROLE_SABANA".equals(a.getAuthority()));
     }
 
     private void cargarListado(String cliente, String desde, String hasta, int pagina, Model model) {

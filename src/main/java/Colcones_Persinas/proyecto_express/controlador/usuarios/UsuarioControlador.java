@@ -1,5 +1,6 @@
 package Colcones_Persinas.proyecto_express.controlador.usuarios;
 
+import Colcones_Persinas.proyecto_express.modelo.usuarios.Sedes;
 import Colcones_Persinas.proyecto_express.modelo.usuarios.Usuario;
 import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
 import Colcones_Persinas.proyecto_express.repository.usuarios.UsuarioRepository;
@@ -29,7 +30,7 @@ public class UsuarioControlador {
     //    "INSTALADOR" a secas: solo ve lo que le agendan, lo termina o lo pone en garantía. ──
     public static final String INSTALADOR_CON_PERMISOS = "INSTALADOR_CON_PERMISOS";
     private static final List<String> ROLES_DISPONIBLES =
-            Arrays.asList("TIENDA", "TIENDA_ADMIN", "FABRICA", "TRABAJADOR_FABRICA", "INSTALADOR", INSTALADOR_CON_PERMISOS, "ADMIN", Usuario.SUPERUSUARIO);
+            Arrays.asList("TIENDA", "TIENDA_ADMIN", Usuario.ASISTENTE_ADMIN, "FABRICA", "TRABAJADOR_FABRICA", "INSTALADOR", INSTALADOR_CON_PERMISOS, "ADMIN", Usuario.SUPERUSUARIO);
 
     /** Pone el rol elegido en la lista (traduce INSTALADOR_CON_PERMISOS a INSTALADOR + permiso). */
     private static void ponerRol(Usuario usuario, String rolElegido) {
@@ -40,6 +41,39 @@ public class UsuarioControlador {
             usuario.setRol(rolElegido);
             if ("INSTALADOR".equals(rolElegido)) usuario.setInstaladorConPermisos(false);
         }
+    }
+
+    /** El nombre que se ve de cada rol (el código se guarda igual en la base de datos). */
+    public static String nombreRol(String rol) {
+        if (rol == null) return "";
+        switch (rol) {
+            case Usuario.SUPERUSUARIO: return "Super usuario (ve y maneja todo, todas las sedes)";
+            case "ADMIN": return "Administrador de sede (todo lo de su sede)";
+            case "TIENDA_ADMIN": return "Operario administrativo (almacén de su sede)";
+            case Usuario.ASISTENTE_ADMIN: return "Asistente administrativa (todo el almacén de su sede)";
+            case "TIENDA": return "Vendedor del almacén";
+            case "FABRICA": return "Fábrica";
+            case "TRABAJADOR_FABRICA": return "Trabajador de fábrica (solo Producción)";
+            case "INSTALADOR": return "Instalador";
+            case INSTALADOR_CON_PERMISOS: return "Instalador con permisos (crea sus tareas)";
+            case "SABANA": return "Recibos Sabana";
+            default: return rol;
+        }
+    }
+
+    /** Para las pantallas: código del rol → nombre que se ve. */
+    private static java.util.Map<String, String> nombresRoles() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (String r : ROLES_DISPONIBLES) m.put(r, nombreRol(r));
+        m.put("SABANA", nombreRol("SABANA"));
+        return m;
+    }
+
+    /** Para las pantallas: código de la sede → nombre que se ve. */
+    private static java.util.Map<String, String> nombresSedes() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (String s : Sedes.LISTA) m.put(s, Sedes.nombre(s));
+        return m;
     }
 
     /** El rol que se ve en la lista para este usuario. */
@@ -68,7 +102,10 @@ public class UsuarioControlador {
         List<Usuario> usuarios = usuarioRepository.findAllByOrderByUsernameAsc();
         model.addAttribute("usuarios", usuarios);
         java.util.Map<Integer, String> roles = new java.util.HashMap<>();
-        for (Usuario u : usuarios) roles.put(u.getId(), rolMostrado(u));
+        for (Usuario u : usuarios) {
+            String r = nombreRol(rolMostrado(u));
+            roles.put(u.getId(), u.isSuperUsuario() ? r : r + " · " + u.getSedeTexto());
+        }
         model.addAttribute("rolMostrado", roles);
         model.addAttribute("usuarioActual", nombreUsuarioActual());
         return "usuarios/listado";
@@ -78,6 +115,8 @@ public class UsuarioControlador {
     @GetMapping("/usuarios/nuevo")
     public String mostrarFormularioNuevo(Model model) {
         model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("nombresRoles", nombresRoles());
+        model.addAttribute("sedes", nombresSedes());
         return "usuarios/nuevo";
     }
 
@@ -89,6 +128,7 @@ public class UsuarioControlador {
             @RequestParam String confirmarPassword,
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
+            @RequestParam(required = false) String sede,
             RedirectAttributes redirectAttributes) {
 
         String usernameLimpio = username == null ? "" : username.trim();
@@ -118,6 +158,7 @@ public class UsuarioControlador {
         usuario.setUsername(usernameLimpio);
         usuario.setPassword(passwordEncoder.encode(password));
         ponerRol(usuario, rol);
+        usuario.setSede(Sedes.normal(sede));
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(true);
         usuarioRepository.save(usuario);
@@ -132,6 +173,8 @@ public class UsuarioControlador {
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
         model.addAttribute("usuario", usuario);
         model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("nombresRoles", nombresRoles());
+        model.addAttribute("sedes", nombresSedes());
         model.addAttribute("rolSeleccionado", rolMostrado(usuario));
         return "usuarios/editar";
     }
@@ -143,9 +186,19 @@ public class UsuarioControlador {
             @RequestParam String rol,
             @RequestParam(required = false) String nombreCompleto,
             @RequestParam(required = false, defaultValue = "false") boolean activo,
+            @RequestParam(required = false) String sede,
             RedirectAttributes redirectAttributes) {
 
         Usuario usuario = usuarioRepository.findById(id).orElseThrow();
+
+        // Giovanny (rol SABANA, lo crea el programa) conserva su rol aunque no esté en la lista
+        if ("SABANA".equals(rol) && "SABANA".equals(usuario.getRol())) {
+            usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
+            usuario.setActivo(activo);
+            usuarioRepository.save(usuario);
+            redirectAttributes.addFlashAttribute("mensaje", "Usuario \"" + usuario.getUsername() + "\" actualizado.");
+            return "redirect:/usuarios";
+        }
 
         if (!ROLES_DISPONIBLES.contains(rol)) {
             redirectAttributes.addFlashAttribute("error", "Rol inválido.");
@@ -166,6 +219,7 @@ public class UsuarioControlador {
         }
 
         ponerRol(usuario, rol);
+        if (sede != null) usuario.setSede(Sedes.normal(sede));
         usuario.setNombreCompleto(nombreCompleto != null ? nombreCompleto.trim() : "");
         usuario.setActivo(activo);
         usuarioRepository.save(usuario);

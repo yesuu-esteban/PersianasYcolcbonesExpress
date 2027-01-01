@@ -49,7 +49,7 @@ public class UsuarioInicializador implements CommandLineRunner {
     public void run(String... args) {
         // ── Usuarios originales (se respetan tal cual, no se tocan) ──
         crearSiNoExiste("jefe", "123456", "FABRICA", "Jefe de Fábrica");
-        crearSiNoExiste("Fabian", "123456", "ADMIN", "Fabian - Jefe General");
+        crearSiNoExiste("Fabian", "123456", Usuario.SUPERUSUARIO, "Fabian - Jefe General");
         crearSiNoExiste("Tienda", "123456", "TIENDA_ADMIN", "Administrador de Tienda");
         crearSiNoExiste("admin", "123456", "ADMIN", "Administrador General");
 
@@ -71,8 +71,9 @@ public class UsuarioInicializador implements CommandLineRunner {
         // (se asegura en cada arranque, así nunca se queda el sistema sin quien maneje los usuarios)
         asegurarRol("admin", Usuario.SUPERUSUARIO);
 
-        // ── Fabian y Mono son jefes superiores (ADMIN) → todos los módulos, menos Usuarios ──
-        asegurarRol("Fabian", "ADMIN");
+        // ── Fabian es SUPER USUARIO (ve y maneja todo, todas las sedes) ──
+        asegurarRol("Fabian", Usuario.SUPERUSUARIO);
+        // ── Mono es ADMIN de Armenia (todo lo de Armenia, menos Usuarios y Sabana) ──
         asegurarRol("Mono", "ADMIN");
 
         // ── Mono además instala: sale en la lista de instaladores y tiene "Mi agenda" ──
