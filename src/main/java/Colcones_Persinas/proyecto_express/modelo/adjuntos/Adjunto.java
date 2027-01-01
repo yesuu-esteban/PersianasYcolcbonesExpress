@@ -28,6 +28,8 @@ public class Adjunto {
     public static final String CHAT_COTIZACIONES = "CHAT_COTIZACIONES";
     /** Tarea del calendario de instalaciones que no tiene pedido (tarea personal, visita, etc.). */
     public static final String TAREA = "TAREA";
+    /** Foto o video mandado directo en el chat de instaladores. */
+    public static final String CHAT_INSTALADORES = "CHAT_INSTALADORES";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

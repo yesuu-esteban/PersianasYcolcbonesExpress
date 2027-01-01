@@ -45,7 +45,15 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Chat de ALMACÉN: un grupo como el de WhatsApp, pero dentro del programa.
+ * Chat de ALMACÉN: un grupo como el de WhatsApp, pero dentro del programa, SOLO para lo del almacén
+ * (pedidos, garantías, fotos de pedidos y lo que escriban sus integrantes).
+ *
+ * ⚠ DESDE AHORA lo de las instalaciones (lo programado a las 7 pm y los avisos del calendario) va en el
+ *   chat de INSTALADORES (ChatInstaladoresServicio, /chat-instaladores). Los métodos tareaGuardada,
+ *   tareaEliminada, tareaTerminada y tareaDesterminada siguen aquí porque los llama CalendarioServicio,
+ *   pero solo le pasan el aviso al chat de instaladores. Los instaladores (rol INSTALADOR) ya no entran aquí.
+ *
+ * Cómo era antes (ahora en el chat de instaladores):
  *
  *  - Todas las noches a las 7:00 pm (hora Colombia) llega lo programado para el día siguiente.
  *    Ese bloque se arma siempre desde el calendario: si algo cambia, se ve al día y en orden.
@@ -85,13 +93,17 @@ public class ChatAlmacenServicio {
     private final UsuarioRepository usuarioRepository;
     private final WebPushServicio webPush;
     private final TransactionTemplate nuevaTransaccion;
+    /** Lo de instalaciones va al chat de instaladores. */
+    private final ChatInstaladoresServicio chatInstaladores;
 
     public ChatAlmacenServicio(MensajeAlmacenRepository mensajeRepository,
                                IntegranteAlmacenRepository integranteRepository,
                                TareaCalendarioRepository tareaRepository,
                                UsuarioRepository usuarioRepository,
                                WebPushServicio webPush,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager,
+                               ChatInstaladoresServicio chatInstaladores) {
+        this.chatInstaladores = chatInstaladores;
         this.mensajeRepository = mensajeRepository;
         this.integranteRepository = integranteRepository;
         this.tareaRepository = tareaRepository;
@@ -126,9 +138,16 @@ public class ChatAlmacenServicio {
         if (usuario == null || usuario.isBlank()) return false;
         Optional<Usuario> u = usuarioRepository.findByUsernameIgnoreCase(usuario.trim());
         if (u.isPresent() && !u.get().isActivo()) return false;
+        // Los instaladores tienen su propio chat (instaladores): aquí ya no entran
+        if (u.isPresent() && esSoloInstalador(u.get())) return false;
         if (esAdminGeneralConectado(usuario)) return true;
         return esAdminFijo(usuario) || integranteRepository.findByUsernameIgnoreCase(usuario.trim()).isPresent();
     }
+    /** Rol INSTALADOR (con o sin permisos): va al chat de instaladores, no a este. */
+    private static boolean esSoloInstalador(Usuario u) {
+        return "INSTALADOR".equals(u.getRol());
+    }
+
     /** El SUPER USUARIO (rol SUPERUSUARIO) que está conectado ve y maneja todo, aunque no esté en el chat. */
     private static boolean esAdminGeneralConectado(String usuario) {
         org.springframework.security.core.Authentication auth =
@@ -158,7 +177,7 @@ public class ChatAlmacenServicio {
         List<String> activos = new ArrayList<>();
         for (String u : lista) {
             Optional<Usuario> us = usuarioRepository.findByUsernameIgnoreCase(u);
-            if (us.isPresent() && us.get().isActivo()) activos.add(u);
+            if (us.isPresent() && us.get().isActivo() && !esSoloInstalador(us.get())) activos.add(u);
         }
         return activos;
     }
@@ -177,6 +196,7 @@ public class ChatAlmacenServicio {
         List<Persona> r = new ArrayList<>();
         for (Usuario u : usuarioRepository.findAllByOrderByUsernameAsc()) {
             if (!u.isActivo() || u.getUsername() == null || ya.contains(normal(u.getUsername()))) continue;
+            if (esSoloInstalador(u)) continue;   // los instaladores están en su propio chat
             r.add(new Persona(normal(u.getUsername()), nombreDe(u.getUsername()), false, false, false, false));
         }
         return r;
@@ -301,6 +321,8 @@ public class ChatAlmacenServicio {
     public List<MensajeVista> listar(String usuario) {
         List<MensajeAlmacen> ultimos = new ArrayList<>(mensajeRepository.findTop200ByOrderByIdDesc());
         Collections.reverse(ultimos);
+        // Lo de instalaciones (agendas y avisos viejos) ya no se muestra aquí: va en el chat de instaladores
+        ultimos.removeIf(m -> !MensajeAlmacen.TEXTO.equals(m.getTipo()));
 
         Map<LocalDate, List<TareaVista>> agendas = new HashMap<>();
         Set<Integer> idsTareas = new LinkedHashSet<>();
@@ -346,22 +368,22 @@ public class ChatAlmacenServicio {
     // 7 PM: LO PROGRAMADO PARA MAÑANA
     // ═══════════════════════════════════════════════════════════════
 
-    @Scheduled(cron = "0 0 19 * * *", zone = "America/Bogota")
+    /** Ya no se programa aquí: lo de las 7 pm lo publica el chat de instaladores. */
     public void publicarALas7() {
-        publicarAgendaSiFalta(LocalDate.now(ZONA).plusDays(1));
+        chatInstaladores.publicarALas7();
     }
 
-    /** Por si el programa estaba reiniciando a las 7: revisa al prender y cada 15 minutos (de 7 pm a medianoche). */
-    @Scheduled(initialDelay = 100_000, fixedDelay = 15 * 60_000)
     public void revisarAgendaPendiente() {
-        if (!LocalTime.now(ZONA).isBefore(HORA_AGENDA)) publicarAgendaSiFalta(LocalDate.now(ZONA).plusDays(1));
+        chatInstaladores.revisarAgendaPendiente();
     }
 
-    /**
-     * Publica "Programado para el …" de ese día si todavía no está.
-     * Si ese día es domingo y no hay nada, no se manda nada.
-     */
-    public synchronized boolean publicarAgendaSiFalta(LocalDate dia) {
+    /** Ahora va al chat de instaladores. */
+    public boolean publicarAgendaSiFalta(LocalDate dia) {
+        return chatInstaladores.publicarAgendaSiFalta(dia);
+    }
+
+    /** (Lo de antes, ya no se usa: quedó por si hay que volver atrás.) */
+    synchronized boolean publicarAgendaEnAlmacenViejo(LocalDate dia) {
         try {
             if (mensajeRepository.existsByTipoAndFechaAgenda(MensajeAlmacen.AGENDA, dia)) return false;
             List<TareaCalendario> tareas = tareasDelDia(dia);
@@ -424,6 +446,11 @@ public class ChatAlmacenServicio {
      * salvo cuando se termina.
      */
     public void tareaGuardada(TareaCalendario t, Antes antes) {
+        chatInstaladores.tareaGuardada(t, antes);
+    }
+
+    /** (Lo de antes, ya no se usa.) */
+    void tareaGuardadaEnAlmacenViejo(TareaCalendario t, Antes antes) {
         if (t == null) return;
         final int id = t.getId();
         final boolean nueva = antes == null;
@@ -486,6 +513,11 @@ public class ChatAlmacenServicio {
 
     /** Antes de borrar una tarea: se quitan sus avisos y se avisa al celular (si era de hoy en adelante). */
     public void tareaEliminada(TareaCalendario t) {
+        chatInstaladores.tareaEliminada(t);
+    }
+
+    /** (Lo de antes, ya no se usa.) */
+    void tareaEliminadaEnAlmacenViejo(TareaCalendario t) {
         if (t == null) return;
         final int id = t.getId();
         final String resumen = resumen(t);
@@ -501,6 +533,11 @@ public class ChatAlmacenServicio {
 
     /** El instalador la marcó como terminada, o el almacén pasó el pedido a "Instalado"/"Terminado". */
     public void tareaTerminada(int id) {
+        chatInstaladores.tareaTerminada(id);
+    }
+
+    /** (Lo de antes, ya no se usa.) */
+    void tareaTerminadaEnAlmacenViejo(int id) {
         despuesDeConfirmar(() -> tareaRepository.findById(id)
                 .filter(t -> diaPublicado(t.getFechaProgramada()))
                 .ifPresent(this::avisarTerminada));
@@ -521,6 +558,11 @@ public class ChatAlmacenServicio {
 
     /** El almacén devolvió el pedido a un estado anterior: se quita el ✅. */
     public void tareaDesterminada(int id) {
+        chatInstaladores.tareaDesterminada(id);
+    }
+
+    /** (Lo de antes, ya no se usa.) */
+    void tareaDesterminadaEnAlmacenViejo(int id) {
         despuesDeConfirmar(() -> quitarAvisos(id, MensajeAlmacen.EVENTO_TERMINADA));
     }
 

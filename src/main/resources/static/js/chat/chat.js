@@ -1,5 +1,6 @@
-/* Chats de cotizaciones y de almacén — pantalla: templates/chat/sala.html
- *  La plantilla dice cuál chat es (window.chatBase: /chat-cotizaciones o /chat-almacen) y sus textos.
+/* Chats de cotizaciones, de almacén y de instaladores — pantalla: templates/chat/sala.html
+ *  La plantilla dice cuál chat es (window.chatBase: /chat-cotizaciones, /chat-almacen o /chat-instaladores)
+ *  y sus textos. En el de instaladores la oficina escoge "Para" (#paraSelect).
  *
  *  - Pide los mensajes cada 4 segundos (cada 25 si la pantalla está en segundo plano).
  *  - La agenda del día la manda el programa a la medianoche; las citas se leen del calendario,
@@ -217,6 +218,8 @@
                 b.appendChild(a);
             }
         }
+        // Chat de instaladores: a quién va el mensaje ("🔒 Para Juan", "🔒 Lo ve la oficina"…)
+        if (m.para) b.appendChild(el('div', 'para-msg', m.para));
         if (m.texto) {
             const tx = el('div', 'texto');
             textoConLinks(tx, m.texto);
@@ -343,6 +346,9 @@
         const notaAdjunto = formAdjunto.querySelector('[name="nota"]');
         formAdjunto.querySelectorAll('input[type="file"]').forEach(i => i.addEventListener('change', () => {
             if (notaAdjunto) notaAdjunto.value = campo.value.trim();
+            const sel = document.getElementById('paraSelect');
+            const paraAdj = document.getElementById('paraAdjunto');
+            if (paraAdj) paraAdj.value = sel ? sel.value : '';
         }));
         formAdjunto.addEventListener('adjuntos-subidos', async () => {
             campo.value = '';
@@ -359,7 +365,10 @@
         if (!texto) return;
         btnEnviar.disabled = true;
         try {
-            await postForm(BASE + '/enviar', { texto: texto });
+            const campos = { texto: texto };
+            const sel = document.getElementById('paraSelect');
+            if (sel && sel.value) campos.para = sel.value;
+            await postForm(BASE + '/enviar', campos);
             campo.value = '';
             ajustarAltura();
             primeraVez = true;   // que baje hasta el mensaje propio

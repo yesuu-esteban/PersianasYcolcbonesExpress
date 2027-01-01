@@ -9,6 +9,7 @@ import Colcones_Persinas.proyecto_express.repository.almacen.PedidoTiendaReposit
 import Colcones_Persinas.proyecto_express.repository.cotizaciones.CitaCotizacionRepository;
 import Colcones_Persinas.proyecto_express.repository.instalaciones.TareaCalendarioRepository;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatAlmacenServicio;
+import Colcones_Persinas.proyecto_express.servicio.chat.ChatInstaladoresServicio;
 import Colcones_Persinas.proyecto_express.servicio.chat.ChatCotizacionesServicio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,11 +44,14 @@ public class AdjuntoServicio {
     private final ChatAlmacenServicio chatAlmacen;
     private final ChatCotizacionesServicio chatCotizaciones;
     private final TareaCalendarioRepository tareaRepository;
+    private final ChatInstaladoresServicio chatInstaladores;
 
     public AdjuntoServicio(AdjuntoRepository adjuntoRepository, PedidoTiendaRepository pedidoTiendaRepository,
                            CitaCotizacionRepository citaRepository, ChatAlmacenServicio chatAlmacen,
-                           ChatCotizacionesServicio chatCotizaciones, TareaCalendarioRepository tareaRepository) {
+                           ChatCotizacionesServicio chatCotizaciones, TareaCalendarioRepository tareaRepository,
+                           ChatInstaladoresServicio chatInstaladores) {
         this.tareaRepository = tareaRepository;
+        this.chatInstaladores = chatInstaladores;
         this.adjuntoRepository = adjuntoRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
         this.citaRepository = citaRepository;
@@ -58,7 +62,7 @@ public class AdjuntoServicio {
     public static boolean tipoValido(String tipo) {
         return Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.COTIZACION.equals(tipo)
                 || Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo)
-                || Adjunto.TAREA.equals(tipo);
+                || Adjunto.TAREA.equals(tipo) || Adjunto.CHAT_INSTALADORES.equals(tipo);
     }
 
     /**
@@ -67,6 +71,14 @@ public class AdjuntoServicio {
      * @throws IllegalArgumentException con el motivo, si algún archivo no sirve (no se guarda ninguno)
      */
     public int guardar(String tipo, Integer referenciaId, List<MultipartFile> archivos, String nota, String usuario) {
+        return guardar(tipo, referenciaId, archivos, nota, usuario, null);
+    }
+
+    /**
+     * @param para en el chat de instaladores, a qué instaladores va (solo la oficina; vacío = a todos)
+     */
+    public int guardar(String tipo, Integer referenciaId, List<MultipartFile> archivos, String nota, String usuario,
+                       String para) {
         if (!tipoValido(tipo)) throw new IllegalArgumentException("No se sabe a qué va pegado el archivo.");
         List<MultipartFile> validos = new ArrayList<>();
         if (archivos != null) for (MultipartFile f : archivos) if (f != null && !f.isEmpty()) validos.add(f);
@@ -110,7 +122,16 @@ public class AdjuntoServicio {
             boolean primero = guardados == 0;
             String texto = primero ? textoChat(titulo, n, validos.size()) : "";
             try {
-                if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.TAREA.equals(tipo)) {
+                if (Adjunto.CHAT_INSTALADORES.equals(tipo)) {
+                    chatInstaladores.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero, para);
+                } else if (Adjunto.TAREA.equals(tipo)) {
+                    // Fotos de una tarea del calendario: al chat de instaladores (las ven la oficina y los de esa tarea)
+                    chatInstaladores.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero,
+                            instaladoresDeTarea(referenciaId));
+                } else if (Adjunto.PEDIDO_ALMACEN.equals(tipo) && chatInstaladores.esSoloInstalador(usuario)) {
+                    // Un instalador sube fotos del pedido (ej. cómo quedó): van a su chat, no al del almacén
+                    chatInstaladores.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero, null);
+                } else if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo)) {
                     chatAlmacen.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero);
                 } else {
                     chatCotizaciones.publicarAdjunto(usuario, texto, a.getId(), a.isVideo(), primero);
@@ -121,6 +142,21 @@ public class AdjuntoServicio {
             guardados++;
         }
         return guardados;
+    }
+
+    /** Los usuarios de los instaladores de una tarea, separados por coma (para el "para" del chat). */
+    private String instaladoresDeTarea(Integer tareaId) {
+        if (tareaId == null) return null;
+        try {
+            return tareaRepository.findById(tareaId)
+                    .map(t -> t.getInstaladores().stream()
+                            .map(u -> u.getUsername() == null ? "" : u.getUsername().trim().toLowerCase())
+                            .filter(u -> !u.isEmpty())
+                            .collect(java.util.stream.Collectors.joining(",")))
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public List<AdjuntoRepository.Info> listar(String tipo, Integer referenciaId) {

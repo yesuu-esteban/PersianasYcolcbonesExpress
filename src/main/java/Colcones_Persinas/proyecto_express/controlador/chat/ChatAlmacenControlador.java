@@ -18,8 +18,8 @@ import java.util.Map;
 
 /**
  * Chat de ALMACÉN. Rutas "/chat-almacen/**".
- * Aquí llega todo lo que se cuadra en el calendario de instalaciones, y a las 7 pm
- * lo programado para el día siguiente. Solo entran los integrantes (los administradores los agregan con 👥).
+ * Solo lo del almacén (pedidos, garantías, fotos de pedidos). Lo del calendario de instalaciones va en el
+ * chat de instaladores (/chat-instaladores). Solo entran los integrantes (los administradores los agregan con 👥).
  * La pantalla es la misma del chat de cotizaciones: templates/chat/sala.html.
  */
 @Controller
@@ -54,9 +54,9 @@ public class ChatAlmacenControlador {
         model.addAttribute("salaNombre", "Chat de almacén");
         model.addAttribute("salaTitulo", "🏬 Almacén");
         model.addAttribute("salaBase", "/chat-almacen");
-        model.addAttribute("calendarioUrl", urlCalendario());
-        model.addAttribute("salaVacio", "Todavía no hay mensajes. Aquí llega todo lo que se programa en el calendario "
-                + "de instalaciones, y a las 7 pm lo programado para el día siguiente.");
+        model.addAttribute("calendarioUrl", null);   // lo del calendario de instalaciones va en el chat de instaladores
+        model.addAttribute("salaVacio", "Todavía no hay mensajes. Este chat es solo del almacén: pedidos, garantías "
+                + "y fotos de los pedidos. Lo de las instalaciones va en el chat de instaladores.");
         model.addAttribute("salaAgendaVacia", "No hay nada programado para este día.");
         model.addAttribute("salaUnidad", "trabajo");
         model.addAttribute("salaUnidades", "trabajos");

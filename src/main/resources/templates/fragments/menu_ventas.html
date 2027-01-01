@@ -5,7 +5,7 @@
 <!-- ═══════════════════════════════════════════════════════════════
      MENÚ DEL MÓDULO "ALMACÉN"
      Orden: Calendario de cotizaciones, Lista de cotizaciones, Chat de cotizaciones, Pedidos, Chat del almacén,
-     Instalaciones, Recibos y Contabilidad.
+     Instalaciones, Chat de instaladores, Recibos y Contabilidad.
 
      Uso (justo después de <body>):
        <th:block th:replace="~{fragments/menu_ventas :: barra('pedidos')}"></th:block>
@@ -14,7 +14,7 @@
        y un botón con el atributo  data-abrir-menu-ventas  para abrirlo.
 
      "activo" resalta la opción: pedidos, instalaciones, recibos, cotizaciones, lista-cotizaciones, chat-almacen,
-     chat-cotizaciones, contabilidad.
+     chat-cotizaciones, chat-instaladores, contabilidad.
      Cada opción solo sale a quien tiene permiso (igual que las tarjetas del portal);
      los chats salen solo a sus integrantes (lo revisa js/fragments/menu_ventas.js).
      ═══════════════════════════════════════════════════════════════ -->
@@ -65,6 +65,10 @@
             <a href="/instalaciones" sec:authorize="hasAnyRole('TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'instalaciones'} ? 'activo'">
                 <span class="mv-ico">🔧</span> Instalaciones
+            </a>
+            <a href="/chat-instaladores" data-chat-estado="/chat-instaladores" hidden
+               th:classappend="${activo == 'chat-instaladores'} ? 'activo'">
+                <span class="mv-ico">💬</span> Chat de instaladores <span class="mv-badge" hidden></span>
             </a>
             <a href="/recibos/almacen" sec:authorize="hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')"
                th:classappend="${activo == 'recibos'} ? 'activo'">

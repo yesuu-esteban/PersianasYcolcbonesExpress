@@ -50,10 +50,13 @@ public class AdjuntoControlador {
     private final PedidoTiendaRepository pedidoTiendaRepository;
     private final ChatAlmacenServicio chatAlmacen;
     private final ChatCotizacionesServicio chatCotizaciones;
+    private final Colcones_Persinas.proyecto_express.servicio.chat.ChatInstaladoresServicio chatInstaladores;
 
     public AdjuntoControlador(AdjuntoServicio adjuntoServicio, AdjuntoRepository adjuntoRepository,
                               PedidoTiendaRepository pedidoTiendaRepository, ChatAlmacenServicio chatAlmacen,
-                              ChatCotizacionesServicio chatCotizaciones) {
+                              ChatCotizacionesServicio chatCotizaciones,
+                              Colcones_Persinas.proyecto_express.servicio.chat.ChatInstaladoresServicio chatInstaladores) {
+        this.chatInstaladores = chatInstaladores;
         this.adjuntoServicio = adjuntoServicio;
         this.adjuntoRepository = adjuntoRepository;
         this.pedidoTiendaRepository = pedidoTiendaRepository;
@@ -70,6 +73,7 @@ public class AdjuntoControlador {
                         @RequestParam(required = false) Integer ref,
                         @RequestParam(required = false) String nota,
                         @RequestParam(required = false) String volver,
+                        @RequestParam(required = false) String para,
                         HttpServletRequest request) {
         boolean json = quiereJson(request);
         List<MultipartFile> archivos = new ArrayList<>();
@@ -82,11 +86,12 @@ public class AdjuntoControlador {
             error = "No tienes permiso para subir fotos aquí.";
         } else {
             try {
-                Integer referencia = Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo) ? null : ref;
+                Integer referencia = Adjunto.CHAT_ALMACEN.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo)
+                        || Adjunto.CHAT_INSTALADORES.equals(tipo) ? null : ref;
                 if (referencia == null && (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.COTIZACION.equals(tipo) || Adjunto.TAREA.equals(tipo))) {
                     throw new IllegalArgumentException("No se sabe a qué pedido o cotización va.");
                 }
-                guardados = adjuntoServicio.guardar(tipo, referencia, archivos, nota, usuario);
+                guardados = adjuntoServicio.guardar(tipo, referencia, archivos, nota, usuario, para);
             } catch (IllegalArgumentException e) {
                 error = e.getMessage();
             } catch (Exception e) {
@@ -219,6 +224,8 @@ public class AdjuntoControlador {
                 return chatAlmacen.esIntegrante(usuario);
             case Adjunto.CHAT_COTIZACIONES:
                 return chatCotizaciones.esIntegrante(usuario);
+            case Adjunto.CHAT_INSTALADORES:
+                return chatInstaladores.esIntegrante(usuario);
             default:
                 return false;
         }
@@ -227,8 +234,11 @@ public class AdjuntoControlador {
     /** Ver: quien puede subir ahí, o quien está en el chat donde salió. */
     private boolean puedeVer(String tipo, String usuario) {
         if (puedeSubir(tipo, usuario)) return true;
-        if (Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.TAREA.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo)) return chatAlmacen.esIntegrante(usuario);
+        if ((Adjunto.PEDIDO_ALMACEN.equals(tipo) || Adjunto.TAREA.equals(tipo) || Adjunto.CHAT_ALMACEN.equals(tipo))
+                && chatAlmacen.esIntegrante(usuario)) return true;
         if (Adjunto.COTIZACION.equals(tipo) || Adjunto.CHAT_COTIZACIONES.equals(tipo)) return chatCotizaciones.esIntegrante(usuario);
+        // Lo de una tarea o un pedido que salió en el chat de instaladores
+        if (Adjunto.TAREA.equals(tipo) || Adjunto.PEDIDO_ALMACEN.equals(tipo)) return chatInstaladores.esIntegrante(usuario);
         return false;
     }
 

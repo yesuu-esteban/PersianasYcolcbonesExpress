@@ -271,3 +271,10 @@ body.chat-body { background: #e5ddd5; overscroll-behavior: none; }
 .chat-adjuntar .barra-subida span { display: block; height: 100%; width: 0; background: #25d366; transition: width .2s; }
 .chat-adjuntar .msg-subida { margin: 2px 0; font-size: 0.85rem; font-weight: 600; color: #ff8a80; }
 .burbuja .adjunto-borrado { opacity: .7; font-style: italic; }
+
+/* Chat de instaladores: "Para" de la oficina y aviso del instalador */
+.chat-para { display: flex; align-items: center; gap: 8px; padding: 6px 10px 0; font-size: 0.85rem; }
+.chat-para label { font-weight: 700; white-space: nowrap; margin: 0; }
+.chat-para select { max-width: 320px; }
+.chat-para-nota { opacity: 0.8; font-size: 0.78rem; }
+.burbuja .para-msg { font-size: 0.72rem; font-weight: 700; opacity: 0.75; margin-bottom: 2px; }

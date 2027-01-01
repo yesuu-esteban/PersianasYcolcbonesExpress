@@ -1,4 +1,4 @@
-/* Portal: muestra las tarjetas de los chats (cotizaciones y almacén) solo a sus integrantes,
+/* Portal: muestra las tarjetas de los chats (cotizaciones, almacén e instaladores) solo a sus integrantes,
  * con el número de mensajes sin leer de cada uno. */
 (function () {
     'use strict';
@@ -25,4 +25,5 @@
 
     revisar('tarjetaChatCotizaciones', 'chatNoLeidos', '/chat-cotizaciones');
     revisar('tarjetaChatAlmacen', 'chatAlmacenNoLeidos', '/chat-almacen');
+    revisar('tarjetaChatInstaladores', 'chatInstaladoresNoLeidos', '/chat-instaladores');
 })();
