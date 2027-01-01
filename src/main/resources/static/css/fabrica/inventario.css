@@ -140,10 +140,11 @@
     overflow: hidden;
 }
 .grupo-insumo:first-of-type { margin-top: 14px; }
-.grupo-insumo.stock-critico { border-color: #dc3545; border-width: 2px; }
-.grupo-insumo.stock-critico .grupo-header { background: #f8d7da; }
-.grupo-insumo.stock-agotado .grupo-header { background: #2b2b2b; color: #fff; }
-.grupo-insumo.stock-agotado .grupo-header .grupo-meta { color: #d6d6d6; }
+/* Estado del insumo: una raya de color a la izquierda y etiquetas a la derecha (como en los rollos),
+   sin pintar toda la fila de negro o de rojo */
+.grupo-insumo.stock-critico { border-left: 4px solid #ffc107; }
+.grupo-insumo.stock-agotado { border-left: 4px solid #dc3545; }
+.grupo-insumo.stock-agotado .grupo-titulo > span:not(.chevron):not(.id-pill):not(.badge) { color: #a61e1e; }
 
 .badge-tipo-medida { background-color: #0dcaf0; color: #000; }
 .badge-tipo-unidad { background-color: #6c757d; color: #fff; }
@@ -322,3 +323,14 @@ tr.fila-seleccionada > td { background: #fdecec !important; }
 }
 .barra-seleccion.visible { transform: translate(-50%, 0); }
 .barra-seleccion-texto { font-size: 0.9rem; }
+
+/* Lado derecho de cada fila: etiquetas de estado + botón */
+.grupo-derecha { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.grupo-derecha .badge { font-size: 0.75rem; }
+
+/* Retazos de tubo y de perfil plano */
+.indicaciones-retazo { margin: 12px 14px 0; padding: 10px 14px; border-radius: 8px; background: #fff8e1;
+    border: 1px solid #ffe08a; font-size: 0.86rem; color: #5c4a00; }
+.indicaciones-retazo ul { margin: 6px 0 0; padding-left: 18px; }
+.indicaciones-retazo li { margin-bottom: 3px; }
+.largo-retazo { font-size: 1rem; }

@@ -43,7 +43,8 @@ function engancharAcordeon(header, body, abiertoPorDefecto) {
     const header = document.getElementById('panelAlertasHeader');
     const body = document.getElementById('panelAlertasBody');
     if (header && body) {
-        engancharAcordeon(header, body, true);
+        // Las alertas empiezan RECOGIDAS: se abren tocando la barra (el número dice cuántas hay)
+        engancharAcordeon(header, body, false);
     }
 
     const DIAS_SILENCIO = 7;
@@ -590,12 +591,21 @@ function engancharAcordeon(header, body, abiertoPorDefecto) {
                 : `${ins.stockUnidades} unidad(es)`;
 
             let cuerpoInterno = '';
+            let etiquetasEstado = '';
             if (ins.tieneMedida) {
                 const disponibles = piezas.filter(p => !p.agotada).length;
                 const agotadas = piezas.filter(p => p.agotada).length;
 
-                if (disponibles === 0 && piezas.length > 0) div.classList.add('stock-agotado');
-                else if (disponibles <= 2) div.classList.add('stock-critico');
+                if (disponibles === 0) {
+                    div.classList.add('stock-agotado');
+                    etiquetasEstado = '<span class="badge bg-danger">Agotado</span>';
+                } else {
+                    etiquetasEstado = `<span class="badge bg-success">${disponibles} disponible(s)</span>`;
+                    if (disponibles <= 2) {
+                        div.classList.add('stock-critico');
+                        etiquetasEstado += ' <span class="badge bg-warning text-dark">Stock bajo</span>';
+                    }
+                }
 
                 let filasPiezasHtml = '';
                 piezas.forEach(p => {
@@ -636,8 +646,16 @@ function engancharAcordeon(header, body, abiertoPorDefecto) {
                 div.dataset.agotadas = agotadas;
             } else {
                 const stockNum = parseFloat(ins.stockUnidades) || 0;
-                if (stockNum === 0) div.classList.add('stock-agotado');
-                else if (stockNum <= 5) div.classList.add('stock-critico');
+                if (stockNum === 0) {
+                    div.classList.add('stock-agotado');
+                    etiquetasEstado = '<span class="badge bg-danger">Agotado</span>';
+                } else {
+                    etiquetasEstado = `<span class="badge bg-success">${escapeHtml(ins.stockUnidades)} und.</span>`;
+                    if (stockNum <= 5) {
+                        div.classList.add('stock-critico');
+                        etiquetasEstado += ' <span class="badge bg-warning text-dark">Stock bajo</span>';
+                    }
+                }
 
                 cuerpoInterno = `
                     <div class="grupo-body">
@@ -657,7 +675,10 @@ function engancharAcordeon(header, body, abiertoPorDefecto) {
                         ${badgeTipo}
                         <span class="grupo-meta">(${stockTexto})</span>
                     </div>
-                    <a href="${escapeHtml(ins.urlCargar)}" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation();">+ Cargar stock</a>
+                    <div class="grupo-derecha">
+                        ${etiquetasEstado}
+                        <a href="${escapeHtml(ins.urlCargar)}" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation();">+ Cargar stock</a>
+                    </div>
                 </div>
                 ${cuerpoInterno}`;
 
@@ -699,4 +720,131 @@ function engancharAcordeon(header, body, abiertoPorDefecto) {
     });
 
     render();
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════
+   RETAZOS DE TUBO y RETAZOS DE PERFIL PLANO
+   Salen de las piezas de los insumos "Tubo …" y "Perfil Plano …":
+   un retazo es una pieza que todavía sirve (no agotada) y que ya se cortó
+   (le queda menos de lo que tenía). Las piezas completas siguen en Insumos.
+   ═══════════════════════════════════════════════════════════════ */
+(function initRetazosDeInsumos() {
+    const filas = Array.from(document.querySelectorAll('#datosPiezasRaw tbody tr'));
+    const numero = v => parseFloat(String(v || '0').replace(',', '.')) || 0;
+    const piezas = filas.map(tr => ({
+        id: tr.dataset.id,
+        insumo: tr.dataset.insumoNombre || '',
+        insumoId: tr.dataset.insumoId,
+        agotada: tr.dataset.agotada === 'true',
+        restante: numero(tr.dataset.largoRestante),
+        inicial: numero(tr.dataset.largoInicial),
+        restanteTxt: tr.dataset.largoRestante,
+        inicialTxt: tr.dataset.largoInicial,
+        fecha: tr.dataset.fecha,
+        urlEliminar: tr.dataset.urlEliminar
+    }));
+    const esRetazo = p => !p.agotada && p.restante > 0 && p.restante < p.inicial - 0.001;
+
+    const tipos = [
+        { clave: 'retazos-tubo', contador: 'cuentaRetazosTubo', prueba: n => /^tubo\b/i.test(n.trim()) },
+        { clave: 'retazos-perfil', contador: 'cuentaRetazosPerfil', prueba: n => /^perfil\s+plano\b/i.test(n.trim()) }
+    ];
+
+    tipos.forEach(tipo => {
+        const panel = document.getElementById('tab-' + tipo.clave);
+        const lista = piezas.filter(p => tipo.prueba(p.insumo) && esRetazo(p));
+        const cuenta = document.getElementById(tipo.contador);
+        if (cuenta) cuenta.textContent = lista.length;
+        if (!panel) return;
+
+        const selInsumo = panel.querySelector('.filtro-retazo-insumo');
+        const inLargo = panel.querySelector('.filtro-retazo-largo');
+        const contador = panel.querySelector('.contador-retazo-insumo');
+        const contenedor = panel.querySelector('.grupos-retazo-insumo');
+        const nombres = [...new Set(lista.map(p => p.insumo))].sort((a, b) => a.localeCompare(b));
+        nombres.forEach(n => {
+            const o = document.createElement('option');
+            o.value = n; o.textContent = n;
+            selInsumo.appendChild(o);
+        });
+
+        function render() {
+            const fIns = selInsumo.value;
+            const fLargo = numero(inLargo.value);
+            const visibles = lista.filter(p => (!fIns || p.insumo === fIns) && (!fLargo || p.restante >= fLargo - 0.001));
+            contenedor.innerHTML = '';
+            if (!lista.length) {
+                contador.textContent = '';
+                contenedor.innerHTML = '<div class="text-center text-muted py-4">No hay retazos por ahora. '
+                    + 'Aparecen solos cuando se corta una pieza y lo que queda todavía sirve (0.40 m o más).</div>';
+                return;
+            }
+            contador.textContent = visibles.length
+                ? `Mostrando ${visibles.length} retazo(s)` + (fLargo ? ` de ${fLargo.toFixed(2)} m o más` : '') + '.'
+                : 'Ningún retazo coincide con los filtros.';
+
+            const porInsumo = {};
+            visibles.forEach(p => { (porInsumo[p.insumo] = porInsumo[p.insumo] || []).push(p); });
+            Object.keys(porInsumo).sort((a, b) => a.localeCompare(b)).forEach(nombre => {
+                const grupo = porInsumo[nombre].sort((a, b) => b.restante - a.restante);
+                const total = grupo.reduce((s, p) => s + p.restante, 0);
+                const div = document.createElement('div');
+                div.className = 'grupo-insumo';
+                let filasHtml = '';
+                grupo.forEach(p => {
+                    filasHtml += `
+                        <tr>
+                            <td><span class="id-pill">#${escapeHtml(p.id)}</span></td>
+                            <td><strong class="largo-retazo">${escapeHtml(p.restanteTxt)} m</strong></td>
+                            <td><small class="text-muted">de ${escapeHtml(p.inicialTxt)} m</small></td>
+                            <td><small>${escapeHtml(p.fecha)}</small></td>
+                            <td>
+                                <form action="${escapeHtml(p.urlEliminar)}" method="post" class="d-inline"
+                                      onsubmit="return confirm('¿Eliminar este retazo del inventario?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">🗑️</button>
+                                </form>
+                            </td>
+                        </tr>`;
+                });
+                div.innerHTML = `
+                    <div class="grupo-header" role="button">
+                        <div class="grupo-titulo">
+                            <span class="chevron">▶</span>
+                            <span>${escapeHtml(nombre)}</span>
+                            <span class="grupo-meta">(${grupo.length} retazo(s) · ${total.toFixed(2)} m en total · el más largo: ${grupo[0].restante.toFixed(2)} m)</span>
+                        </div>
+                        <div class="grupo-derecha">
+                            <span class="badge bg-warning text-dark">${grupo.length} retazo(s)</span>
+                        </div>
+                    </div>
+                    <div class="grupo-body">
+                        <table class="table table-hover table-small mb-0">
+                            <thead class="table-light">
+                                <tr><th>#</th><th>Largo que queda</th><th>Largo original</th><th>Ingreso</th><th>Acciones</th></tr>
+                            </thead>
+                            <tbody>${filasHtml}</tbody>
+                        </table>
+                    </div>`;
+                contenedor.appendChild(div);   // primero se pone en la página, para que el alto se mida bien
+                engancharAcordeon(div.querySelector('.grupo-header'), div.querySelector('.grupo-body'), visibles.length <= 12);
+            });
+        }
+
+        selInsumo.addEventListener('change', render);
+        inLargo.addEventListener('input', render);
+        panel.querySelector('.btn-limpiar-retazo-insumo').addEventListener('click', () => {
+            selInsumo.value = ''; inLargo.value = ''; render();
+        });
+        const irInsumos = panel.querySelector('[data-ir-insumos]');
+        if (irInsumos) irInsumos.addEventListener('click', e => {
+            e.preventDefault();
+            const b = document.getElementById('tab-btn-insumos');
+            if (b) b.click();
+        });
+        // Se pinta al abrir la pestaña (para que los acordeones midan bien su alto)
+        const boton = document.getElementById('tab-btn-' + tipo.clave);
+        if (boton) boton.addEventListener('shown.bs.tab', render);
+        render();
+    });
 })();

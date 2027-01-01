@@ -9,7 +9,7 @@
 <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-contenido}, activo='inventario-fabrica', titulo='📦 Inventario de Materiales')}">
 
 <div th:fragment="seccion-contenido">
-    <link rel="stylesheet" href="/css/fabrica/inventario.css?v=2">
+    <link rel="stylesheet" href="/css/fabrica/inventario.css?v=3">
 
     <div class="d-flex justify-content-end align-items-center mb-3">
         <a href="/inventario/precios-venta" class="btn btn-sm btn-outline-success me-2">💲 Precios de Venta</a>
@@ -20,7 +20,7 @@
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
     <div class="panel-alertas">
-        <div class="panel-alertas-header abierto" id="panelAlertasHeader" role="button">
+        <div class="panel-alertas-header" id="panelAlertasHeader" role="button">
             <div class="d-flex align-items-center gap-2">
                 <span class="chevron">▶</span>
                 <strong>⚠️ Alertas de inventario</strong>
@@ -31,7 +31,7 @@
             </div>
             <span class="text-white-50" style="font-size:0.8rem;">Clic en una alerta para ir directo a ese insumo o material</span>
         </div>
-        <div class="panel-alertas-body abierto" id="panelAlertasBody">
+        <div class="panel-alertas-body" id="panelAlertasBody">
             <ul class="lista-alertas" id="listaAlertas" th:if="${not #lists.isEmpty(alertasInventario)}">
                 <li th:each="a : ${alertasInventario}"
                     class="item-alerta"
@@ -95,6 +95,8 @@
         <span class="resumen-pill">Agotados: <strong th:text="${rollosAgotados}"></strong></span>
         <span class="resumen-pill">✂ Retazos registrados: <strong th:text="${#lists.size(retazos)}"></strong></span>
         <span class="resumen-pill">🔧 Insumos: <strong th:text="${#lists.size(insumos)}"></strong></span>
+        <span class="resumen-pill">✂ Retazos de tubo: <strong id="cuentaRetazosTubo">0</strong></span>
+        <span class="resumen-pill">✂ Retazos de perfil plano: <strong id="cuentaRetazosPerfil">0</strong></span>
     </div>
 
     <ul class="nav nav-tabs-inventario" id="tabsInventario" role="tablist">
@@ -106,6 +108,16 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="tab-btn-retazos" data-bs-toggle="tab" data-bs-target="#tab-retazos" type="button" role="tab">
                 ✂ Retazos de Tela
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-btn-retazos-tubo" data-bs-toggle="tab" data-bs-target="#tab-retazos-tubo" type="button" role="tab">
+                ✂ Retazos de Tubo
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-btn-retazos-perfil" data-bs-toggle="tab" data-bs-target="#tab-retazos-perfil" type="button" role="tab">
+                ✂ Retazos de Perfil Plano
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -263,6 +275,78 @@
     </div>
     </div>
 
+
+    <!-- ═══ RETAZOS DE TUBO (los arma inventario.js con las piezas de los insumos) ═══ -->
+    <div class="tab-pane fade" id="tab-retazos-tubo" role="tabpanel">
+    <div class="seccion-card">
+        <div class="seccion-header">
+            <h5 class="mb-0">✂ Retazos de Tubo</h5>
+            <a href="#" class="btn btn-sm btn-light" data-ir-insumos>Ver todos los insumos</a>
+        </div>
+        <div class="indicaciones-retazo">
+            <strong>Cómo se usan:</strong>
+            <ul>
+                <li>Al hacer un pedido, el sistema toma <strong>solo</strong> el retazo que mejor alcance para el corte de tubería (el que menos sobra). También lo puedes escoger a mano en el pedido.</li>
+                <li>Si después de cortar queda <strong>menos de 0.40 m</strong>, ese pedazo se descarta solo (sale en el Historial como limpieza automática).</li>
+                <li><strong>Tubo R8</strong> → Mecanismo R8 A · <strong>Tubo R16</strong> → Control R16 o Control R8 B + 1 Terminal R16 ·
+                    <strong>Tubo R24</strong> → Control R16 o R8 B + 1 Terminal R16 + 2 Acople, o el Paquete de Control R24.</li>
+            </ul>
+        </div>
+        <div class="filtros-bar">
+            <div>
+                <label class="form-label d-block">Insumo</label>
+                <select class="form-select form-select-sm filtro-retazo-insumo" style="min-width:170px;">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label d-block">Que mida al menos (m)</label>
+                <input type="number" step="0.01" min="0" class="form-control form-control-sm filtro-retazo-largo" placeholder="ej: 1.50" style="width:130px;">
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-link filtro-chip-clear btn-limpiar-retazo-insumo">Limpiar filtros</button>
+            </div>
+        </div>
+        <div class="contador-resultados pt-2 contador-retazo-insumo"></div>
+        <div class="grupos-retazo-insumo" data-clave="retazos-tubo"></div>
+    </div>
+    </div>
+
+    <!-- ═══ RETAZOS DE PERFIL PLANO (los arma inventario.js con las piezas de los insumos) ═══ -->
+    <div class="tab-pane fade" id="tab-retazos-perfil" role="tabpanel">
+    <div class="seccion-card">
+        <div class="seccion-header">
+            <h5 class="mb-0">✂ Retazos de Perfil Plano</h5>
+            <a href="#" class="btn btn-sm btn-light" data-ir-insumos>Ver todos los insumos</a>
+        </div>
+        <div class="indicaciones-retazo">
+            <strong>Cómo se usan:</strong>
+            <ul>
+                <li>El perfil plano se corta <strong>del mismo largo de la tubería</strong> y lleva <strong>2 Tapa Perfil del mismo color</strong> (Blanco, Ivory o Gris).</li>
+                <li>Al hacer un pedido, el sistema toma <strong>solo</strong> el retazo del color que mejor alcance (el que menos sobra). También lo puedes escoger a mano.</li>
+                <li>Si después de cortar queda <strong>menos de 0.40 m</strong>, ese pedazo se descarta solo (sale en el Historial como limpieza automática).</li>
+            </ul>
+        </div>
+        <div class="filtros-bar">
+            <div>
+                <label class="form-label d-block">Insumo</label>
+                <select class="form-select form-select-sm filtro-retazo-insumo" style="min-width:170px;">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label d-block">Que mida al menos (m)</label>
+                <input type="number" step="0.01" min="0" class="form-control form-control-sm filtro-retazo-largo" placeholder="ej: 1.50" style="width:130px;">
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-link filtro-chip-clear btn-limpiar-retazo-insumo">Limpiar filtros</button>
+            </div>
+        </div>
+        <div class="contador-resultados pt-2 contador-retazo-insumo"></div>
+        <div class="grupos-retazo-insumo" data-clave="retazos-perfil"></div>
+    </div>
+    </div>
+
     <div class="tab-pane fade" id="tab-insumos" role="tabpanel">
     <div class="seccion-card">
         <div class="seccion-header">
@@ -342,7 +426,7 @@
 
     <!-- Eliminar varios a la vez: inventario_seleccion.js llena este formulario -->
     <form id="formEliminarVarios" th:action="@{/inventario/eliminar-varios}" method="post" style="display:none"></form>
-    <script src="/js/fabrica/inventario.js"></script>
+    <script src="/js/fabrica/inventario.js?v=2"></script>
     <script src="/js/fabrica/inventario_seleccion.js?v=1"></script>
 </div>
 
