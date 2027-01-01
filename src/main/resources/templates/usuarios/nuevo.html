@@ -31,7 +31,7 @@
                     <label for="rol">Rol</label>
                     <select id="rol" name="rol" required>
                         <option value="" disabled selected>Elige el rol</option>
-                        <option th:each="r : ${roles}" th:value="${r}" th:text="${nombresRoles[r]}"></option>
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${nombresRoles.get(r)}"></option>
                     </select>
                     <small class="ayuda" style="display:block;">
                     <strong>Super usuario</strong>: ve y maneja TODO, de todas las sedes (también Sabana y Usuarios).<br>

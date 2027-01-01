@@ -23,7 +23,7 @@
                 <div class="campo">
                     <label>Rol</label>
                     <select name="rol" required>
-                        <option th:each="r : ${roles}" th:value="${r}" th:text="${nombresRoles[r]}"
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${nombresRoles.get(r)}"
                                 th:selected="${r == rolSeleccionado}"></option>
                         <option th:if="${rolSeleccionado == 'SABANA'}" value="SABANA" selected th:text="${nombresRoles['SABANA']}">Recibos Sabana</option>
                     </select>
