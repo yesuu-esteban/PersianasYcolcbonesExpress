@@ -109,9 +109,10 @@
                 </div>
             </a>
 
-            <!-- CHATS: los del Almacén los tienen dentro del menú del Almacén. Aquí solo salen a los demás
-                 integrantes (ej. instaladores); los muestra /js/chat/portal_chat.js -->
-            <th:block sec:authorize="!hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN')">
+            <!-- CHATS: los del Almacén los tienen dentro del menú del Almacén. Aquí salen a los demás
+                 integrantes (ej. instaladores) y SIEMPRE al SUPER USUARIO, que ve y maneja todos los chats;
+                 los muestra /js/chat/portal_chat.js -->
+            <th:block sec:authorize="!hasAnyRole('TIENDA','TIENDA_ADMIN','ADMIN') or hasRole('SUPERUSUARIO')">
             <!-- CHAT DE COTIZACIONES: solo lo ven los integrantes (lo muestra /js/chat/portal_chat.js) -->
             <a class="module-card" href="/chat-cotizaciones" id="tarjetaChatCotizaciones" style="display:none">
                 <div class="module-content">
