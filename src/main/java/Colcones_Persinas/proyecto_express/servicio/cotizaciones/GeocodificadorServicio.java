@@ -45,7 +45,7 @@ public class GeocodificadorServicio {
     }
 
     private static final String URL = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=co&accept-language=es&q=";
-    private static final String AGENTE = "PCExpress-Cotizaciones/1.0 (https://pcexpress.up.railway.app)";
+    private static final String AGENTE = "PCExpress-Cotizaciones/1.0 (https://persianasycortinasexpress.com)";
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
     private final ObjectMapper json = new ObjectMapper();

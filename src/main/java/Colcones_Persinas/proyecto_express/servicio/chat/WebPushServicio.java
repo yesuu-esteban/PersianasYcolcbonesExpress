@@ -67,7 +67,7 @@ public class WebPushServicio {
     private static final Logger log = LoggerFactory.getLogger(WebPushServicio.class);
 
     /** Contacto que se le da a Google/Apple en la firma (lo piden; no es secreto). */
-    static final String CONTACTO = "https://pcexpress.up.railway.app";
+    static final String CONTACTO = "https://persianasycortinasexpress.com";
 
     private static final int ID_CLAVE = 1;
     private static final SecureRandom AZAR = new SecureRandom();
