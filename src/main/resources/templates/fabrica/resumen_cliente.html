@@ -12,7 +12,7 @@
     <title th:text="${#lists.size(resumenes) == 1} ? ('Pedido #' + ${resumenes[0]['numero']} + ' · Persianas Express') : ('Resumen de ' + ${#lists.size(resumenes)} + ' pedidos · Persianas Express')">Resumen · Persianas Express</title>
     <link rel="stylesheet" href="/css/fabrica/imprimir_pedido.css?v=2">
     <link rel="stylesheet" href="/css/fabrica/imprimir_orden.css?v=10">
-    <link rel="stylesheet" href="/css/fabrica/resumen_cliente.css?v=2">
+    <link rel="stylesheet" href="/css/fabrica/resumen_cliente.css?v=3">
 </head>
 <body class="resumen-cliente">
 
@@ -20,11 +20,10 @@
     <div class="rc-barra no-print">
         <a href="/taller/pedidos" class="rc-btn">← Pedidos</a>
         <button type="button" class="rc-btn rc-oscuro" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
-        <a th:href="${urlWhatsapp}" target="_blank" rel="noopener" class="rc-btn rc-verde">📲 Enviar por WhatsApp</a>
-        <button type="button" class="rc-btn" id="btnCopiarResumen">📋 Copiar texto</button>
-        <button type="button" class="rc-btn rc-azul" id="btnCompartirResumen">📤 Compartir PDF</button>
+        <button type="button" class="rc-btn rc-verde" id="btnWhatsappPdf">📲 Enviar por WhatsApp (PDF)</button>
         <button type="button" class="rc-btn" id="btnDescargarPdf">⬇️ Descargar PDF</button>
-        <span class="rc-ayuda"><strong>Compartir PDF</strong> manda el documento (WhatsApp, correo…). <strong>Copiar texto</strong> es solo el texto.</span>
+        <span class="rc-ayuda">WhatsApp manda el <strong>documento en PDF</strong>: escoja WhatsApp y el cliente.</span>
+        <div class="rc-aviso" id="rcAviso" hidden></div>
     </div>
 
     <!-- Encabezado de la empresa -->
@@ -129,8 +128,6 @@
 
     <footer class="rc-pie">Persianas Express · Gracias por su compra</footer>
 
-    <!-- El texto para WhatsApp / copiar (escondido) -->
-    <textarea id="textoResumen" class="no-print" hidden th:text="${textoWhatsapp}"></textarea>
-    <script src="/js/fabrica/resumen_cliente.js?v=2"></script>
+    <script src="/js/fabrica/resumen_cliente.js?v=3"></script>
 </body>
 </html>

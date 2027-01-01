@@ -1,28 +1,15 @@
-/* Resumen para el cliente: copiar el texto y compartir / descargar el DOCUMENTO en PDF.
+/* Resumen para el cliente: enviar por WhatsApp / descargar el DOCUMENTO en PDF (no texto).
  *
  * El PDF se arma en el mismo celular o computador (html2canvas + jsPDF) apenas abre la página,
- * así al tocar "Compartir PDF" sale de una vez el archivo (WhatsApp, correo, Drive…)
- * y no solo el texto. Si el equipo no deja compartir archivos, se descarga el PDF. */
+ * así al tocar "Enviar por WhatsApp" sale de una vez el archivo. En el celular se abre el menú
+ * de compartir (se escoge WhatsApp y el cliente). Si el equipo no deja compartir archivos
+ * (algunos computadores), se descarga el PDF y se abre WhatsApp Web para adjuntarlo. */
 (function () {
     'use strict';
 
-    // ---------- Copiar texto (igual que antes) ----------
-    const caja = document.getElementById('textoResumen');
-    const texto = caja ? caja.value : '';
-    const copiar = document.getElementById('btnCopiarResumen');
-    if (copiar) copiar.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(texto);
-        } catch (e) {
-            caja.hidden = false; caja.select(); document.execCommand('copy'); caja.hidden = true;
-        }
-        const antes = copiar.textContent;
-        copiar.textContent = '✔ Copiado';
-        setTimeout(() => { copiar.textContent = antes; }, 1800);
-    });
-
     // ---------- PDF ----------
-    const btnCompartir = document.getElementById('btnCompartirResumen');
+    const btnCompartir = document.getElementById('btnWhatsappPdf');
+    const aviso = document.getElementById('rcAviso');
     const btnDescargar = document.getElementById('btnDescargarPdf');
     if (!btnCompartir && !btnDescargar) return;
 
@@ -163,8 +150,23 @@
             + 'Mientras tanto use "Imprimir / Guardar PDF".');
     }
 
+    function mostrarAviso(html) {
+        if (!aviso) return;
+        aviso.innerHTML = html;
+        aviso.hidden = false;
+        clearTimeout(mostrarAviso.t);
+        mostrarAviso.t = setTimeout(() => { aviso.hidden = true; }, 15000);
+    }
+
+    /** Equipo sin compartir archivos: baja el PDF y abre WhatsApp Web para adjuntarlo. */
+    function planB(f) {
+        descargar(f);
+        window.open('https://web.whatsapp.com/', '_blank', 'noopener');
+        mostrarAviso('✔ Se descargó <strong>' + f.name + '</strong>. En WhatsApp abra el chat del cliente, '
+            + 'toque el <strong>clip 📎 → Documento</strong> y escoja ese archivo (queda en Descargas).');
+    }
+
     if (btnCompartir) {
-        btnCompartir.hidden = false;
         btnCompartir.addEventListener('click', async () => {
             let f = archivo;
             if (!f) {
@@ -177,10 +179,10 @@
                     return;
                 } catch (e) {
                     if (e && e.name === 'AbortError') return;   // lo cerró
-                    // NotAllowedError u otro: se descarga
+                    // NotAllowedError u otro: plan B
                 }
             }
-            descargar(f);
+            planB(f);
         });
     }
 
