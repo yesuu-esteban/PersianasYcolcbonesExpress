@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * Chat de INSTALADORES. Rutas "/chat-instaladores/**".
  * Solo lo de instalaciones: lo programado a las 7 pm y los avisos del calendario.
- * La oficina ve todo y escribe a todos o a algunos; cada instalador ve solo lo suyo.
+ * La oficina y el super usuario ven todo y escriben a todos o a algunos; cada instalador ve solo lo suyo.
  * No hay que agregar a nadie: están la oficina y todos los instaladores activos.
  * La pantalla es la misma de los otros chats: templates/chat/sala.html.
  */

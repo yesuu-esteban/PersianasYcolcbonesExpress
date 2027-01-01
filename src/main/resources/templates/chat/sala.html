@@ -84,7 +84,7 @@
         </select>
     </div>
     <div class="chat-para chat-para-nota" th:if="${integrantesAutomaticos == true and esOficina != true}">
-        🔒 Lo que escribas aquí lo ve solo la oficina (los otros instaladores no).
+        🔒 Lo que escribas aquí lo ven solo la oficina y el super usuario (los otros instaladores no).
     </div>
     <form class="chat-escribir" id="formEnviar" autocomplete="off">
         <button type="button" class="btn-adjuntar" data-abrir-archivo="adjuntoChat" title="Mandar foto o video">📎</button>
@@ -152,7 +152,8 @@
         <div class="form-text" th:if="${#lists.isEmpty(usuariosParaAgregar)}">Todos los usuarios ya están en el chat.</div>
     </form>
     <p class="small text-muted mt-3 mb-0" th:if="${integrantesAutomaticos == true}">
-        Aquí están solos la <strong>oficina</strong> (ve todo) y todos los <strong>instaladores</strong> activos.
+        Aquí están solos la <strong>oficina</strong> y el <strong>super usuario</strong> (ven todo) y todos los
+        <strong>instaladores</strong> activos.
         Cada instalador ve solo lo suyo: lo que le agendan, lo que agrega en su agenda y lo que la oficina le escribe.
     </p>
     <p class="small text-muted mt-3 mb-0" th:unless="${integrantesAutomaticos == true}">

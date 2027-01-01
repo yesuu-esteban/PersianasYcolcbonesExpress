@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  * Chat de INSTALADORES: solo lo de las instalaciones y tareas del calendario.
  *
  *  QUIÉNES ESTÁN (solos, no hay que agregarlos):
- *   - La OFICINA: administradores (ADMIN, SUPERUSUARIO, TIENDA_ADMIN) y Fabián. Ven TODO.
+ *   - La OFICINA: el SUPER USUARIO, los administradores (ADMIN, TIENDA_ADMIN) y Fabián. Ven TODO.
  *   - Los INSTALADORES (rol INSTALADOR o marcados "también instalador"). Cada uno ve SOLO lo suyo:
  *       · a las 7 pm, lo que ÉL tiene programado para mañana;
  *       · los avisos de SUS tareas: 🆕 le agendaron algo (o lo creó él en su agenda), 🕑 se reprogramó,
@@ -105,22 +105,44 @@ public class ChatInstaladoresServicio {
         return usuarioRepository.findByUsernameIgnoreCase(u.trim());
     }
 
+    /** El rol guardado, en mayúscula y sin "ROLE_" (por si quedó escrito distinto). */
+    private static String rolDe(Usuario u) {
+        String r = u.getRol() == null ? "" : u.getRol().trim().toUpperCase(Locale.ROOT);
+        return r.startsWith("ROLE_") ? r.substring(5) : r;
+    }
+
     private static boolean esOficina(Usuario u) {
-        return u != null && u.isActivo() && (ROLES_OFICINA.contains(u.getRol())
+        return u != null && u.isActivo() && (ROLES_OFICINA.contains(rolDe(u))
                 || CotizacionControlador.ADMINISTRADORES_CHAT.contains(normal(u.getUsername())));
     }
 
-    /** La oficina: ve todo el chat, escribe a todos o a algunos instaladores y borra cualquier mensaje. */
+    /**
+     * El SUPER USUARIO (o un ADMIN) que está conectado: ve TODO, siempre, aunque su usuario esté marcado
+     * también como instalador o su rol haya quedado escrito distinto.
+     */
+    private static boolean esSuperConectado(String u) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null || u == null) return false;
+        if (!auth.getName().trim().equalsIgnoreCase(u.trim())) return false;
+        return auth.getAuthorities().stream().anyMatch(a ->
+                "ROLE_SUPERUSUARIO".equals(a.getAuthority()) || "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    /** La oficina (incluye al super usuario): ve todo el chat, escribe a todos o a algunos instaladores y borra cualquier mensaje. */
     public boolean esOficina(String u) {
+        if (esSuperConectado(u)) return true;
         return usuario(u).map(ChatInstaladoresServicio::esOficina).orElse(false);
     }
 
     /** Instalador que NO es de la oficina: solo ve lo suyo. */
     public boolean esSoloInstalador(String u) {
+        if (esSuperConectado(u)) return false;
         return usuario(u).map(x -> x.isActivo() && x.isPuedeInstalar() && !esOficina(x)).orElse(false);
     }
 
     public boolean esIntegrante(String u) {
+        if (esSuperConectado(u)) return true;
         return usuario(u).map(x -> x.isActivo() && (esOficina(x) || x.isPuedeInstalar())).orElse(false);
     }
 
@@ -408,7 +430,7 @@ public class ChatInstaladoresServicio {
     private String textoPara(MensajeInstalador m, String yo, boolean oficina, Map<String, Boolean> cache) {
         String autor = normal(m.getAutorUsuario());
         boolean autorOficina = cache.computeIfAbsent(autor, this::esOficina);
-        if (!autorOficina) return oficina ? "" : "🔒 Lo ve la oficina";
+        if (!autorOficina) return oficina ? "" : "🔒 Lo ven la oficina y el super usuario";
         Set<String> para = listaPara(m.getPara());
         if (para.isEmpty()) return "";
         if (!oficina) return para.size() == 1 ? "🔒 Solo para ti" : "🔒 Para ti y otros";
