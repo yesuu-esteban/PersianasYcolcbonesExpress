@@ -8,6 +8,12 @@
 </head>
 <body>
 <!-- Ficha de UN pedido para los trabajadores (la abre el QR de la orden impresa). Sin precios. -->
+<!-- Jefe de fábrica / ADMIN: la página va dentro del menú de Fábrica (☰).
+     Trabajador de fábrica: página sola (no tiene acceso al resto de la fábrica). -->
+<th:block th:if="${puedeVerFabrica}">
+    <div th:replace="~{fragments/sidebar :: layout(contenido=~{::seccion-produccion}, activo='produccion-fabrica', titulo='🏭 Producción · Pedido #' + ${o.numero})}"></div>
+</th:block>
+<th:block th:unless="${puedeVerFabrica}">
 <header class="pr-barra">
     <span class="pr-titulo">🏭 Producción</span>
     <div class="pr-barra-der">
@@ -15,7 +21,13 @@
         <a href="/logout" class="pr-link pr-salir">Salir</a>
     </div>
 </header>
+    <div th:replace="~{::seccion-produccion}"></div>
+</th:block>
 
+<!-- El contenido (se usa arriba en las dos formas) -->
+<th:block th:if="false">
+<div th:fragment="seccion-produccion" class="pr-en-fabrica">
+    <link rel="stylesheet" href="/css/produccion/produccion.css?v=2">
 <main class="pr-contenido">
     <div th:if="${mensaje}" class="pr-alerta pr-ok" th:text="${mensaje}"></div>
     <div th:if="${aviso}" class="pr-alerta pr-aviso" th:text="${aviso}"></div>
@@ -88,5 +100,7 @@
         <a href="/produccion" class="pr-btn pr-btn-volver">← Ver todos los pendientes</a>
     </div>
 </main>
+</div>
+</th:block>
 </body>
 </html>
