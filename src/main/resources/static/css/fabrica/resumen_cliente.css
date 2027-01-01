@@ -8,6 +8,8 @@ body.resumen-cliente { max-width: 900px; margin: 0 auto; padding: 14px; backgrou
 }
 .rc-oscuro { background: #212529; border-color: #212529; color: #fff; }
 .rc-verde { background: #198754; border-color: #198754; color: #fff; }
+.rc-azul { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+.rc-btn:disabled { opacity: 0.6; cursor: wait; }
 .rc-ayuda { font-size: 0.75rem; color: #666; }
 
 .rc-cabeza { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #222; padding-bottom: 6px; margin-bottom: 12px; }
